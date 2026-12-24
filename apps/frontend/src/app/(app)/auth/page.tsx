@@ -1,4 +1,5 @@
 import { internalFetch } from '@gitroom/helpers/utils/internal.fetch';
+import { cookies } from 'next/headers';
 export const dynamic = 'force-dynamic';
 import { Register } from '@gitroom/frontend/components/auth/register';
 import { Metadata } from 'next';
@@ -13,8 +14,16 @@ export const metadata: Metadata = {
 export default async function Auth(params: {searchParams: Promise<{provider: string}>}) {
   const t = await getT();
   if (process.env.DISABLE_REGISTRATION === 'true') {
+    // an invitation link opens registration for its holder
+    const invite = (await cookies()).get('accessinvite')?.value || '';
     const canRegister = (
-      await (await internalFetch('/auth/can-register')).json()
+      await (
+        await internalFetch('/auth/can-register', {
+          ...(/^[A-Za-z0-9_-]+$/.test(invite)
+            ? { headers: { cookie: `accessinvite=${invite}` } }
+            : {}),
+        })
+      ).json()
     ).register;
     if (!canRegister && !(await params?.searchParams)?.provider) {
       return (

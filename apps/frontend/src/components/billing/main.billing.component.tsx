@@ -10,9 +10,15 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
 import { capitalize } from 'lodash';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import {
+  OFFERED_PLANS,
+  pricing,
+} from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { FAQComponent } from '@gitroom/frontend/components/billing/faq.component';
-import { useBillingFeatures } from '@gitroom/frontend/components/billing/first.billing.component';
+import {
+  PlanOverride,
+  useBillingFeatures,
+} from '@gitroom/frontend/components/billing/first.billing.component';
 import { BillingHistory } from '@gitroom/frontend/components/billing/billing.history.component';
 import useSWR, { useSWRConfig } from 'swr';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
@@ -235,8 +241,10 @@ const planButton = {
   danger: 'bg-red-500 text-white hover:bg-red-600',
 };
 
-const PlanCard: FC<{
+export const PlanCard: FC<{
   name: string;
+  // limits to show in place of the built-in ones, the editable free plan
+  override?: PlanOverride;
   price: number;
   yearly: boolean;
   current: boolean;
@@ -245,10 +253,19 @@ const PlanCard: FC<{
   disabled: boolean;
   note?: React.ReactNode;
 }> = (props) => {
-  const { name, price, yearly, current, action, loading, disabled, note } =
-    props;
+  const {
+    name,
+    override,
+    price,
+    yearly,
+    current,
+    action,
+    loading,
+    disabled,
+    note,
+  } = props;
   const t = useT();
-  const features = useBillingFeatures(name);
+  const features = useBillingFeatures(name, override);
 
   return (
     <div
@@ -277,7 +294,7 @@ const PlanCard: FC<{
         />
       ))}
       <div className="flex items-center justify-between gap-[8px] min-h-[26px]">
-        <div className="text-[18px] font-[600]">{capitalize(name)}</div>
+        <div className="text-[18px] font-[600]">{pricing[name].name}</div>
         {current && (
           <div className="flex items-center gap-[6px] h-[26px] px-[10px] rounded-full bg-white/15 text-[12px] font-[600] uppercase whitespace-nowrap">
             <span className="w-[6px] h-[6px] rounded-full bg-[#32D583]" />
@@ -426,6 +443,7 @@ const Accept: FC<{ resolve: (res: boolean) => void }> = ({ resolve }) => {
   );
 };
 export const MainBillingComponent: FC<{
+  freePlan?: PlanOverride;
   sub?: SubscriptionWithPlatform;
 }> = (props) => {
   const { sub } = props;
@@ -805,9 +823,12 @@ export const MainBillingComponent: FC<{
     );
   }
   const yearly = monthlyOrYearly === 'on';
-  const tiers = Object.keys(pricing);
+  const tiers: string[] = [...OFFERED_PLANS];
   const currentTier = subscription?.subscriptionTier || 'FREE';
-  const plans = tiers.filter((name) => !isGeneral || name !== 'FREE');
+  // with the free plan in place (limits apply) it is one of the choices
+  const plans = tiers.filter(
+    (name) => !isGeneral || name !== 'FREE' || !!props.freePlan
+  );
 
   const planAction = (name: string): PlanAction => {
     if (currentPackage === name && subscription?.cancelAt) {
@@ -897,7 +918,7 @@ export const MainBillingComponent: FC<{
           >
             {t('billing_yearly', 'Yearly')}
             <div className="bg-[#AA0FA4] text-white text-[12px] px-[6px] rounded-[4px]">
-              {t('billing_20_percent_off', '20% Off')}
+              {t('billing_2_months_free', '2 months free')}
             </div>
           </div>
         </div>
@@ -933,6 +954,7 @@ export const MainBillingComponent: FC<{
             <PlanCard
               key={name}
               name={name}
+              override={name === 'FREE' ? props.freePlan : undefined}
               price={
                 yearly ? pricing[name].year_price : pricing[name].month_price
               }

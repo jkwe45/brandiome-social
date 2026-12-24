@@ -1,4 +1,5 @@
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { HttpException, Injectable } from '@nestjs/common';
@@ -50,7 +51,7 @@ export class GenerateImageTool implements AgentToolInterface {
           // Same credit gate as the dashboard's /media/generate-image route -
           // only enforced when billing is enabled (cloud), self-hosted is free
           const total = await this._subscriptionService.checkCredits(org);
-          if (process.env.STRIPE_PUBLISHABLE_KEY && total.credits <= 0) {
+          if (isBillingEnabled() && total.credits <= 0) {
             return {
               error: 'No AI image credits are available on this account.',
             };

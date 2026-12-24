@@ -2,9 +2,16 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { PaymentProviderManager } from '@gitroom/nestjs-libraries/services/payment/payment.provider.manager';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { PaymentPlatform } from '@gitroom/nestjs-libraries/services/payment/payment.provider.interface';
+import { UnavailablePaymentProvider } from '@gitroom/nestjs-libraries/services/payment/unavailable.payment.provider';
+import {
+  isBillingEnabled,
+  isPaymentAvailable,
+} from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 
 @Injectable()
 export class PaymentService {
+  private _unavailable = new UnavailablePaymentProvider();
+
   constructor(
     private _paymentProviderManager: PaymentProviderManager,
     private _subscriptionService: SubscriptionService
@@ -26,7 +33,15 @@ export class PaymentService {
       .syncSubscription(organizationId);
   }
 
+  // billing limits apply but there is nothing that could take money
+  private noProvider(platform: PaymentPlatform) {
+    return platform === 'web' && isBillingEnabled() && !isPaymentAvailable();
+  }
+
   getDefaultProvider(platform: PaymentPlatform) {
+    if (this.noProvider(platform)) {
+      return this._unavailable;
+    }
     return this._paymentProviderManager.getDefaultProvider(platform).provider;
   }
 
@@ -75,7 +90,7 @@ export class PaymentService {
       );
 
     if (!subscription) {
-      return this._paymentProviderManager.getDefaultProvider(platform).provider;
+      return this.getDefaultProvider(platform);
     }
 
     const current = this._paymentProviderManager.getProvider(
@@ -88,7 +103,7 @@ export class PaymentService {
       );
     }
 
-    return current;
+    return this.noProvider(platform) ? this._unavailable : current;
   }
 
   // An organization subscribed through one provider cannot checkout, sync or

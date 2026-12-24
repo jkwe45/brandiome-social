@@ -1,4 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
+import { resolveLimits } from '@gitroom/nestjs-libraries/database/prisma/access/limits';
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { SubscriptionRepository } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.repository';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -17,7 +20,8 @@ export class SubscriptionService {
   constructor(
     private readonly _subscriptionRepository: SubscriptionRepository,
     private readonly _integrationService: IntegrationService,
-    private readonly _organizationService: OrganizationService
+    private readonly _organizationService: OrganizationService,
+    private readonly _limitsService: LimitsService
   ) {}
 
   getSubscriptionByOrganizationId(organizationId: string) {
@@ -147,58 +151,12 @@ export class SubscriptionService {
         organizationId
       ))!;
 
-    const from = pricing[getCurrentSubscription?.subscriptionTier || 'FREE'];
-    const to = pricing[billing];
-
-    const allChannels = await this._integrationService.getIntegrationsList(
-      organizationId
+    await this.applyPlanChange(
+      organizationId,
+      getCurrentSubscription,
+      totalChannels,
+      billing
     );
-    const currentTotalChannels = allChannels.filter((f) => !f.disabled);
-
-    if (currentTotalChannels.length > totalChannels) {
-      await this._integrationService.disableIntegrations(
-        organizationId,
-        currentTotalChannels.length - totalChannels
-      );
-    }
-
-    // channels are auto-disabled when a subscription lapses; once the new plan
-    // can hold all of them and the limit grew, enable everything back (partial
-    // enabling or same-plan updates would risk enabling channels the user
-    // disabled on purpose)
-    if (
-      billing !== 'FREE' &&
-      currentTotalChannels.length < allChannels.length &&
-      allChannels.length <= totalChannels &&
-      totalChannels > (getCurrentSubscription?.totalChannels || 0)
-    ) {
-      try {
-        await this._integrationService.enableAllIntegrations(organizationId);
-      } catch (err) {
-        console.error(
-          'Error enabling channels after subscription change:',
-          err
-        );
-      }
-    }
-
-    if (from.team_members && !to.team_members) {
-      await this._organizationService.disableOrEnableNonSuperAdminUsers(
-        organizationId,
-        true
-      );
-    }
-
-    if (!from.team_members && to.team_members) {
-      await this._organizationService.disableOrEnableNonSuperAdminUsers(
-        organizationId,
-        false
-      );
-    }
-
-    if (billing === 'FREE') {
-      await this._integrationService.changeActiveCron(organizationId);
-    }
 
     return true;
   }
@@ -229,18 +187,64 @@ export class SubscriptionService {
       return false;
     }
 
-    const from = pricing[getCurrentSubscription?.subscriptionTier || 'FREE'];
-    const to = pricing[billing];
+    await this.applyPlanChange(
+      getOrgByCustomerId.id,
+      getCurrentSubscription,
+      totalChannels,
+      billing
+    );
+
+    return true;
+  }
+
+  // What the organization keeps after its subscription becomes the given plan:
+  // a grant or a hand-assigned plan still counts, so losing a subscription never
+  // takes away what those give
+  private async applyPlanChange(
+    organizationId: string,
+    current: { subscriptionTier: any; totalChannels: number } | null,
+    totalChannels: number,
+    billing: 'FREE' | 'STANDARD' | 'TEAM' | 'PRO' | 'ULTIMATE'
+  ) {
+    let channelLimit = totalChannels;
+    let hadTeam = !!pricing[current?.subscriptionTier || 'FREE'].team_members;
+    let hasTeam = !!pricing[billing].team_members;
+
+    if (isBillingEnabled()) {
+      const [{ access }, free] = await Promise.all([
+        this._limitsService.getContext(organizationId),
+        this._limitsService.getFreeSettings(),
+      ]);
+      const now = new Date();
+      const before = resolveLimits({
+        subscription: current,
+        access,
+        free,
+        now,
+      });
+      const after = resolveLimits({
+        subscription:
+          billing === 'FREE'
+            ? null
+            : { subscriptionTier: billing, totalChannels },
+        access,
+        free,
+        now,
+      });
+      channelLimit = after.channels;
+      hadTeam = before.teamMembers;
+      hasTeam = after.teamMembers;
+    }
 
     const allChannels = await this._integrationService.getIntegrationsList(
-      getOrgByCustomerId?.id!
+      organizationId
     );
-    const currentTotalChannels = allChannels.filter((f) => !f.disabled);
+    const enabled = allChannels.filter((f) => !f.disabled);
 
-    if (currentTotalChannels.length > totalChannels) {
-      await this._integrationService.disableIntegrations(
-        getOrgByCustomerId?.id!,
-        currentTotalChannels.length - totalChannels
+    if (enabled.length > channelLimit) {
+      await this._limitsService.disableExcessChannels(
+        organizationId,
+        channelLimit
       );
     }
 
@@ -250,14 +254,12 @@ export class SubscriptionService {
     // disabled on purpose)
     if (
       billing !== 'FREE' &&
-      currentTotalChannels.length < allChannels.length &&
-      allChannels.length <= totalChannels &&
-      totalChannels > (getCurrentSubscription?.totalChannels || 0)
+      enabled.length < allChannels.length &&
+      allChannels.length <= channelLimit &&
+      totalChannels > (current?.totalChannels || 0)
     ) {
       try {
-        await this._integrationService.enableAllIntegrations(
-          getOrgByCustomerId?.id!
-        );
+        await this._integrationService.enableAllIntegrations(organizationId);
       } catch (err) {
         console.error(
           'Error enabling channels after subscription change:',
@@ -266,25 +268,23 @@ export class SubscriptionService {
       }
     }
 
-    if (from.team_members && !to.team_members) {
+    if (hadTeam && !hasTeam) {
       await this._organizationService.disableOrEnableNonSuperAdminUsers(
-        getOrgByCustomerId?.id!,
+        organizationId,
         true
       );
     }
 
-    if (!from.team_members && to.team_members) {
+    if (!hadTeam && hasTeam) {
       await this._organizationService.disableOrEnableNonSuperAdminUsers(
-        getOrgByCustomerId?.id!,
+        organizationId,
         false
       );
     }
 
     if (billing === 'FREE') {
-      await this._integrationService.changeActiveCron(getOrgByCustomerId?.id!);
+      await this._integrationService.changeActiveCron(organizationId);
     }
-
-    return true;
   }
 
   async createOrUpdateSubscription(
@@ -554,6 +554,21 @@ export class SubscriptionService {
   }
 
   private async creditsLimit(organization: Organization, checkType: string) {
+    if (isBillingEnabled()) {
+      const { limits, anchor } = await this._limitsService.getContext(
+        organization.id
+      );
+      return {
+        from: this.currentPeriodStart(anchor),
+        max:
+          checkType === 'ai_images'
+            ? limits.aiImages
+            : checkType === 'clipping_minutes'
+            ? limits.clippingMinutes
+            : limits.aiVideos,
+      };
+    }
+
     // @ts-ignore
     const type = organization?.subscription?.subscriptionTier || 'FREE';
 

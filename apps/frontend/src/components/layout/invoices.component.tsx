@@ -12,10 +12,10 @@ import {
 } from '@gitroom/frontend/components/billing/billing.history.component';
 
 export const InvoicesComponent: FC = () => {
-  const { billingEnabled, isGeneral } = useVariables();
+  const { paymentsAvailable, isGeneral } = useVariables();
   const user = useUser();
 
-  if (!billingEnabled || !isGeneral || user?.role === 'USER') {
+  if (!paymentsAvailable || !isGeneral || user?.role === 'USER') {
     return null;
   }
 

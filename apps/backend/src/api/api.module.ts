@@ -59,6 +59,11 @@ import { OauthProvider } from '@gitroom/backend/services/auth/providers/oauth.pr
 import { StripeController } from '@gitroom/backend/api/routes/stripe.controller';
 
 import { InboxController } from '@gitroom/backend/api/routes/inbox.controller';
+import { AdminAccessController } from '@gitroom/backend/api/routes/admin.access.controller';
+import {
+  AccessAcceptController,
+  AccessInviteController,
+} from '@gitroom/backend/api/routes/access.controller';
 
 const authenticatedController = [
   UsersController,
@@ -83,6 +88,8 @@ const authenticatedController = [
   AnnouncementsController,
   AdminController,
   InboxController,
+  AdminAccessController,
+  AccessAcceptController,
 ];
 @Module({
   imports: [UploadModule],
@@ -102,6 +109,7 @@ const authenticatedController = [
         MonitorController,
         EnterpriseController,
         NoAuthIntegrationsController,
+        AccessInviteController,
         OAuthController,
         MediaWidgetController,
         ClippingWidgetController,

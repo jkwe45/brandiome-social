@@ -1174,6 +1174,8 @@ export class IntegrationRepository {
         deletedAt: null,
       },
       take: totalChannels,
+      // the oldest channels stay
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
         id: true,
       },

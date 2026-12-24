@@ -3,7 +3,10 @@
 import { createContext, FC, ReactNode, useContext, useEffect } from 'react';
 interface VariableContextInterface {
   stripeClient: string;
+  // plan limits apply
   billingEnabled: boolean;
+  // a payment provider is configured, so there is something to buy with
+  paymentsAvailable: boolean;
   isChatBase: boolean;
   isGeneral: boolean;
   genericOauth: boolean;
@@ -43,6 +46,7 @@ interface VariableContextInterface {
 const VariableContext = createContext({
   stripeClient: '',
   billingEnabled: false,
+  paymentsAvailable: false,
   isGeneral: true,
   genericOauth: false,
   isChatBase: false,

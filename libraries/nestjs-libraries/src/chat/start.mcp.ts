@@ -1,4 +1,6 @@
 import { INestApplication } from '@nestjs/common';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { Request, Response } from 'express';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { LoadToolsService } from '@gitroom/nestjs-libraries/chat/load.tools.service';
@@ -62,6 +64,7 @@ export const startMcp = async (app: INestApplication) => {
   const oauthService = app.get(OAuthService, { strict: false });
   const loadToolsService = app.get(LoadToolsService, { strict: false });
   const mcpRelayService = app.get(McpRelayService, { strict: false });
+  const limitsService = app.get(LimitsService, { strict: false });
 
   const resolveAuth = async (token: string) => {
     if (token.startsWith('pos_')) {
@@ -75,8 +78,13 @@ export const startMcp = async (app: INestApplication) => {
   // PublicAuthMiddleware refuses an organization without a subscription. The
   // keyed endpoints below take the same API key and also serve the agent
   // (ask_postiz), so they refuse it too
-  const noSubscription = (org: { subscription?: unknown }) =>
-    !!process.env.STRIPE_SECRET_KEY && !org.subscription;
+  const noSubscription = async (org: {
+    id: string;
+    subscription?: unknown;
+  }) =>
+    isBillingEnabled()
+      ? !(await limitsService.get(org.id)).publicApi
+      : !!process.env.STRIPE_SECRET_KEY && !org.subscription;
 
   // psh_ tokens: a self-hosted Postiz this server relays to (McpRelayService)
   const resolveSelfHosted = (token: string) =>
@@ -522,7 +530,7 @@ export const startMcp = async (app: INestApplication) => {
     }
 
     // @ts-ignore
-    if (noSubscription(req.auth)) {
+    if (await noSubscription(req.auth)) {
       res.status(402).send('No subscription found');
       return;
     }
@@ -566,7 +574,7 @@ export const startMcp = async (app: INestApplication) => {
     }
 
     // @ts-ignore
-    if (noSubscription(req.auth)) {
+    if (await noSubscription(req.auth)) {
       res.status(402).send('No subscription found');
       return;
     }
@@ -616,7 +624,7 @@ export const startMcp = async (app: INestApplication) => {
     }
 
     // @ts-ignore
-    if (noSubscription(req.auth)) {
+    if (await noSubscription(req.auth)) {
       res.status(402).send('No subscription found');
       return;
     }

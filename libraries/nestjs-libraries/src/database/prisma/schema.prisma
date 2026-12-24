@@ -51,6 +51,7 @@ model Organization {
   inboxItems          InboxItem[]
   inboxSettings       InboxSettings?
   inboxSyncs          InboxSync[]
+  accessGrants        AccessGrant[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -2020,4 +2021,73 @@ model InboxSettings {
   leadEmails     Boolean      @default(true)
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+// A free grant, or a paid plan assigned by hand (paid by invoice or transfer).
+// Never a subscription: no payment provider knows about it. A change revokes
+// the row and writes a new one, so the history stays
+model AccessGrant {
+  id             String            @id @default(uuid())
+  organizationId String
+  type           AccessGrantType   @default(GRANT)
+  plan           SubscriptionTier?
+  channels       Int               @default(0)
+  postsPerMonth  Int?
+  aiImages       Int               @default(0)
+  xPosts         Int               @default(0)
+  teamMembers    Boolean           @default(false)
+  textAi         Boolean           @default(false)
+  expiresAt      DateTime?
+  note           String?
+  grantedById    String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  revokedAt      DateTime?
+  revokedById    String?
+  // set once the expiry was applied to the organization
+  endedAt        DateTime?
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, revokedAt])
+  @@index([endedAt, expiresAt])
+}
+
+// A single-use link that carries a grant. Only the hash of its token is stored
+model AccessInvite {
+  id              String    @id @default(uuid())
+  tokenHash       String    @unique
+  channels        Int
+  postsPerMonth   Int?
+  aiImages        Int       @default(0)
+  xPosts          Int       @default(0)
+  teamMembers     Boolean   @default(false)
+  textAi          Boolean   @default(false)
+  accessExpiresAt DateTime?
+  note            String?
+  createdById     String
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  redeemedAt      DateTime?
+  redeemedOrgId   String?
+  redeemedUserId  String?
+  revokedAt       DateTime?
+
+  @@index([createdAt])
+}
+
+// The free plan's limits when the superadmin changed them, one row
+model FreePlanSettings {
+  id            String   @id @default("free")
+  channels      Int
+  postsPerMonth Int?
+  aiImages      Int
+  xPosts        Int
+  teamMembers   Boolean
+  updatedById   String
+  updatedAt     DateTime @updatedAt
+}
+
+enum AccessGrantType {
+  GRANT
+  PLAN
 }

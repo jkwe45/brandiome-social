@@ -84,6 +84,7 @@ type XPendingData = {
 )
 export class XProvider extends SocialAbstract implements SocialProvider {
   identifier = 'x';
+  meteredPosts = { plugs: ['autoPlugPost'] };
   name = 'X';
   isBetweenSteps = false;
   scopes = [] as string[];

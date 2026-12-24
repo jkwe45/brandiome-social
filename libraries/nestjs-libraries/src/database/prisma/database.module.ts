@@ -63,6 +63,9 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
 
 import { InboxService } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.service';
 import { InboxRepository } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.repository';
+import { AccessRepository } from '@gitroom/nestjs-libraries/database/prisma/access/access.repository';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
+import { AccessService } from '@gitroom/nestjs-libraries/database/prisma/access/access.service';
 
 @Global()
 @Module({
@@ -134,6 +137,9 @@ import { InboxRepository } from '@gitroom/nestjs-libraries/database/prisma/inbox
     AdminStatsService,
     InboxRepository,
     InboxService,
+    AccessRepository,
+    LimitsService,
+    AccessService,
   ],
   get exports() {
     return this.providers;

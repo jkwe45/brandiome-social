@@ -3,7 +3,11 @@ import {
   HttpException,
   HttpStatus,
   Inject,
-  Injectable, Logger } from '@nestjs/common';
+  Injectable,
+  Logger,
+} from '@nestjs/common';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
@@ -51,7 +55,8 @@ export class IntegrationService {
     private _refreshIntegrationService: RefreshIntegrationService,
     private _temporalService: TemporalService,
     private _encryptionService: EncryptionService,
-    private _inboxRepository: InboxRepository
+    private _inboxRepository: InboxRepository,
+    private _limitsService: LimitsService
   ) {}
 
   async changeActiveCron(orgId: string) {
@@ -567,13 +572,13 @@ export class IntegrationService {
     return this._integrationRepository.disableChannel(org, id);
   }
 
-  async enableChannel(org: string, totalChannels: number, id: string) {
+  async enableChannel(org: string, id: string) {
     const integrations = (
       await this._integrationRepository.getIntegrationsList(org)
     ).filter((f) => !f.disabled);
     if (
-      !!process.env.STRIPE_PUBLISHABLE_KEY &&
-      integrations.length >= totalChannels
+      isBillingEnabled() &&
+      integrations.length >= (await this._limitsService.get(org)).channels
     ) {
       throw new Error('You have reached the maximum number of channels');
     }
@@ -1267,15 +1272,36 @@ export class IntegrationService {
       getPlugById.integration.providerIdentifier
     );
 
-    // @ts-ignore
-    const process = await integration[getPlugById.plugFunction](
-      getPlugById.integration,
-      data.postId,
-      JSON.parse(getPlugById.data).reduce((all: any, current: any) => {
-        all[current.name] = current.value;
-        return all;
-      }, {})
+    // a plug that posts is counted like any post, nothing is sent over the
+    // limit. It is given back when the plug turns out not to post yet
+    const metered = !!integration.meteredPosts?.plugs.includes(
+      getPlugById.plugFunction
     );
+    const { organizationId } = getPlugById.integration;
+    const key = `plug_${data.plugId}_${data.postId}`;
+    if (
+      metered &&
+      !(await this._limitsService.reserveMeteredPost(organizationId, key))
+    ) {
+      return true;
+    }
+
+    let process: any;
+    try {
+      // @ts-ignore
+      process = await integration[getPlugById.plugFunction](
+        getPlugById.integration,
+        data.postId,
+        JSON.parse(getPlugById.data).reduce((all: any, current: any) => {
+          all[current.name] = current.value;
+          return all;
+        }, {})
+      );
+    } finally {
+      if (metered && !process) {
+        await this._limitsService.releaseMeteredPost(organizationId, key);
+      }
+    }
 
     if (process) {
       return true;

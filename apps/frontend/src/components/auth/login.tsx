@@ -30,7 +30,7 @@ export function Login() {
     isGeneral,
     neynarClientId,
     appleClientId,
-    billingEnabled,
+    paymentsAvailable,
     genericOauth,
   } = useVariables();
   const resolver = useMemo(() => {
@@ -88,7 +88,7 @@ export function Login() {
                 <GoogleProvider />
                 {!!appleClientId && <AppleProvider />}
                 {!!neynarClientId && <FarcasterProvider />}
-                {billingEnabled && <WalletProvider />}
+                {paymentsAvailable && <WalletProvider />}
               </div>
             )}
             <div className="h-[20px] mb-[24px] mt-[24px] relative">

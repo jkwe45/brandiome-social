@@ -24,3 +24,24 @@ Do not push upstream tags to this repository: they start upstream's release work
   and `python3 brandiome/recolor.py` (palette), then read the diff. New English strings in code
   are not rewritten by a script: search for `Postiz`.
 - `node brandiome/make-logos.mjs` writes the logo files in `apps/frontend/public`.
+
+## Plans, limits and access grants
+
+- Limits apply when `BILLING_ENABLED=true` or a payment provider is configured (`services/billing/billing.enabled.ts`). With both off nothing is limited. No provider is connected: paid plans are shown with prices and "Payments are not available yet".
+- Plans are in `subscriptions/pricing.ts`; the free plan's channels, posts, AI images, X posts and team can be changed at `/admin/access` without a deploy.
+- What an organization may do is computed in one place, `access/limits.ts` + `limits.service.ts`: the highest of the free plan, its subscription, an active free grant and a paid plan assigned by hand.
+- `/admin/access` (superadmin): grants, hand-assigned paid plans with an end date, single-use invite links, free plan limits. A grant is never a subscription and never touches a payment provider.
+- When access ends, the newest channels above the limit are turned off (never deleted) and the owner gets one email. The hourly `accessExpiryWorkflow` handles expiry and needs `RUN_CRON`.
+- Turning billing on does not turn off any channel by itself; limits apply to what is done afterwards. Give your own organization a grant first.
+- Tests: `pnpm test:billing`; the database ones need `BILLING_TEST_DATABASE_URL` pointing to a throwaway database with the schema (`prisma db push`).
+
+## Connecting a payment provider later
+
+A provider plugs in only through `services/payment` (`PaymentProviderAbstract`, registered in the provider manager). `isPaymentAvailable()` must then know its key. It must:
+
+- verify the signature of every webhook over the raw request body;
+- be idempotent by the provider's event id;
+- tolerate events that arrive late or out of order (compare with the stored state, never assume a sequence);
+- map provider products to our plans on the server, never trust a plan name sent by the client;
+- take the organization id from data our server set when it created the checkout;
+- change subscriptions through `SubscriptionService`, which keeps what grants give.

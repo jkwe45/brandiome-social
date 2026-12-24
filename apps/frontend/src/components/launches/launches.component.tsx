@@ -789,7 +789,7 @@ export const LaunchesComponent = () => {
             </div>
             <div className="mt-[5px] text-center flex flex-col mobile:hidden">
               {billingEnabled && user?.isLifetime && (
-                <div>{capitalize(user?.tier?.current || '')} tier</div>
+                <div>{user?.tier?.name} tier</div>
               )}
               <div>
                 {process.env.NEXT_PUBLIC_VERSION

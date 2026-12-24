@@ -26,3 +26,4 @@ export * from './encrypt.tokens.workflow';
 export * from './automation.workflow';
 export * from './automation.cleanup.workflow';
 export * from './inbox.sync.workflow';
+export * from './access.expiry.workflow';

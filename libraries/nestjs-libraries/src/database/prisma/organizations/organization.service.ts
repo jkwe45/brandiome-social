@@ -1,4 +1,6 @@
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { HttpException, Injectable } from '@nestjs/common';
 import { OrganizationRepository } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.repository';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
@@ -15,7 +17,8 @@ import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autop
 export class OrganizationService {
   constructor(
     private _organizationRepository: OrganizationRepository,
-    private _notificationsService: NotificationService
+    private _notificationsService: NotificationService,
+    private _limitsService: LimitsService
   ) {}
   async createOrgAndUser(
     body: Omit<CreateOrgUserDto, 'providerToken'> & { providerId?: string },
@@ -38,12 +41,19 @@ export class OrganizationService {
     return this._organizationRepository.createMaxUser(id, name, saasName, email);
   }
 
-  addUserToOrg(
+  async addUserToOrg(
     userId: string,
     id: string,
     orgId: string,
     role: 'USER' | 'ADMIN'
   ) {
+    if (
+      isBillingEnabled() &&
+      !(await this._limitsService.get(orgId)).teamMembers
+    ) {
+      return false;
+    }
+
     return this._organizationRepository.addUserToOrg(userId, id, orgId, role);
   }
 
@@ -152,12 +162,14 @@ export class OrganizationService {
   }
 
   async addTeamMemberByEmail(org: Organization, body: AdminAddTeamMemberDto) {
-    const tier =
-      // @ts-ignore
-      org?.subscription?.subscriptionTier ||
-      (!process.env.STRIPE_PUBLISHABLE_KEY ? 'ULTIMATE' : 'FREE');
+    const teamMembers = isBillingEnabled()
+      ? (await this._limitsService.get(org.id)).teamMembers
+      : pricing[
+          // @ts-ignore
+          org?.subscription?.subscriptionTier || 'ULTIMATE'
+        ].team_members;
 
-    if (!pricing[tier].team_members) {
+    if (!teamMembers) {
       throw new HttpException(
         'The organization plan does not include team members',
         400
