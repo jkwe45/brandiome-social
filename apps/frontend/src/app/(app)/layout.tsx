@@ -30,7 +30,8 @@ import { ChangeDirClient } from '@gitroom/frontend/components/new-layout/change.
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const language = cookieStore.get(cookieName)?.value || fallbackLng;
-  const Plausible = !!process.env.STRIPE_PUBLISHABLE_KEY
+  // Upstream reports to Postiz's Plausible site, report only to one of our own
+  const Plausible = !!process.env.PLAUSIBLE_DOMAIN
     ? PlausibleProvider
     : Fragment;
   return (
@@ -40,7 +41,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         {!!process.env.DATAFAST_WEBSITE_ID && (
           <Script
             data-website-id={process.env.DATAFAST_WEBSITE_ID}
-            data-domain="postiz.com"
+            data-domain={new URL(process.env.FRONTEND_URL!).hostname}
             src="https://datafa.st/js/script.js"
             strategy="afterInteractive"
           />
@@ -70,7 +71,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           cloudflareUrl={process.env.CLOUDFLARE_BUCKET_URL || ''}
           mainUrl={process.env.MAIN_URL || ''}
           mcpUrl={process.env.MCP_URL}
-          dub={!!process.env.STRIPE_PUBLISHABLE_KEY}
+          dub={false}
           facebookPixel={process.env.NEXT_PUBLIC_FACEBOOK_PIXEL!}
           xPixel={process.env.NEXT_PUBLIC_X_PIXEL || ''}
           xPixelEvents={process.env.NEXT_PUBLIC_X_PIXEL_EVENTS || ''}
@@ -105,7 +106,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <LinkedInPixelComponent />
             <GoogleTagManagerComponent gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
             <Plausible
-              domain={!!process.env.IS_GENERAL ? 'postiz.com' : 'gitroom.com'}
+              domain={process.env.PLAUSIBLE_DOMAIN!}
             >
               <LayoutContext>
                 <UtmSaver />
