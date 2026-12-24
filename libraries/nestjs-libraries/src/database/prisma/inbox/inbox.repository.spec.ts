@@ -1,0 +1,136 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PrismaClient } from '@prisma/client';
+import { InboxRepository } from './inbox.repository';
+
+const url = process.env.INBOX_TEST_DATABASE_URL;
+
+describe.skipIf(!url)('InboxRepository (Postgres)', () => {
+  let prisma: PrismaClient;
+  let repository: InboxRepository;
+  const run = `inbox-test-${Date.now()}`;
+  const orgs = [`${run}-a`, `${run}-b`];
+  const channels = [`${run}-ca`, `${run}-cb`];
+
+  const comment = (commentId: string, extra: any = {}) => ({
+    commentId,
+    threadId: 't1',
+    postId: 'p1',
+    authorName: 'alice',
+    text: 'hello',
+    publishedAt: new Date('2026-01-01T10:00:00Z'),
+    isOwn: false,
+    canReply: true,
+    ...extra,
+  });
+  const items = (org = orgs[0]) => repository.list(org, {}, 50);
+
+  beforeAll(async () => {
+    prisma = new PrismaClient({ datasourceUrl: url });
+    const model = { model: prisma } as any;
+    repository = new InboxRepository(model, model, model);
+    for (const [i, id] of orgs.entries()) {
+      await prisma.organization.create({ data: { id, name: id } });
+      await prisma.integration.create({
+        data: {
+          id: channels[i],
+          internalId: channels[i],
+          organizationId: id,
+          name: 'channel',
+          providerIdentifier: 'youtube',
+          type: 'social',
+          token: 'fixture-token',
+        },
+      });
+    }
+    await repository.saveComments(orgs[0], channels[0], [comment('k1')]);
+    await repository.saveComments(orgs[1], channels[1], [comment('k1')]);
+  });
+
+  afterAll(async () => {
+    // the inbox rows go with their channel
+    await prisma.integration.deleteMany({ where: { id: { in: channels } } });
+    await prisma.organization.deleteMany({ where: { id: { in: orgs } } });
+    await prisma.$disconnect();
+  });
+
+  it('never shows or changes another organization', async () => {
+    const [mine] = await items();
+    expect((await items()).map((i) => i.integrationId)).toEqual([channels[0]]);
+    expect(await repository.getItem(orgs[1], mine.id)).toBeNull();
+    expect(await repository.getThread(orgs[1], channels[0], 't1')).toHaveLength(
+      0
+    );
+    expect(await repository.claimReply(orgs[1], mine.id, 'x1', true)).toBe(
+      false
+    );
+    await repository.markThreadRead(orgs[1], channels[0], 't1');
+    expect((await items())[0].readAt).toBeNull();
+  });
+
+  it('never returns the channel tokens', async () => {
+    const channelList = await repository.getChannels(orgs[0], ['youtube']);
+    const [mine] = await items();
+    expect(JSON.stringify([channelList, mine])).not.toContain('fixture-token');
+  });
+
+  it('lets one of concurrent sends through', async () => {
+    const [mine] = await items();
+    const results = await Promise.all(
+      ['r1', 'r2', 'r3', 'r4'].map((id) =>
+        repository.claimReply(orgs[0], mine.id, id, false)
+      )
+    );
+    expect(results.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('needs an explicit choice after an unknown outcome', async () => {
+    const [mine] = await items();
+    await repository.setReplyState(orgs[0], mine.id, 'UNKNOWN');
+    const claim = (id: string, again: boolean) =>
+      repository.claimReply(orgs[0], mine.id, id, again);
+
+    expect(await claim('u1', false)).toBe(false);
+    expect(await claim('u1', true)).toBe(true);
+    await repository.setReplyState(orgs[0], mine.id, 'FAILED');
+    // the same request again is not a new send
+    expect(await claim('u1', false)).toBe(false);
+    expect(await claim('u2', false)).toBe(true);
+    await repository.setReplyState(orgs[0], mine.id, 'SENT');
+    expect(await claim('u3', false)).toBe(false);
+  });
+
+  it('keeps the team state on a new sync and marks answers', async () => {
+    await repository.saveComments(orgs[0], channels[0], [comment('k2')]);
+    await repository.markThreadRead(orgs[0], channels[0], 't1');
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('k2', { text: 'edited' }),
+      comment('o1', { isOwn: true, answers: ['k2'] }),
+    ]);
+
+    const k2 = (await items()).find((i) => i.commentId === 'k2')!;
+    expect(k2.text).toBe('edited');
+    expect(k2.readAt).not.toBeNull();
+    expect(k2.answeredAt).not.toBeNull();
+    expect((await items()).map((i) => i.commentId)).not.toContain('o1');
+    expect(await repository.getThreadSizes(channels[0], ['t1'])).toEqual({
+      t1: 3,
+    });
+  });
+
+  it('pages by date without repeating', async () => {
+    const [first] = await repository.list(orgs[0], {}, 1);
+    const rest = await repository.list(orgs[0], { cursor: first.id }, 10);
+    expect(rest.map((i) => i.id)).not.toContain(first.id);
+    expect(rest).toHaveLength(1);
+  });
+
+  it('hides a deleted channel and does not sync it', async () => {
+    await prisma.integration.update({
+      where: { id: channels[0] },
+      data: { deletedAt: new Date() },
+    });
+    expect(await items()).toHaveLength(0);
+    const sync = await repository.getSyncChannels(['youtube'], 50, orgs[0]);
+    expect(sync).toHaveLength(0);
+  });
+});

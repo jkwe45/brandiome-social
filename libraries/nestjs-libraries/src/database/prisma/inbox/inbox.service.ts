@@ -1,0 +1,428 @@
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { Integration } from '@prisma/client';
+import { TemporalService } from 'nestjs-temporal-core';
+import {
+  InboxRepository,
+  INBOX_SENDING_TIMEOUT,
+} from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.repository';
+import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
+import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
+import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+import {
+  InboxError,
+  SocialProvider,
+} from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import {
+  InboxListDto,
+  InboxReplyDto,
+} from '@gitroom/nestjs-libraries/dtos/inbox/inbox.dto';
+import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
+import { timer } from '@gitroom/helpers/utils/timer';
+
+export const INBOX_PAGE_SIZE = 30;
+export const INBOX_SYNC_PAGE_SIZE = 20;
+export const INBOX_REFRESH_SECONDS = 60;
+
+const reconnect = 'This channel needs to be reconnected';
+
+@Injectable()
+export class InboxService {
+  private _logger = new Logger(InboxService.name);
+
+  constructor(
+    private _inboxRepository: InboxRepository,
+    private _integrationService: IntegrationService,
+    private _integrationManager: IntegrationManager,
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _temporalService: TemporalService
+  ) {}
+
+  private providers() {
+    return this._integrationManager
+      .getAllowedSocialsIntegrations()
+      .filter(
+        (identifier) =>
+          !!this._integrationManager.getSocialIntegration(identifier)
+            .inboxComments
+      );
+  }
+
+  async getChannels(organizationId: string) {
+    const [channels, unread] = await Promise.all([
+      this._inboxRepository.getChannels(organizationId, this.providers()),
+      this._inboxRepository.getUnreadCounts(organizationId),
+    ]);
+
+    return channels.map(({ inboxSync, providerIdentifier, ...channel }) => ({
+      id: channel.id,
+      name: channel.name,
+      picture: channel.picture,
+      identifier: providerIdentifier,
+      disabled: channel.disabled,
+      needsReconnect: channel.refreshNeeded || channel.inBetweenSteps,
+      unread: unread[channel.id] || 0,
+      replyMaxLength:
+        this._integrationManager.getSocialIntegration(providerIdentifier)
+          .inboxReplyMaxLength,
+      lastSyncAt: inboxSync?.lastSyncAt || null,
+      lastSuccessAt: inboxSync?.lastSuccessAt || null,
+      errorCode: inboxSync?.errorCode || null,
+      error: inboxSync?.error || null,
+    }));
+  }
+
+  private present(item: any) {
+    const {
+      organizationId,
+      replyRequestId,
+      replyStartedAt,
+      integration,
+      replyState,
+      ...rest
+    } = item;
+
+    return {
+      ...rest,
+      replyState:
+        replyState === 'SENDING' &&
+        Date.now() - new Date(replyStartedAt).getTime() > INBOX_SENDING_TIMEOUT
+          ? 'UNKNOWN'
+          : replyState,
+      ...(integration
+        ? {
+            channel: {
+              id: integration.id,
+              name: integration.name,
+              picture: integration.picture,
+              identifier: integration.providerIdentifier,
+            },
+          }
+        : {}),
+    };
+  }
+
+  async list(organizationId: string, query: InboxListDto) {
+    const items = await this._inboxRepository.list(
+      organizationId,
+      {
+        integrationId: query.integrationId,
+        unread: query.unread === 'true',
+        unanswered: query.unanswered === 'true',
+        cursor: query.cursor,
+      },
+      INBOX_PAGE_SIZE + 1
+    );
+    const page = items.slice(0, INBOX_PAGE_SIZE);
+
+    return {
+      items: page.map((item) => this.present(item)),
+      nextCursor:
+        items.length > INBOX_PAGE_SIZE ? page[page.length - 1].id : null,
+    };
+  }
+
+  private async getItemOrFail(organizationId: string, id: string) {
+    const item = await this._inboxRepository.getItem(organizationId, id);
+    if (!item) {
+      throw new HttpException('Comment not found', HttpStatus.NOT_FOUND);
+    }
+    return item;
+  }
+
+  async getConversation(organizationId: string, id: string) {
+    const item = await this.getItemOrFail(organizationId, id);
+    const thread = await this._inboxRepository.getThread(
+      organizationId,
+      item.integrationId,
+      item.threadId
+    );
+
+    return {
+      item: this.present(item),
+      thread: thread.map((comment) => this.present(comment)),
+    };
+  }
+
+  async markRead(organizationId: string, id: string) {
+    const item = await this.getItemOrFail(organizationId, id);
+    await this._inboxRepository.markThreadRead(
+      organizationId,
+      item.integrationId,
+      item.threadId
+    );
+    return { success: true };
+  }
+
+  private async refreshToken(integration: Integration) {
+    const refreshed = await this._refreshIntegrationService.refresh(
+      integration
+    );
+    if (!refreshed || !refreshed.accessToken) {
+      throw new InboxError('auth', reconnect);
+    }
+
+    const provider = this._integrationManager.getSocialIntegration(
+      integration.providerIdentifier
+    );
+    if (provider.refreshWait) {
+      await timer(10000);
+    }
+
+    return { ...integration, token: refreshed.accessToken };
+  }
+
+  private async withCurrentToken(
+    integration: Integration,
+    provider: SocialProvider
+  ) {
+    const expired =
+      !!integration.tokenExpiration &&
+      integration.tokenExpiration.getTime() < Date.now();
+
+    return expired && !provider.noRefreshBeforeCall
+      ? this.refreshToken(integration)
+      : integration;
+  }
+
+  private usable(integration: Integration | null) {
+    return (
+      !!integration &&
+      integration.type === 'social' &&
+      !integration.deletedAt &&
+      !integration.disabled &&
+      !integration.inBetweenSteps &&
+      !integration.refreshNeeded
+    );
+  }
+
+  getSyncChannels(organizationId?: string, cursor?: string) {
+    return this._inboxRepository.getSyncChannels(
+      this.providers(),
+      INBOX_SYNC_PAGE_SIZE,
+      organizationId,
+      cursor
+    );
+  }
+
+  // Never throws: the failure is saved on the channel, the others go on
+  async syncChannel(organizationId: string, integrationId: string) {
+    try {
+      const stored = await this._integrationService.getIntegrationById(
+        organizationId,
+        integrationId
+      );
+      if (!this.usable(stored)) {
+        return;
+      }
+      const provider = this._integrationManager.getSocialIntegration(
+        stored!.providerIdentifier
+      );
+      if (!provider?.inboxComments) {
+        return;
+      }
+
+      let integration = await this.withCurrentToken(stored!, provider);
+      const read = () =>
+        provider.inboxComments!(integration, {
+          known: (ids) => this._inboxRepository.getKnown(integrationId, ids),
+          threadSizes: (ids) =>
+            this._inboxRepository.getThreadSizes(integrationId, ids),
+          knownPosts: (ids) =>
+            this._inboxRepository.getKnownPosts(integrationId, ids),
+        });
+
+      const comments = await read().catch(async (err) => {
+        if (!(err instanceof InboxError) || err.code !== 'auth') {
+          throw err;
+        }
+        integration = await this.refreshToken(integration);
+        return read();
+      });
+
+      await this._inboxRepository.saveComments(
+        organizationId,
+        integrationId,
+        comments
+      );
+      await this._inboxRepository.markSync(organizationId, integrationId);
+    } catch (err: any) {
+      // only the message: the error objects of the clients carry tokens
+      this._logger.warn(
+        `Inbox sync of channel ${integrationId} failed: ${err?.message}`
+      );
+      await this._inboxRepository
+        .markSync(
+          organizationId,
+          integrationId,
+          err instanceof InboxError
+            ? { code: err.code, message: err.message }
+            : { code: 'failed', message: 'Could not read the comments' }
+        )
+        .catch((saveError) =>
+          this._logger.error(
+            `Could not save the inbox error of ${integrationId}: ${saveError?.message}`
+          )
+        );
+    }
+  }
+
+  async refresh(organizationId: string) {
+    const key = `inbox:refresh:${organizationId}`;
+    if (!(await ioRedis.set(key, '1', 'EX', INBOX_REFRESH_SECONDS, 'NX'))) {
+      throw new HttpException(
+        'The inbox was just refreshed, try again in a minute',
+        HttpStatus.TOO_MANY_REQUESTS
+      );
+    }
+
+    try {
+      await this._temporalService.client
+        .getRawClient()!
+        .workflow.start('inboxRefreshWorkflow', {
+          workflowId: `inbox_refresh_${organizationId}`,
+          args: [{ organizationId }],
+          taskQueue: 'main',
+          workflowIdConflictPolicy: 'USE_EXISTING',
+        });
+    } catch (err: any) {
+      this._logger.error(`Could not start the inbox refresh: ${err?.message}`);
+      await ioRedis.del(key);
+      throw new HttpException(
+        'Could not start the refresh, try again',
+        HttpStatus.SERVICE_UNAVAILABLE
+      );
+    }
+
+    return { success: true };
+  }
+
+  private async saveReply(
+    organizationId: string,
+    item: NonNullable<Awaited<ReturnType<InboxRepository['getItem']>>>,
+    integration: Integration,
+    reply: { commentId: string; text: string }
+  ) {
+    await this._inboxRepository.setReplyState(organizationId, item.id, 'SENT');
+    await this._inboxRepository.saveComments(
+      organizationId,
+      item.integrationId,
+      [
+        {
+          commentId: reply.commentId,
+          threadId: item.threadId,
+          parentId: item.commentId,
+          postId: item.postId,
+          postTitle: item.postTitle || undefined,
+          postUrl: item.postUrl || undefined,
+          authorName: integration.name,
+          authorPicture: integration.picture || undefined,
+          text: reply.text,
+          publishedAt: new Date(),
+          isOwn: true,
+          canReply: true,
+        },
+      ]
+    );
+  }
+
+  // Only ever called for a user's explicit send, and sends at most once
+  async reply(organizationId: string, id: string, body: InboxReplyDto) {
+    const item = await this.getItemOrFail(organizationId, id);
+    const stored = await this._integrationService.getIntegrationById(
+      organizationId,
+      item.integrationId
+    );
+    if (!this.usable(stored)) {
+      throw new HttpException(reconnect, HttpStatus.BAD_REQUEST);
+    }
+
+    const provider = this._integrationManager.getSocialIntegration(
+      stored!.providerIdentifier
+    );
+    const message = body.message.trim();
+    if (item.isOwn || !item.canReply || !provider.inboxReply) {
+      throw new HttpException(
+        'This comment cannot be replied to',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+    if (
+      !message ||
+      message.length > (provider.inboxReplyMaxLength || Infinity)
+    ) {
+      throw new HttpException(
+        `The reply must have 1 to ${provider.inboxReplyMaxLength} characters`,
+        HttpStatus.BAD_REQUEST
+      );
+    }
+
+    const integration = await this.withCurrentToken(stored!, provider).catch(
+      () => {
+        throw new HttpException(reconnect, HttpStatus.BAD_REQUEST);
+      }
+    );
+
+    if (
+      !(await this._inboxRepository.claimReply(
+        organizationId,
+        id,
+        body.requestId,
+        !!body.again
+      ))
+    ) {
+      throw new HttpException(
+        'This comment is already answered or a reply is being sent, reload the conversation',
+        HttpStatus.CONFLICT
+      );
+    }
+
+    let commentId: string;
+    try {
+      ({ commentId } = await provider.inboxReply(
+        integration,
+        {
+          commentId: item.commentId,
+          threadId: item.threadId,
+          postId: item.postId,
+        },
+        message
+      ));
+    } catch (err: any) {
+      // anything unexpected may have reached the platform
+      const code = err instanceof InboxError ? err.code : 'uncertain';
+      this._logger.warn(`Inbox reply to ${id} failed: ${err?.message}`);
+      await this._inboxRepository.setReplyState(
+        organizationId,
+        id,
+        code === 'uncertain' ? 'UNKNOWN' : 'FAILED'
+      );
+      if (code === 'auth') {
+        // renew for the next attempt, which is the user's to make
+        await this.refreshToken(integration).catch((): null => null);
+      }
+      throw new HttpException(
+        {
+          code,
+          message:
+            err instanceof InboxError
+              ? err.message
+              : 'The reply may or may not have been sent, check before sending it again',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY
+      );
+    }
+
+    // the reply is live from here on: a failure to save it must not read as a
+    // failure to send it (the next sync brings the reply in)
+    await this.saveReply(organizationId, item, integration, {
+      commentId,
+      text: message,
+    }).catch((err) =>
+      this._logger.error(
+        `The reply to ${id} was sent but not saved: ${err?.message}`
+      )
+    );
+
+    return { success: true };
+  }
+}
