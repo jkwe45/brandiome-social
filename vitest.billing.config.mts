@@ -11,6 +11,7 @@ export default defineConfig({
     include: [
       'libraries/nestjs-libraries/src/**/*.billing.spec.ts',
       'apps/backend/src/**/*.billing.spec.ts',
+      'apps/orchestrator/src/**/*.billing.spec.ts',
     ],
     fileParallelism: false,
     coverage: {
@@ -20,8 +21,10 @@ export default defineConfig({
         'libraries/nestjs-libraries/src/services/payment/unavailable.payment.provider.ts',
         'libraries/nestjs-libraries/src/dtos/access/**',
         'apps/backend/src/api/routes/*access.controller.ts',
+        'apps/backend/src/services/auth/require.json.ts',
+        'apps/orchestrator/src/activities/access.activity.ts',
       ],
-      exclude: ['**/*.spec.ts'],
+      exclude: ['**/*.spec.ts', '**/test.billing.db.ts'],
     },
   },
 });
