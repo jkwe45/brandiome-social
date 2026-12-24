@@ -48,6 +48,8 @@ model Organization {
   webhooks            Webhooks[]
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
+  inboxItems          InboxItem[]
+  inboxSyncs          InboxSync[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -414,6 +416,8 @@ model Integration {
   orderItems            OrderItems[]
   plugs                 Plugs[]
   posts                 Post[]
+  inboxItems            InboxItem[]
+  inboxSync             InboxSync?
 
   @@unique([organizationId, internalId])
   @@index([internalId])
@@ -1948,4 +1952,55 @@ model Announcement {
   description String
   color       AnnouncementColor @default(INFO)
   createdAt   DateTime          @default(now())
+}
+
+// A comment on the content of a connected channel, as last read from the
+// platform. Read and answered state is shared by the whole team.
+model InboxItem {
+  id             String       @id @default(uuid())
+  organizationId String
+  integrationId  String
+  commentId      String
+  // The conversation the comment belongs to, and the comment it replies to
+  threadId       String
+  parentId       String?
+  postId         String
+  postTitle      String?
+  postUrl        String?
+  authorId       String?
+  authorName     String
+  authorPicture  String?
+  text           String
+  isOwn          Boolean      @default(false)
+  canReply       Boolean      @default(true)
+  publishedAt    DateTime
+  readAt         DateTime?
+  answeredAt     DateTime?
+  // SENDING, SENT, FAILED or UNKNOWN (the platform may or may not have it)
+  replyState     String?
+  replyRequestId String?
+  replyStartedAt DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  integration    Integration  @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@unique([integrationId, commentId])
+  @@index([organizationId, isOwn, publishedAt])
+  @@index([organizationId, integrationId, publishedAt])
+  @@index([integrationId, threadId])
+}
+
+model InboxSync {
+  integrationId  String       @id
+  organizationId String
+  lastSyncAt     DateTime?
+  lastSuccessAt  DateTime?
+  errorCode      String?
+  error          String?
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  integration    Integration  @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }

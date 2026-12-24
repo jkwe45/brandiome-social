@@ -313,6 +313,17 @@ export interface SocialProvider
     integration: Integration,
     comment: AutomationComment
   ): Promise<boolean>; // Asked before answering: the comment is still there, from that person, on that post and recent. A forged or replayed webhook is never answered
+  // Inbox: a provider without inboxComments is not part of it
+  inboxComments?(
+    integration: Integration, // with a decrypted, current token
+    options: InboxReadOptions
+  ): Promise<InboxComment[]>; // Recent comments on the channel's content, stopping at those already stored. Throws InboxError
+  inboxReply?(
+    integration: Integration,
+    comment: InboxReplyTarget,
+    text: string
+  ): Promise<{ commentId: string }>; // One attempt, never retried. Throws InboxError, 'uncertain' when the reply may have been published
+  inboxReplyMaxLength?: number;
 }
 
 export interface AutomationWebhookRequest {
@@ -344,4 +355,52 @@ export interface AutomationComment {
   id: string;
   postId: string;
   senderId: string;
+}
+
+export interface InboxReadOptions {
+  // What is stored already of the given comments, so paging can stop there
+  known(commentIds: string[]): Promise<Record<string, { threadId: string }>>;
+  // How many comments of each thread are stored
+  threadSizes(threadIds: string[]): Promise<Record<string, number>>;
+  knownPosts(
+    postIds: string[]
+  ): Promise<Record<string, { title?: string; url?: string }>>;
+}
+
+export interface InboxComment {
+  commentId: string;
+  threadId: string;
+  parentId?: string;
+  postId: string;
+  postTitle?: string;
+  postUrl?: string;
+  authorId?: string;
+  authorName: string;
+  authorPicture?: string;
+  text: string; // Plain text, never HTML
+  publishedAt: Date;
+  isOwn: boolean;
+  canReply: boolean;
+  answers?: string[]; // Own comments: the ids of the comments it answers
+}
+
+export interface InboxReplyTarget {
+  commentId: string;
+  threadId: string;
+  postId: string;
+}
+
+export type InboxErrorCode =
+  | 'auth' // the token was rejected
+  | 'permission' // the channel misses a permission
+  | 'quota' // the platform limit is used up
+  | 'rejected' // the platform refused, nothing was published
+  | 'uncertain' // the reply may or may not have been published
+  | 'failed';
+
+export class InboxError extends Error {
+  constructor(public readonly code: InboxErrorCode, message: string) {
+    super(message);
+    this.name = 'InboxError';
+  }
 }
