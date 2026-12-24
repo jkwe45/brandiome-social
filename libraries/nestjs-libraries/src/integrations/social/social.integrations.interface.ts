@@ -222,6 +222,10 @@ export interface SocialProvider
   refreshRepeat?: boolean;
   convertToJPEG?: boolean;
   stripLinks?: (settings?: any) => boolean;
+  // The platform charges us for every post: each one, thread parts and comments
+  // included, counts against the plan's monthly limit. `plugs` are the plug
+  // methods that publish a post of their own
+  meteredPosts?: { plugs: string[] };
   // posts without media publish settings.url as a link preview card, so the
   // organization's automatic link preview fills it from the post text
   autoLinkPreview?: boolean;

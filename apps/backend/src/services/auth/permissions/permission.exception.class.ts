@@ -14,6 +14,7 @@ export enum Sections {
   WEBHOOKS = 'webhooks',
   AUTOMATIONS = 'automations',
   AUTO_POST = 'auto_post',
+  X_POSTS = 'x_posts',
 }
 
 export enum AuthorizationActions {

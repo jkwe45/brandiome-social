@@ -74,6 +74,11 @@ const getErrorMessage = (error: {
         default:
           return 'Auto Post is not included in your subscription. Please upgrade your subscription to use Auto Post.';
       }
+    case Sections.X_POSTS:
+      switch (error.action) {
+        default:
+          return 'You have reached the monthly limit of X posts for your plan. Every part of a thread counts. Choose a larger plan to post more on X.';
+      }
     case Sections.AI:
       switch (error.action) {
         default:
