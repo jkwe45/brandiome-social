@@ -1722,7 +1722,7 @@ export const Impersonate = () => {
                 <SwitchUser />
               </div>
             ) : (
-              <div className="flex items-center gap-[10px] mobile:flex-wrap">
+              <div className="flex flex-wrap items-center gap-[10px]">
                 <div className="flex-1 mobile:basis-full">
                   <Input
                     autoComplete="off"
