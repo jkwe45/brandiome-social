@@ -3,8 +3,7 @@ import {
   HttpException,
   HttpStatus,
   Inject,
-  Injectable,
-} from '@nestjs/common';
+  Injectable, Logger } from '@nestjs/common';
 import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
@@ -35,12 +34,14 @@ import {
   EncryptionService,
   integrationEncryptedFields,
 } from '@gitroom/nestjs-libraries/services/encryption.service';
+import { InboxRepository } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.repository';
 
 dayjs.extend(utc);
 
 @Injectable()
 export class IntegrationService {
   private storage = UploadFactory.createStorage();
+  private _logger = new Logger(IntegrationService.name);
   constructor(
     private _integrationRepository: IntegrationRepository,
     private _autopostsRepository: AutopostRepository,
@@ -49,7 +50,8 @@ export class IntegrationService {
     @Inject(forwardRef(() => RefreshIntegrationService))
     private _refreshIntegrationService: RefreshIntegrationService,
     private _temporalService: TemporalService,
-    private _encryptionService: EncryptionService
+    private _encryptionService: EncryptionService,
+    private _inboxRepository: InboxRepository
   ) {}
 
   async changeActiveCron(orgId: string) {
@@ -583,8 +585,73 @@ export class IntegrationService {
     return this._integrationRepository.getPostsForChannel(org, id);
   }
 
+  // Removes the stored tokens and comments, then ends the grant at the
+  // platform. A failed revocation does not keep the data
   async deleteChannel(org: string, id: string) {
-    return this._integrationRepository.deleteChannel(org, id);
+    const [grant] = await this._integrationRepository.getStoredGrants(org, id);
+    const deleted = await this._integrationRepository.deleteChannel(org, id);
+    await this._inboxRepository.deleteChannelData(org, id);
+    if (grant) {
+      await this.revokeGrant(grant, { id });
+    }
+    return deleted;
+  }
+
+  // Every channel of an account that is being deleted: revoked first, the
+  // tokens are hashed right after
+  async deleteIntegrationsForAccount(org: string) {
+    const grants = await this._integrationRepository.getStoredGrants(org);
+    const revoked = new Set<string>();
+    for (const grant of grants) {
+      const login = grant.rootInternalId || grant.internalId;
+      if (
+        !revoked.has(login) &&
+        (await this.revokeGrant(grant, { organizationId: org }))
+      ) {
+        revoked.add(login);
+      }
+    }
+    await this._inboxRepository.deleteOrganizationData(org);
+    await this._integrationRepository.deleteIntegrationsForAccount(org);
+  }
+
+  // Not while another channel, outside `deleted`, uses the same login: the
+  // platform would end its access too. Never throws, true when it was asked
+  private async revokeGrant(
+    grant: Awaited<
+      ReturnType<IntegrationRepository['getStoredGrants']>
+    >[number],
+    deleted: { id?: string; organizationId?: string }
+  ) {
+    try {
+      const provider = this._integrationManager.getSocialIntegration(
+        grant.providerIdentifier
+      );
+      if (!provider?.revokeToken || !(grant.token || grant.refreshToken)) {
+        return false;
+      }
+      const login = grant.rootInternalId || grant.internalId;
+      if (
+        await this._integrationRepository.countLoginChannels(login, deleted)
+      ) {
+        return false;
+      }
+      await provider.revokeToken(
+        await this._encryptionService.decryptFields(
+          grant,
+          integrationEncryptedFields
+        )
+      );
+      return true;
+    } catch (err: any) {
+      // only the status: the errors of the clients carry tokens
+      this._logger.warn(
+        `Could not revoke the token of channel ${grant.id}: ${
+          err?.status || 'failed'
+        }`
+      );
+      return true;
+    }
   }
 
   async disableIntegrations(org: string, totalChannels: number) {

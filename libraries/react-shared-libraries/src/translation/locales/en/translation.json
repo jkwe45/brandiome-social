@@ -1217,7 +1217,7 @@
   "inbox_open_original": "Open the original post",
   "inbox_refresh_too_soon": "The inbox was just refreshed, try again in a minute",
   "inbox_refresh_failed": "Could not start the refresh, try again",
-  "inbox_no_channels": "Connect a YouTube or Threads channel to see its comments here",
+  "inbox_no_channels": "Connect a YouTube, Instagram or Threads channel to see its comments here",
   "inbox_unread": "Unread",
   "inbox_unanswered": "Unanswered",
   "inbox_refresh": "Refresh",
@@ -1228,5 +1228,18 @@
   "inbox_select_comment": "Choose a comment to see the conversation",
   "inbox_reply_rejected": "The platform refused the reply",
   "inbox_reply_failed": "The reply was not sent, try again",
-  "inbox_reply_conflict": "This comment is already answered or a reply is being sent, check the conversation"
+  "inbox_reply_conflict": "This comment is already answered or a reply is being sent, check the conversation",
+  "inbox_draft_reply": "Draft reply",
+  "inbox_drafting": "Writing…",
+  "inbox_draft_limit": "Too many drafts, try again later",
+  "inbox_draft_failed": "Could not write a draft, try again",
+  "inbox_settings": "Inbox settings",
+  "inbox_brand_voice": "Brand voice for AI drafts",
+  "inbox_brand_voice_help": "A few sentences about how you talk to people",
+  "inbox_settings_admin": "Only an administrator can change these",
+  "inbox_settings_failed": "Could not save the settings",
+  "inbox_lead": "Lead",
+  "inbox_leads": "Leads",
+  "inbox_lead_emails": "Email us about buying questions",
+  "inbox_lead_emails_help": "Goes to team members with channel status emails on"
 }

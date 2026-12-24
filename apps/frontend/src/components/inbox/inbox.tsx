@@ -13,6 +13,9 @@ import {
   useInboxProblem,
 } from '@gitroom/frontend/components/inbox/inbox.channels';
 import { InboxConversation } from '@gitroom/frontend/components/inbox/inbox.conversation';
+import { InboxLeadLabel } from '@gitroom/frontend/components/inbox/inbox.lead.label';
+import { InboxSettingsForm } from '@gitroom/frontend/components/inbox/inbox.settings';
+import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import {
   InboxChannel,
   useInboxChannels,
@@ -29,9 +32,11 @@ export const Inbox = () => {
   const toaster = useToaster();
   const t = useT();
   const problemOf = useInboxProblem();
+  const modals = useModals();
   const [integrationId, setIntegrationId] = useState<string | undefined>();
   const [unread, setUnread] = useState(false);
   const [unanswered, setUnanswered] = useState(false);
+  const [lead, setLead] = useState(false);
   const [selected, setSelected] = useState<string | undefined>();
   const [refreshing, setRefreshing] = useState(false);
   const interval = refreshing ? POLL_AFTER_REFRESH : POLL;
@@ -48,7 +53,7 @@ export const Inbox = () => {
     setSize,
     mutate: reloadList,
     isLoading,
-  } = useInboxList({ integrationId, unread, unanswered }, interval);
+  } = useInboxList({ integrationId, unread, unanswered, lead }, interval);
 
   useEffect(() => {
     if (!refreshing) {
@@ -80,6 +85,14 @@ export const Inbox = () => {
     setRefreshing(true);
   }, []);
 
+  const openSettings = useCallback(() => {
+    modals.openModal({
+      title: t('inbox_settings', 'Inbox settings'),
+      withCloseButton: true,
+      children: (close: () => void) => <InboxSettingsForm close={close} />,
+    });
+  }, [t]);
+
   // only the problems that stop a reply: a read limit does not
   const blockedReason = useCallback(
     (channel: InboxChannel) =>
@@ -108,7 +121,7 @@ export const Inbox = () => {
       <div className="bg-newBgColorInner flex-1 flex items-center justify-center p-[20px] text-center text-textItemBlur">
         {t(
           'inbox_no_channels',
-          'Connect a YouTube or Threads channel to see its comments here'
+          'Connect a YouTube, Instagram or Threads channel to see its comments here'
         )}
       </div>
     );
@@ -149,7 +162,7 @@ export const Inbox = () => {
       </div>
       <div
         className={clsx(
-          'bg-newBgColorInner w-[340px] shrink-0 mobile:w-full p-[12px] flex flex-col gap-[10px]',
+          'bg-newBgColorInner w-[340px] shrink-0 mobile:w-full mobile:flex-1 p-[12px] flex flex-col gap-[10px]',
           selected && 'mobile:hidden'
         )}
       >
@@ -160,6 +173,14 @@ export const Inbox = () => {
             unanswered,
             setUnanswered
           )}
+          {toggle(t('inbox_leads', 'Leads'), lead, setLead)}
+          <button
+            type="button"
+            onClick={openSettings}
+            className="h-[32px] px-[12px] rounded-[8px] border border-newTableBorder text-[13px] text-textItemBlur"
+          >
+            {t('inbox_settings', 'Inbox settings')}
+          </button>
           <Button
             onClick={refresh}
             loading={refreshing}
@@ -215,6 +236,7 @@ export const Inbox = () => {
                     >
                       {item.authorName}
                     </span>
+                    {item.lead && <InboxLeadLabel />}
                     <span className="text-[11px] text-textItemBlur">
                       {dayjs(item.publishedAt).format('MMM D')}
                     </span>

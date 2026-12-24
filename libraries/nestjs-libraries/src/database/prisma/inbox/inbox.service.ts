@@ -15,13 +15,31 @@ import {
 import {
   InboxListDto,
   InboxReplyDto,
+  InboxSettingsDto,
 } from '@gitroom/nestjs-libraries/dtos/inbox/inbox.dto';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { timer } from '@gitroom/helpers/utils/timer';
+import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
+import { looksLikeLead } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.rule';
+import { inboxLeadEmail } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.email';
 
 export const INBOX_PAGE_SIZE = 30;
 export const INBOX_SYNC_PAGE_SIZE = 20;
 export const INBOX_REFRESH_SECONDS = 60;
+export const INBOX_DRAFTS_PER_HOUR = 60;
+// how much of a conversation the model is shown
+const DRAFT_COMMENTS = 10;
+const DRAFT_COMMENT_LENGTH = 600;
+const DRAFT_MAX_LENGTH = 1000;
+// older comments are not news
+const LEAD_MAX_AGE = 24 * 3600_000;
+// what one email takes, the rest goes with the next round
+const LEADS_PER_EMAIL = 100;
+// a day under the 30 days of YouTube's policies, the purge runs once a day
+export const INBOX_RETENTION = 29 * 24 * 3600_000;
+export const INBOX_PURGE_BATCH = 1000;
+const PURGE_BATCHES = 200;
 
 const reconnect = 'This channel needs to be reconnected';
 
@@ -34,7 +52,9 @@ export class InboxService {
     private _integrationService: IntegrationService,
     private _integrationManager: IntegrationManager,
     private _refreshIntegrationService: RefreshIntegrationService,
-    private _temporalService: TemporalService
+    private _temporalService: TemporalService,
+    private _openaiService: OpenaiService,
+    private _notificationService: NotificationService
   ) {}
 
   private providers() {
@@ -108,6 +128,7 @@ export class InboxService {
         integrationId: query.integrationId,
         unread: query.unread === 'true',
         unanswered: query.unanswered === 'true',
+        lead: query.lead === 'true',
         cursor: query.cursor,
       },
       INBOX_PAGE_SIZE + 1
@@ -242,7 +263,11 @@ export class InboxService {
       await this._inboxRepository.saveComments(
         organizationId,
         integrationId,
-        comments
+        comments.map((comment) => ({
+          ...comment,
+          lead: !comment.isOwn && looksLikeLead(comment.text),
+        })),
+        !(await this._inboxRepository.hasSynced(integrationId))
       );
       await this._inboxRepository.markSync(organizationId, integrationId);
     } catch (err: any) {
@@ -263,6 +288,54 @@ export class InboxService {
             `Could not save the inbox error of ${integrationId}: ${saveError?.message}`
           )
         );
+    }
+  }
+
+  // Bounded: what is left over goes the next day
+  async purge() {
+    const before = new Date(Date.now() - INBOX_RETENTION);
+    for (let batch = 0; batch < PURGE_BATCHES; batch++) {
+      const count = await this._inboxRepository.purge(
+        before,
+        INBOX_PURGE_BATCH
+      );
+      if (count < INBOX_PURGE_BATCH) {
+        break;
+      }
+    }
+  }
+
+  // One email per organization with the buying questions of the round. A
+  // comment is marked before the email goes, so it is never sent twice.
+  // Never throws
+  async notifyLeads(organizationId?: string) {
+    const since = new Date(Date.now() - LEAD_MAX_AGE);
+    const organizations = await this._inboxRepository.getLeadOrganizations(
+      since,
+      organizationId
+    );
+
+    for (const id of organizations) {
+      try {
+        const settings = await this._inboxRepository.getSettings(id);
+        const leads = await this._inboxRepository.claimLeads(
+          id,
+          since,
+          LEADS_PER_EMAIL
+        );
+        if (!leads.length || settings?.leadEmails === false) {
+          continue;
+        }
+        const { subject, html } = inboxLeadEmail(leads);
+        await this._notificationService.sendEmailsToOrg(
+          id,
+          subject,
+          html,
+          'info'
+        );
+      } catch (err: any) {
+        this._logger.warn(`Inbox lead email of ${id} failed: ${err?.name}`);
+      }
     }
   }
 
@@ -294,6 +367,113 @@ export class InboxService {
     }
 
     return { success: true };
+  }
+
+  async getSettings(organizationId: string) {
+    const settings = await this._inboxRepository.getSettings(organizationId);
+    return {
+      brandVoice: settings?.brandVoice || '',
+      leadEmails: settings?.leadEmails ?? true,
+      aiDrafts: !!process.env.OPENAI_API_KEY,
+    };
+  }
+
+  async saveSettings(organizationId: string, body: InboxSettingsDto) {
+    await this._inboxRepository.saveSettings(organizationId, {
+      ...(body.brandVoice === undefined
+        ? {}
+        : { brandVoice: body.brandVoice.trim() || null }),
+      ...(body.leadEmails === undefined
+        ? {}
+        : { leadEmails: body.leadEmails }),
+    });
+    return { success: true };
+  }
+
+  private async countDraft(organizationId: string) {
+    // a counter per clock hour
+    const key = `inbox:draft:${organizationId}:${Math.floor(
+      Date.now() / 3600_000
+    )}`;
+    const used = await ioRedis.incr(key);
+    if (used === 1) {
+      await ioRedis.expire(key, 3600);
+    }
+    if (used > INBOX_DRAFTS_PER_HOUR) {
+      throw new HttpException(
+        'Too many drafts, try again later',
+        HttpStatus.TOO_MANY_REQUESTS
+      );
+    }
+  }
+
+  // Only a suggestion for the reply box: nothing here can send
+  async draft(organizationId: string, id: string) {
+    if (!process.env.OPENAI_API_KEY) {
+      throw new HttpException(
+        'AI drafts are not configured',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+    const item = await this.getItemOrFail(organizationId, id);
+    if (item.isOwn || !item.canReply) {
+      throw new HttpException(
+        'This comment cannot be replied to',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+    await this.countDraft(organizationId);
+
+    const platform = item.integration.providerIdentifier;
+    const maxLength = Math.min(
+      this._integrationManager.getSocialIntegration(platform)
+        ?.inboxReplyMaxLength || DRAFT_MAX_LENGTH,
+      DRAFT_MAX_LENGTH
+    );
+    const [thread, settings] = await Promise.all([
+      this._inboxRepository.getThread(
+        organizationId,
+        item.integrationId,
+        item.threadId
+      ),
+      this._inboxRepository.getSettings(organizationId),
+    ]);
+
+    let answer = '';
+    try {
+      answer = await this._openaiService.draftInboxReply({
+        brandVoice: settings?.brandVoice || undefined,
+        maxLength,
+        platform,
+        postTitle: (item.postTitle || '').slice(0, 200),
+        thread: thread.slice(-DRAFT_COMMENTS).map((comment) => ({
+          author: comment.authorName,
+          fromUs: comment.isOwn,
+          text: comment.text.slice(0, DRAFT_COMMENT_LENGTH),
+        })),
+        replyTo: {
+          author: item.authorName,
+          text: (item.text || '').slice(0, DRAFT_COMMENT_LENGTH * 2),
+        },
+      });
+    } catch (err: any) {
+      // never the message: it can repeat the comment or the prompt
+      this._logger.warn(`Inbox draft failed: ${err?.status || err?.name}`);
+    }
+
+    let draft = (answer || '').trim();
+    if (draft.length > maxLength) {
+      // at a word boundary where there is one
+      const cut = draft.slice(0, maxLength + 1);
+      draft = cut.slice(0, cut.lastIndexOf(' ') + 1 || maxLength).trim();
+    }
+    if (!draft) {
+      throw new HttpException(
+        'Could not write a draft, try again',
+        HttpStatus.SERVICE_UNAVAILABLE
+      );
+    }
+    return { draft };
   }
 
   private async saveReply(

@@ -27,7 +27,7 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
   beforeAll(async () => {
     prisma = new PrismaClient({ datasourceUrl: url });
     const model = { model: prisma } as any;
-    repository = new InboxRepository(model, model, model);
+    repository = new InboxRepository(model, model, model, model);
     for (const [i, id] of orgs.entries()) {
       await prisma.organization.create({ data: { id, name: id } });
       await prisma.integration.create({
@@ -117,11 +117,138 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     });
   });
 
+  it('tells a provider what is stored of its comments and posts', async () => {
+    await repository.saveComments(orgs[1], channels[1], [
+      comment('titled', { postId: 'p9', postTitle: 'Mugs', threadId: 't9' }),
+    ]);
+
+    expect(
+      await repository.getKnown(channels[1], ['titled', 'unknown'])
+    ).toEqual({ titled: { threadId: 't9' } });
+    expect(await repository.getKnownPosts(channels[1], ['p9', 'p1'])).toEqual({
+      p9: { title: 'Mugs' },
+    });
+    expect(await repository.getUnreadCounts(orgs[1])).toEqual({
+      [channels[1]]: 2,
+    });
+    await prisma.inboxItem.deleteMany({
+      where: { integrationId: channels[1], commentId: 'titled' },
+    });
+  });
+
+  it('filters the list by channel, unread and unanswered', async () => {
+    const filtered = async (filters: Parameters<InboxRepository['list']>[1]) =>
+      (await repository.list(orgs[0], filters, 50)).map((i) => i.commentId);
+
+    expect(await filtered({ integrationId: channels[1] })).toEqual([]);
+    expect(await filtered({ integrationId: channels[0] })).toHaveLength(2);
+    expect(await filtered({ unread: true })).toEqual([]);
+    expect(await filtered({ unanswered: true })).toEqual([]);
+  });
+
   it('pages by date without repeating', async () => {
     const [first] = await repository.list(orgs[0], {}, 1);
     const rest = await repository.list(orgs[0], { cursor: first.id }, 10);
     expect(rest.map((i) => i.id)).not.toContain(first.id);
     expect(rest).toHaveLength(1);
+  });
+
+  it('claims each new buying question once', async () => {
+    const since = new Date(Date.now() - 24 * 3600_000);
+    const now = new Date();
+    const lead = { lead: true, publishedAt: now };
+    await repository.saveComments(
+      orgs[0],
+      channels[0],
+      [comment('history', lead)],
+      true
+    );
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('new', lead),
+      comment('old', { lead: true }),
+      comment('mine', { ...lead, isOwn: true }),
+      comment('plain', { publishedAt: now }),
+    ]);
+
+    expect(await repository.getLeadOrganizations(since, orgs[0])).toEqual([
+      orgs[0],
+    ]);
+    expect(await repository.claimLeads(orgs[1], since, 10)).toHaveLength(0);
+    const rounds = await Promise.all([
+      repository.claimLeads(orgs[0], since, 10),
+      repository.claimLeads(orgs[0], since, 10),
+    ]);
+    expect(rounds.flat()).toHaveLength(1);
+    // a later read of the same comments brings nothing new
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('new', lead),
+      comment('history', lead),
+    ]);
+    expect(await repository.getLeadOrganizations(since, orgs[0])).toEqual([]);
+
+    const leads = await repository.list(orgs[0], { lead: true }, 50);
+    expect(leads.map((i) => i.commentId).sort()).toEqual([
+      'history',
+      'new',
+      'old',
+    ]);
+  });
+
+  it('knows whether a channel was read before', async () => {
+    expect(await repository.hasSynced(channels[0])).toBe(false);
+    await repository.markSync(orgs[0], channels[0], {
+      code: 'quota',
+      message: 'Limit',
+    });
+    expect(await repository.hasSynced(channels[0])).toBe(false);
+    await repository.markSync(orgs[0], channels[0]);
+    expect(await repository.hasSynced(channels[0])).toBe(true);
+  });
+
+  it('keeps the settings of an organization to itself', async () => {
+    await repository.saveSettings(orgs[0], { brandVoice: 'Warm' });
+    await repository.saveSettings(orgs[0], { leadEmails: false });
+
+    expect(await repository.getSettings(orgs[0])).toEqual({
+      brandVoice: 'Warm',
+      leadEmails: false,
+    });
+    expect(await repository.getSettings(orgs[1])).toBeNull();
+  });
+
+  it('purges only what was not read from the platform for too long', async () => {
+    const day = 24 * 3600_000;
+    const ago = (days: number) => new Date(Date.now() - days * day);
+    const where = { integrationId: channels[0] };
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('stale', { threadId: 'old', lead: true }),
+      comment('again', { threadId: 'old' }),
+    ]);
+    await prisma.inboxItem.updateMany({
+      where: { ...where, commentId: { in: ['stale', 'again'] } },
+      data: { syncedAt: ago(31) },
+    });
+    // reading the thread renews a row, opening it does not
+    expect(await repository.getThreadSizes(channels[0], ['old'])).toEqual({});
+    await repository.markThreadRead(orgs[0], channels[0], 'old');
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('again', { threadId: 'old' }),
+    ]);
+    // a channel that is not synced any more is purged all the same
+    await prisma.integration.update({
+      where: { id: channels[0] },
+      data: { disabled: true, refreshNeeded: true },
+    });
+    const before = await prisma.inboxItem.count({ where });
+
+    expect(await repository.purge(ago(29), 100)).toBe(1);
+
+    expect(await prisma.inboxItem.count({ where })).toBe(before - 1);
+    // read again later: published long ago, so no email about it
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('stale', { threadId: 'old', lead: true }),
+    ]);
+    expect(await repository.getLeadOrganizations(ago(1), orgs[0])).toEqual([]);
   });
 
   it('hides a deleted channel and does not sync it', async () => {
@@ -132,5 +259,17 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     expect(await items()).toHaveLength(0);
     const sync = await repository.getSyncChannels(['youtube'], 50, orgs[0]);
     expect(sync).toHaveLength(0);
+  });
+
+  it('purges the rows a deleted channel left, in batches', async () => {
+    const where = { integrationId: channels[0] };
+    const left = await prisma.inboxItem.count({ where });
+    const epoch = new Date(0);
+
+    expect(await repository.purge(epoch, 1)).toBe(1);
+    expect(await repository.purge(epoch, 1000)).toBe(left - 1);
+    expect(
+      await prisma.inboxItem.count({ where: { integrationId: channels[1] } })
+    ).toBe(1);
   });
 });

@@ -33,6 +33,7 @@ export interface InboxComment {
   publishedAt: string;
   readAt?: string;
   answeredAt?: string;
+  lead?: boolean;
   replyState?: 'SENDING' | 'SENT' | 'FAILED' | 'UNKNOWN';
   channel?: {
     id: string;
@@ -46,6 +47,7 @@ export interface InboxFilters {
   integrationId?: string;
   unread: boolean;
   unanswered: boolean;
+  lead: boolean;
 }
 
 const useLoad = () => {
@@ -83,11 +85,12 @@ export const useInboxList = (
           : {}),
         ...(filters.unread ? { unread: 'true' } : {}),
         ...(filters.unanswered ? { unanswered: 'true' } : {}),
+        ...(filters.lead ? { lead: 'true' } : {}),
         ...(index ? { cursor: previous!.nextCursor! } : {}),
       });
       return `/inbox?${query}`;
     },
-    [filters.integrationId, filters.unread, filters.unanswered]
+    [filters.integrationId, filters.unread, filters.unanswered, filters.lead]
   );
 
   return useSWRInfinite<{
@@ -106,4 +109,15 @@ export const useInboxConversation = (
     load,
     { refreshInterval }
   );
+};
+
+export interface InboxSettings {
+  brandVoice: string;
+  leadEmails: boolean;
+  aiDrafts: boolean;
+}
+
+export const useInboxSettings = () => {
+  const load = useLoad();
+  return useSWR<InboxSettings>('/inbox/settings', load);
 };

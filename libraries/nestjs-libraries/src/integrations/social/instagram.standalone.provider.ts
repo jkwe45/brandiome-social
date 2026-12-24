@@ -3,6 +3,8 @@ import {
   AutomationComment,
   AutomationEvent,
   AutomationWebhookRequest,
+  InboxReadOptions,
+  InboxReplyTarget,
   PostDetails,
   PostResponse,
   SocialProvider,
@@ -51,6 +53,7 @@ export class InstagramStandaloneProvider
   optionalScopes = ['instagram_business_manage_messages'];
   override maxConcurrentJob = 200; // Instagram standalone has stricter limits
   dto = InstagramDto;
+  inboxReplyMaxLength = instagramProvider.inboxReplyMaxLength;
 
   editor = 'normal' as const;
   maxLength() {
@@ -310,6 +313,27 @@ export class InstagramStandaloneProvider
       accessToken,
       postDetails,
       integration,
+      'graph.instagram.com'
+    );
+  }
+
+  inboxComments(integration: Integration, options: InboxReadOptions) {
+    return instagramProvider.inboxComments(
+      integration,
+      options,
+      'graph.instagram.com'
+    );
+  }
+
+  inboxReply(
+    integration: Integration,
+    comment: InboxReplyTarget,
+    text: string
+  ) {
+    return instagramProvider.inboxReply(
+      integration,
+      comment,
+      text,
       'graph.instagram.com'
     );
   }

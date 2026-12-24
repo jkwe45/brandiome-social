@@ -49,6 +49,7 @@ model Organization {
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
   inboxItems          InboxItem[]
+  inboxSettings       InboxSettings?
   inboxSyncs          InboxSync[]
 
   @@index([apiKey])
@@ -1980,6 +1981,11 @@ model InboxItem {
   replyState     String?
   replyRequestId String?
   replyStartedAt DateTime?
+  // looks like a buying question, and when its email was taken care of
+  lead           Boolean      @default(false)
+  leadHandledAt  DateTime?
+  // when the comment was last read from the platform, old rows are deleted
+  syncedAt       DateTime     @default(now())
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1989,6 +1995,8 @@ model InboxItem {
   @@index([organizationId, isOwn, publishedAt])
   @@index([organizationId, integrationId, publishedAt])
   @@index([integrationId, threadId])
+  @@index([lead, leadHandledAt, publishedAt])
+  @@index([syncedAt])
 }
 
 model InboxSync {
@@ -2003,4 +2011,13 @@ model InboxSync {
   integration    Integration  @relation(fields: [integrationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
+}
+
+// The organization's choices for the Inbox, the defaults apply without a row
+model InboxSettings {
+  organizationId String       @id
+  brandVoice     String?
+  leadEmails     Boolean      @default(true)
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
