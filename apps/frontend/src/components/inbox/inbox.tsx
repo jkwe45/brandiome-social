@@ -13,6 +13,7 @@ import {
   useInboxProblem,
 } from '@gitroom/frontend/components/inbox/inbox.channels';
 import { InboxConversation } from '@gitroom/frontend/components/inbox/inbox.conversation';
+import { InboxLeadLabel } from '@gitroom/frontend/components/inbox/inbox.lead.label';
 import { InboxSettingsForm } from '@gitroom/frontend/components/inbox/inbox.settings';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import {
@@ -35,6 +36,7 @@ export const Inbox = () => {
   const [integrationId, setIntegrationId] = useState<string | undefined>();
   const [unread, setUnread] = useState(false);
   const [unanswered, setUnanswered] = useState(false);
+  const [lead, setLead] = useState(false);
   const [selected, setSelected] = useState<string | undefined>();
   const [refreshing, setRefreshing] = useState(false);
   const interval = refreshing ? POLL_AFTER_REFRESH : POLL;
@@ -51,7 +53,7 @@ export const Inbox = () => {
     setSize,
     mutate: reloadList,
     isLoading,
-  } = useInboxList({ integrationId, unread, unanswered }, interval);
+  } = useInboxList({ integrationId, unread, unanswered, lead }, interval);
 
   useEffect(() => {
     if (!refreshing) {
@@ -171,6 +173,7 @@ export const Inbox = () => {
             unanswered,
             setUnanswered
           )}
+          {toggle(t('inbox_leads', 'Leads'), lead, setLead)}
           <button
             type="button"
             onClick={openSettings}
@@ -233,6 +236,7 @@ export const Inbox = () => {
                     >
                       {item.authorName}
                     </span>
+                    {item.lead && <InboxLeadLabel />}
                     <span className="text-[11px] text-textItemBlur">
                       {dayjs(item.publishedAt).format('MMM D')}
                     </span>

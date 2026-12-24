@@ -20,6 +20,9 @@ import {
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
+import { looksLikeLead } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.rule';
+import { inboxLeadEmail } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.email';
 
 export const INBOX_PAGE_SIZE = 30;
 export const INBOX_SYNC_PAGE_SIZE = 20;
@@ -29,6 +32,10 @@ export const INBOX_DRAFTS_PER_HOUR = 60;
 const DRAFT_COMMENTS = 10;
 const DRAFT_COMMENT_LENGTH = 600;
 const DRAFT_MAX_LENGTH = 1000;
+// older comments are not news
+const LEAD_MAX_AGE = 24 * 3600_000;
+// what one email takes, the rest goes with the next round
+const LEADS_PER_EMAIL = 100;
 
 const reconnect = 'This channel needs to be reconnected';
 
@@ -42,7 +49,8 @@ export class InboxService {
     private _integrationManager: IntegrationManager,
     private _refreshIntegrationService: RefreshIntegrationService,
     private _temporalService: TemporalService,
-    private _openaiService: OpenaiService
+    private _openaiService: OpenaiService,
+    private _notificationService: NotificationService
   ) {}
 
   private providers() {
@@ -116,6 +124,7 @@ export class InboxService {
         integrationId: query.integrationId,
         unread: query.unread === 'true',
         unanswered: query.unanswered === 'true',
+        lead: query.lead === 'true',
         cursor: query.cursor,
       },
       INBOX_PAGE_SIZE + 1
@@ -250,7 +259,11 @@ export class InboxService {
       await this._inboxRepository.saveComments(
         organizationId,
         integrationId,
-        comments
+        comments.map((comment) => ({
+          ...comment,
+          lead: !comment.isOwn && looksLikeLead(comment.text),
+        })),
+        !(await this._inboxRepository.hasSynced(integrationId))
       );
       await this._inboxRepository.markSync(organizationId, integrationId);
     } catch (err: any) {
@@ -271,6 +284,40 @@ export class InboxService {
             `Could not save the inbox error of ${integrationId}: ${saveError?.message}`
           )
         );
+    }
+  }
+
+  // One email per organization with the buying questions of the round. A
+  // comment is marked before the email goes, so it is never sent twice.
+  // Never throws
+  async notifyLeads(organizationId?: string) {
+    const since = new Date(Date.now() - LEAD_MAX_AGE);
+    const organizations = await this._inboxRepository.getLeadOrganizations(
+      since,
+      organizationId
+    );
+
+    for (const id of organizations) {
+      try {
+        const settings = await this._inboxRepository.getSettings(id);
+        const leads = await this._inboxRepository.claimLeads(
+          id,
+          since,
+          LEADS_PER_EMAIL
+        );
+        if (!leads.length || settings?.leadEmails === false) {
+          continue;
+        }
+        const { subject, html } = inboxLeadEmail(leads);
+        await this._notificationService.sendEmailsToOrg(
+          id,
+          subject,
+          html,
+          'info'
+        );
+      } catch (err: any) {
+        this._logger.warn(`Inbox lead email of ${id} failed: ${err?.name}`);
+      }
     }
   }
 
@@ -308,6 +355,7 @@ export class InboxService {
     const settings = await this._inboxRepository.getSettings(organizationId);
     return {
       brandVoice: settings?.brandVoice || '',
+      leadEmails: settings?.leadEmails ?? true,
       aiDrafts: !!process.env.OPENAI_API_KEY,
     };
   }
@@ -317,6 +365,9 @@ export class InboxService {
       ...(body.brandVoice === undefined
         ? {}
         : { brandVoice: body.brandVoice.trim() || null }),
+      ...(body.leadEmails === undefined
+        ? {}
+        : { leadEmails: body.leadEmails }),
     });
     return { success: true };
   }

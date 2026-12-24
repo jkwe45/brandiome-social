@@ -49,7 +49,19 @@ const setup = () => {
     ]),
     getSettings: vi.fn().mockResolvedValue({ brandVoice: 'Warm' }),
     saveSettings: vi.fn().mockResolvedValue({}),
+    hasSynced: vi.fn().mockResolvedValue(true),
+    getLeadOrganizations: vi.fn().mockResolvedValue(['org1', 'org2']),
+    claimLeads: vi.fn(async (org: string) => [
+      {
+        id: `${org}-lead`,
+        authorName: '<b>eve</b>',
+        text: 'price? <img src=x onerror="a()">',
+        postTitle: null,
+        integration: { name: 'Brand & Co' },
+      },
+    ]),
   };
+  const notifications = { sendEmailsToOrg: vi.fn().mockResolvedValue(undefined) };
   const openai = { draftInboxReply: vi.fn().mockResolvedValue(' Sure ') };
   const integrations = {
     getIntegrationById: vi.fn(async (_org: string, id: string) => ({
@@ -75,7 +87,8 @@ const setup = () => {
     manager as any,
     refresh as any,
     temporal as any,
-    openai as any
+    openai as any,
+    notifications as any
   );
   return {
     service,
@@ -85,6 +98,7 @@ const setup = () => {
     refresh,
     start,
     openai,
+    notifications,
   };
 };
 
@@ -315,6 +329,84 @@ describe('InboxService', () => {
       expect(t.repository.saveSettings).toHaveBeenCalledWith('org1', {
         brandVoice: null,
       });
+    });
+  });
+
+  describe('leads', () => {
+    const read = (isOwn: boolean, text: string) => ({
+      commentId: text,
+      text,
+      isOwn,
+    });
+
+    it.each([
+      [true, false],
+      [false, true],
+    ])(
+      'marks buying questions, synced before %s gives history %s',
+      async (synced, history) => {
+        t.repository.hasSynced.mockResolvedValue(synced);
+        t.provider.inboxComments.mockResolvedValue([
+          read(false, 'What is the price?'),
+          read(true, 'Our price is low'),
+          read(false, 'Nice'),
+        ] as any);
+
+        await t.service.syncChannel('org1', 'c1');
+
+        const [, , saved, isHistory] = t.repository.saveComments.mock.calls[0];
+        expect(saved.map((c: any) => c.lead)).toEqual([true, false, false]);
+        expect(isHistory).toBe(history);
+      }
+    );
+
+    it('sends one escaped email per organization', async () => {
+      await t.service.notifyLeads();
+
+      expect(t.notifications.sendEmailsToOrg).toHaveBeenCalledTimes(2);
+      const [org, subject, html, type] =
+        t.notifications.sendEmailsToOrg.mock.calls[0];
+      expect([org, type]).toEqual(['org1', 'info']);
+      expect(subject).toBe('A comment looks like a buying question');
+      expect(html).toContain('&lt;b&gt;eve&lt;/b&gt;');
+      expect(html).toContain('Brand &amp; Co');
+      expect(html).not.toContain('<img');
+      expect(html).toContain('/inbox"');
+      const since = t.repository.getLeadOrganizations.mock.calls[0] as any;
+      expect(Date.now() - since[0].getTime()).toBeLessThan(24 * 3600_000 + 5000);
+    });
+
+    it('sends nothing when turned off, and keeps going after a failure', async () => {
+      t.repository.getSettings.mockImplementation(async (org: string) =>
+        org === 'org1' ? ({ leadEmails: false } as any) : null
+      );
+      await t.service.notifyLeads();
+      expect(t.notifications.sendEmailsToOrg).toHaveBeenCalledTimes(1);
+      // marked all the same: turning it on sends no backlog
+      expect(t.repository.claimLeads).toHaveBeenCalledTimes(2);
+
+      t.repository.getSettings.mockResolvedValue(null as any);
+      t.notifications.sendEmailsToOrg.mockRejectedValue(new Error('down'));
+      await expect(t.service.notifyLeads()).resolves.toBeUndefined();
+    });
+
+    it('lists twenty matches and counts the rest', async () => {
+      t.repository.getLeadOrganizations.mockResolvedValue(['org1']);
+      t.repository.claimLeads.mockResolvedValue(
+        Array.from({ length: 23 }, (_, i) => ({
+          id: `${i}`,
+          authorName: 'a',
+          text: 'price',
+          postTitle: 'Mugs',
+          integration: { name: 'Brand' },
+        })) as any
+      );
+
+      await t.service.notifyLeads('org1');
+
+      const [, subject, html] = t.notifications.sendEmailsToOrg.mock.calls[0];
+      expect(subject).toBe('23 comments look like buying questions');
+      expect(html).toContain('And 3 more');
     });
   });
 });

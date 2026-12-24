@@ -11,6 +11,7 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import { InboxLeadLabel } from '@gitroom/frontend/components/inbox/inbox.lead.label';
 import {
   InboxChannel,
   InboxComment,
@@ -46,6 +47,7 @@ const Comment: FC<{
             {comment.authorName}
           </span>
           <span>{dayjs(comment.publishedAt).format('MMM D, HH:mm')}</span>
+          {comment.lead && <InboxLeadLabel />}
         </div>
         <div className="text-[14px] whitespace-pre-wrap break-words">
           {comment.text ||

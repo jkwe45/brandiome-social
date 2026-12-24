@@ -1981,6 +1981,9 @@ model InboxItem {
   replyState     String?
   replyRequestId String?
   replyStartedAt DateTime?
+  // looks like a buying question, and when its email was taken care of
+  lead           Boolean      @default(false)
+  leadHandledAt  DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1990,6 +1993,7 @@ model InboxItem {
   @@index([organizationId, isOwn, publishedAt])
   @@index([organizationId, integrationId, publishedAt])
   @@index([integrationId, threadId])
+  @@index([lead, leadHandledAt, publishedAt])
 }
 
 model InboxSync {
@@ -2010,6 +2014,7 @@ model InboxSync {
 model InboxSettings {
   organizationId String       @id
   brandVoice     String?
+  leadEmails     Boolean      @default(true)
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }

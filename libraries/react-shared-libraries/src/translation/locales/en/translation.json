@@ -1234,5 +1234,9 @@
   "inbox_brand_voice": "Brand voice for AI drafts",
   "inbox_brand_voice_help": "A few sentences about how you talk to people",
   "inbox_settings_admin": "Only an administrator can change these",
-  "inbox_settings_failed": "Could not save the settings"
+  "inbox_settings_failed": "Could not save the settings",
+  "inbox_lead": "Lead",
+  "inbox_leads": "Leads",
+  "inbox_lead_emails": "Email us about buying questions",
+  "inbox_lead_emails_help": "Goes to team members with channel status emails on"
 }

@@ -23,6 +23,10 @@ export class InboxListDto {
   unanswered?: string;
 
   @IsOptional()
+  @IsIn(['true', 'false'])
+  lead?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(64)
   cursor?: string;
@@ -35,6 +39,10 @@ export class InboxSettingsDto {
   @IsString()
   @MaxLength(INBOX_BRAND_VOICE_MAX)
   brandVoice?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  leadEmails?: boolean;
 }
 
 export class InboxReplyDto {

@@ -22,6 +22,7 @@ const Form: FC<{ settings: InboxSettings; close: () => void }> = ({
   const user = useUser();
   const { mutate } = useSWRConfig();
   const [brandVoice, setBrandVoice] = useState(settings.brandVoice);
+  const [leadEmails, setLeadEmails] = useState(settings.leadEmails);
   const [saving, setSaving] = useState(false);
   // the server refuses the others too
   const readOnly = user?.role === 'USER';
@@ -31,7 +32,7 @@ const Form: FC<{ settings: InboxSettings; close: () => void }> = ({
     try {
       const response = await fetch('/inbox/settings', {
         method: 'POST',
-        body: JSON.stringify({ brandVoice }),
+        body: JSON.stringify({ brandVoice, leadEmails }),
       });
       if (!response.ok) {
         throw new Error(String(response.status));
@@ -47,7 +48,7 @@ const Form: FC<{ settings: InboxSettings; close: () => void }> = ({
     } finally {
       setSaving(false);
     }
-  }, [brandVoice, close]);
+  }, [brandVoice, leadEmails, close]);
 
   return (
     <div className="flex flex-col gap-[16px]">
@@ -69,6 +70,26 @@ const Form: FC<{ settings: InboxSettings; close: () => void }> = ({
           disabled={readOnly}
           className="w-full rounded-[8px] border border-newTableBorder focus:border-newTextColor/60 bg-newBgColorInner px-[12px] py-[10px] text-[14px] outline-none resize-y"
         />
+      </label>
+      <label className="flex items-start gap-[10px]">
+        <input
+          type="checkbox"
+          checked={leadEmails}
+          onChange={(event) => setLeadEmails(event.target.checked)}
+          disabled={readOnly}
+          className="mt-[3px] w-[16px] h-[16px]"
+        />
+        <span className="flex flex-col gap-[2px]">
+          <span className="text-[14px] font-[600]">
+            {t('inbox_lead_emails', 'Email us about buying questions')}
+          </span>
+          <span className="text-[12px] text-textItemBlur">
+            {t(
+              'inbox_lead_emails_help',
+              'Goes to team members with channel status emails on'
+            )}
+          </span>
+        </span>
       </label>
       {readOnly ? (
         <div className="text-[12px] text-textItemBlur">

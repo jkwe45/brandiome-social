@@ -30,4 +30,9 @@ export class InboxActivity {
   }) {
     return this._inboxService.syncChannel(organizationId, integrationId);
   }
+
+  @ActivityMethod()
+  async notifyInboxLeads({ organizationId }: { organizationId?: string }) {
+    return this._inboxService.notifyLeads(organizationId);
+  }
 }

@@ -124,6 +124,69 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     expect(rest).toHaveLength(1);
   });
 
+  it('claims each new buying question once', async () => {
+    const since = new Date(Date.now() - 24 * 3600_000);
+    const now = new Date();
+    const lead = { lead: true, publishedAt: now };
+    await repository.saveComments(
+      orgs[0],
+      channels[0],
+      [comment('history', lead)],
+      true
+    );
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('new', lead),
+      comment('old', { lead: true }),
+      comment('mine', { ...lead, isOwn: true }),
+      comment('plain', { publishedAt: now }),
+    ]);
+
+    expect(await repository.getLeadOrganizations(since, orgs[0])).toEqual([
+      orgs[0],
+    ]);
+    expect(await repository.claimLeads(orgs[1], since, 10)).toHaveLength(0);
+    const rounds = await Promise.all([
+      repository.claimLeads(orgs[0], since, 10),
+      repository.claimLeads(orgs[0], since, 10),
+    ]);
+    expect(rounds.flat()).toHaveLength(1);
+    // a later read of the same comments brings nothing new
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('new', lead),
+      comment('history', lead),
+    ]);
+    expect(await repository.getLeadOrganizations(since, orgs[0])).toEqual([]);
+
+    const leads = await repository.list(orgs[0], { lead: true }, 50);
+    expect(leads.map((i) => i.commentId).sort()).toEqual([
+      'history',
+      'new',
+      'old',
+    ]);
+  });
+
+  it('knows whether a channel was read before', async () => {
+    expect(await repository.hasSynced(channels[0])).toBe(false);
+    await repository.markSync(orgs[0], channels[0], {
+      code: 'quota',
+      message: 'Limit',
+    });
+    expect(await repository.hasSynced(channels[0])).toBe(false);
+    await repository.markSync(orgs[0], channels[0]);
+    expect(await repository.hasSynced(channels[0])).toBe(true);
+  });
+
+  it('keeps the settings of an organization to itself', async () => {
+    await repository.saveSettings(orgs[0], { brandVoice: 'Warm' });
+    await repository.saveSettings(orgs[0], { leadEmails: false });
+
+    expect(await repository.getSettings(orgs[0])).toEqual({
+      brandVoice: 'Warm',
+      leadEmails: false,
+    });
+    expect(await repository.getSettings(orgs[1])).toBeNull();
+  });
+
   it('hides a deleted channel and does not sync it', async () => {
     await prisma.integration.update({
       where: { id: channels[0] },
