@@ -11,12 +11,41 @@ import {
   BadBody,
   RefreshToken,
   SocialAbstract,
+  ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { createHash, randomBytes } from 'crypto';
 import FormDataNew from 'form-data';
 import mime from 'mime-types';
 import { Integration } from '@prisma/client';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+
+// the latest version listed on dev.vk.com/ru/reference/versions
+export const VK_API_VERSION = '5.199';
+
+// wall.post takes up to 10 photos and videos
+const VK_MAX_MEDIA = 10;
+
+// VK does not execute a request it throttles (6, 9, 29) or fails with its own
+// internal error (1, 10), and wall.post / createComment carry a guid, so these
+// are safe to retry
+const VK_RETRY_ERRORS = [1, 6, 9, 10, 29];
+
+const VK_NO_ACCESS =
+  'VK denied access. Check that VK granted this app the rights it needs (wall, photos, video) and that you are an administrator or editor of the page';
+
+const VK_ERROR_MESSAGES: Record<number, string> = {
+  7: VK_NO_ACCESS,
+  14: 'VK asked for a captcha. Open vk.com, confirm you are not a robot and publish again',
+  15: VK_NO_ACCESS,
+  17: 'VK asks you to confirm your account. Sign in on vk.com and publish again',
+  204: VK_NO_ACCESS,
+  214: 'VK refused to publish on this wall. Check your rights and the daily posting limit',
+  219: 'VK refused: an advertisement post was published too recently',
+  222: 'VK forbids links in this post',
+  224: 'VK refused: too many advertisement posts',
+  704: 'VK requires two-factor authentication on your account to upload videos',
+  13000: 'VK blocked the upload because of active community strikes',
+};
 
 export class VkProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 5; // VK limits are per user token
@@ -36,6 +65,27 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
   editor = 'normal' as const;
   maxLength() {
     return 2048;
+  }
+
+  override async checkValidity(
+    posts: Array<ValidityMedia[]>
+  ): Promise<string | true> {
+    if (posts.some((media) => (media?.length || 0) > VK_MAX_MEDIA)) {
+      return `VK allows up to ${VK_MAX_MEDIA} photos and videos per post`;
+    }
+    return true;
+  }
+
+  // the id of the wall the channel publishes to: a user id, or -groupId
+  protected ownerId(id: string) {
+    return id;
+  }
+
+  protected redirectUri() {
+    const url = process?.env.FRONTEND_URL;
+    return `${
+      url?.indexOf('https') == -1 ? `https://redirectmeto.com/${url}` : url
+    }/integrations/social/${this.identifier}`;
   }
 
   async refreshToken(refresh: string): Promise<AuthTokenDetails> {
@@ -97,13 +147,7 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
         `&client_id=${process.env.VK_ID}` +
         `&code_challenge_method=S256` +
         `&code_challenge=${challenge}` +
-        `&redirect_uri=${encodeURIComponent(
-          `${
-            process?.env.FRONTEND_URL?.indexOf('https') == -1
-              ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
-              : `${process?.env.FRONTEND_URL}`
-          }/integrations/social/vk`
-        )}` +
+        `&redirect_uri=${encodeURIComponent(this.redirectUri())}` +
         `&state=${state}` +
         `&scope=${encodeURIComponent(this.scopes.join(' '))}`,
       codeVerifier,
@@ -115,7 +159,7 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
     code: string;
     codeVerifier: string;
     refresh?: string;
-  }) {
+  }): Promise<AuthTokenDetails & { scope?: string }> {
     const [code, device_id] = params.code.split('&&&&');
 
     const formData = new FormData();
@@ -124,14 +168,7 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
     formData.append('code_verifier', params.codeVerifier);
     formData.append('device_id', device_id);
     formData.append('code', code);
-    formData.append(
-      'redirect_uri',
-      `${
-        process?.env.FRONTEND_URL?.indexOf('https') == -1
-          ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
-          : `${process?.env.FRONTEND_URL}`
-      }/integrations/social/vk`
-    );
+    formData.append('redirect_uri', this.redirectUri());
 
     const { access_token, scope, refresh_token, expires_in } = await (
       await this.fetch('https://id.vk.ru/oauth2/auth', {
@@ -161,78 +198,32 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
       expiresIn: dayjs().add(expires_in, 'seconds').unix() - dayjs().unix(),
       picture: avatar || '',
       username: first_name.toLowerCase(),
+      scope: scope as string | undefined,
     };
   }
 
-  private async uploadMedia(
-    userId: string,
+  // the token goes in the body, so it never reaches a URL or a log
+  protected async api(
+    method: string,
     accessToken: string,
-    post: PostDetails
-  ): Promise<{ id: string; type: string }[]> {
-    return await Promise.all(
-      (post?.media || []).map(async (media) => {
-        const all = await (
-          await this.fetch(
-            hasExtension(media.path, 'mp4')
-              ? `https://api.vk.ru/method/video.save?access_token=${accessToken}&v=5.251`
-              : `https://api.vk.ru/method/photos.getWallUploadServer?owner_id=${userId}&access_token=${accessToken}&v=5.251`
-          )
-        ).json();
-        this.checkApiError(all);
-
-        const { data } = await this.getSsrfSafeAxios().get(media.path!, {
-          responseType: 'stream',
-        });
-
-        const slash = media.path.split('/').at(-1);
-
-        const formData = new FormDataNew();
-        formData.append('photo', data, {
-          filename: slash,
-          contentType: mime.lookup(slash!) || '',
-        });
-        const value = (
-          await this.getSsrfSafeAxios().post(
-            all.response.upload_url,
-            formData,
-            {
-              headers: {
-                ...formData.getHeaders(),
-              },
-            }
-          )
-        ).data;
-
-        if (hasExtension(media.path, 'mp4')) {
-          return {
-            id: all.response.video_id,
-            type: 'video',
-          };
-        }
-
-        const formSend = new FormData();
-        formSend.append('photo', value.photo);
-        formSend.append('server', value.server);
-        formSend.append('hash', value.hash);
-
-        const saved = await (
-          await fetch(
-            `https://api.vk.ru/method/photos.saveWallPhoto?access_token=${accessToken}&v=5.251`,
-            {
-              method: 'POST',
-              body: formSend,
-            }
-          )
-        ).json();
-        this.checkApiError(saved);
-        const { id } = saved.response[0];
-
-        return {
-          id,
-          type: 'photo',
-        };
-      })
-    );
+    params: Record<string, string> = {}
+  ): Promise<any> {
+    const all = await (
+      await this.fetch(
+        `https://api.vk.ru/method/${method}`,
+        {
+          method: 'POST',
+          body: new URLSearchParams({
+            ...params,
+            access_token: accessToken,
+            v: VK_API_VERSION,
+          }),
+        },
+        this.identifier
+      )
+    ).json();
+    this.checkApiError(all);
+    return all.response;
   }
 
   // VK answers HTTP 200 with { error } instead of { response } on failures,
@@ -241,15 +232,113 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
     if (!all?.error) {
       return;
     }
-    const json = JSON.stringify(all);
-    const message = all.error.error_msg || 'VK rejected the request';
-    if (all.error.error_code === 5) {
-      throw new RefreshToken(this.identifier, json, Buffer.from('{}'), message);
+    const { error_code, error_msg } = all.error;
+    // request_params echoes what was sent, keep it out of the stored details
+    const json = JSON.stringify({ error: { error_code, error_msg } });
+    const message =
+      VK_ERROR_MESSAGES[error_code] || error_msg || 'VK rejected the request';
+    if (error_code === 5) {
+      throw new RefreshToken(this.identifier, json, '{}', message);
     }
-    if ([6, 9, 29].includes(all.error.error_code)) {
+    if (VK_RETRY_ERRORS.includes(error_code)) {
       throw new Error(message);
     }
-    throw new BadBody(this.identifier, json, Buffer.from('{}'), message);
+    throw new BadBody(this.identifier, json, '{}', message);
+  }
+
+  private async uploadFile(uploadUrl: string, field: string, path: string) {
+    const fileName = path.split('/').at(-1)!;
+    const formData = new FormDataNew();
+    // the response of an axios read keeps its content-length, so form-data can
+    // state the size of the upload instead of sending it chunked
+    const { data: file } = await this.getSsrfSafeAxios().get(path, {
+      responseType: 'stream',
+    });
+    formData.append(field, file, {
+      filename: fileName,
+      contentType: mime.lookup(fileName) || '',
+    });
+
+    const { data } = await this.getSsrfSafeAxios().post(uploadUrl, formData, {
+      headers: formData.getHeaders(),
+      // stream the file instead of buffering it for a redirect replay
+      maxRedirects: 0,
+    });
+    return data;
+  }
+
+  private uploadFailed(value: any) {
+    return new BadBody(
+      this.identifier,
+      JSON.stringify(value || {}),
+      '{}',
+      'VK did not accept the media file'
+    );
+  }
+
+  private async uploadVideo(
+    group: Record<string, string>,
+    accessToken: string,
+    path: string
+  ) {
+    const { upload_url, owner_id, video_id } = await this.api(
+      'video.save',
+      accessToken,
+      group
+    );
+    const value = await this.uploadFile(upload_url, 'video_file', path);
+    if (value?.error || value?.error_code) {
+      throw this.uploadFailed(value);
+    }
+    return `video${owner_id}_${video_id}`;
+  }
+
+  private async uploadPhoto(
+    group: Record<string, string>,
+    accessToken: string,
+    path: string
+  ) {
+    const { upload_url } = await this.api(
+      'photos.getWallUploadServer',
+      accessToken,
+      group
+    );
+    const value = await this.uploadFile(upload_url, 'photo', path);
+    if (!value?.photo || value.photo === '[]') {
+      throw this.uploadFailed(value);
+    }
+    const [{ owner_id, id }] = await this.api(
+      'photos.saveWallPhoto',
+      accessToken,
+      {
+        ...group,
+        photo: value.photo,
+        server: String(value.server),
+        hash: value.hash,
+      }
+    );
+    return `photo${owner_id}_${id}`;
+  }
+
+  // returns the `attachments` value of wall.post / wall.createComment. One file
+  // at a time: VK allows a user token only a few requests per second
+  private async uploadMedia(
+    ownerId: string,
+    accessToken: string,
+    post: PostDetails
+  ): Promise<{ attachments?: string }> {
+    const group: Record<string, string> = ownerId.startsWith('-')
+      ? { group_id: ownerId.slice(1) }
+      : {};
+    const attachments: string[] = [];
+    for (const media of post?.media || []) {
+      attachments.push(
+        hasExtension(media.path, 'mp4')
+          ? await this.uploadVideo(group, accessToken, media.path)
+          : await this.uploadPhoto(group, accessToken, media.path)
+      );
+    }
+    return attachments.length ? { attachments: attachments.join(',') } : {};
   }
 
   async post(
@@ -258,37 +347,22 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
     postDetails: PostDetails[]
   ): Promise<PostResponse[]> {
     const [firstPost] = postDetails;
+    const ownerId = this.ownerId(userId);
 
-    // Upload media for the first post
-    const mediaList = await this.uploadMedia(userId, accessToken, firstPost);
-
-    const body = new FormData();
-    body.append('message', firstPost.message);
-
-    if (mediaList.length) {
-      body.append(
-        'attachments',
-        mediaList.map((p) => `${p.type}${userId}_${p.id}`).join(',')
-      );
-    }
-
-    const all = await (
-      await this.fetch(
-        `https://api.vk.ru/method/wall.post?v=5.251&access_token=${accessToken}&client_id=${process.env.VK_ID}`,
-        {
-          method: 'POST',
-          body,
-        }
-      )
-    ).json();
-    this.checkApiError(all);
-    const { response } = all;
+    const { post_id } = await this.api('wall.post', accessToken, {
+      owner_id: ownerId,
+      // publish as the community, not as the admin who connected it
+      ...(ownerId.startsWith('-') ? { from_group: '1' } : {}),
+      message: firstPost.message,
+      guid: firstPost.id,
+      ...(await this.uploadMedia(ownerId, accessToken, firstPost)),
+    });
 
     return [
       {
         id: firstPost.id,
-        postId: String(response?.post_id),
-        releaseURL: `https://vk.com/feed?w=wall${userId}_${response?.post_id}`,
+        postId: String(post_id),
+        releaseURL: `https://vk.com/feed?w=wall${ownerId}_${post_id}`,
         status: 'completed',
       },
     ];
@@ -303,38 +377,22 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
     integration: Integration
   ): Promise<PostResponse[]> {
     const [commentPost] = postDetails;
+    const ownerId = this.ownerId(userId);
 
-    // Upload media for the comment
-    const mediaList = await this.uploadMedia(userId, accessToken, commentPost);
-
-    const body = new FormData();
-    body.append('message', commentPost.message);
-    body.append('post_id', postId);
-
-    if (mediaList.length) {
-      body.append(
-        'attachments',
-        mediaList.map((p) => `${p.type}${userId}_${p.id}`).join(',')
-      );
-    }
-
-    const all = await (
-      await this.fetch(
-        `https://api.vk.ru/method/wall.createComment?v=5.251&access_token=${accessToken}&client_id=${process.env.VK_ID}`,
-        {
-          method: 'POST',
-          body,
-        }
-      )
-    ).json();
-    this.checkApiError(all);
-    const { response } = all;
+    const { comment_id } = await this.api('wall.createComment', accessToken, {
+      owner_id: ownerId,
+      post_id: postId,
+      ...(ownerId.startsWith('-') ? { from_group: ownerId.slice(1) } : {}),
+      message: commentPost.message,
+      guid: commentPost.id,
+      ...(await this.uploadMedia(ownerId, accessToken, commentPost)),
+    });
 
     return [
       {
         id: commentPost.id,
-        postId: String(response?.comment_id),
-        releaseURL: `https://vk.com/feed?w=wall${userId}_${postId}`,
+        postId: String(comment_id),
+        releaseURL: `https://vk.com/feed?w=wall${ownerId}_${postId}`,
         status: 'completed',
       },
     ];
@@ -349,15 +407,12 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
     const today = dayjs().format('YYYY-MM-DD');
 
     try {
-      // post() publishes on the user's own wall, so the owner is the user id
-      const all = await (
-        await this.fetch(
-          `https://api.vk.ru/method/wall.getById?v=5.251&access_token=${accessToken}&posts=${integrationId}_${postId}`
-        )
-      ).json();
-      this.checkApiError(all);
+      // integrationId is the owner of the wall the post was published on
+      const response = await this.api('wall.getById', accessToken, {
+        posts: `${this.ownerId(integrationId)}_${postId}`,
+      });
 
-      const post = all.response?.items?.[0];
+      const post = response?.items?.[0];
 
       if (!post) {
         return [];
