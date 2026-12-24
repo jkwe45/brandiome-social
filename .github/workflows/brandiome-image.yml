@@ -1,0 +1,87 @@
+---
+name: Brandiome image
+
+# Builds the image from this fork, starts the full stack with it, and publishes it
+# only when the app answers and its worker is connected to Temporal.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [brandiome]
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: brandiome-image
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/jkwe45/brandiome-social
+  # the upstream release this branch is based on (version.txt is not kept up to date)
+  BASE_VERSION: v2.31.0
+  COMPOSE_REPO_SHA: dd4969e5e694cd009619a0d53cff14c21104580b
+
+jobs:
+  image:
+    if: github.repository == 'jkwe45/brandiome-social'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+
+      - name: Build
+        run: |
+          docker build --pull -f Dockerfile.dev \
+            --build-arg "NEXT_PUBLIC_VERSION=$BASE_VERSION-brandiome" \
+            -t "$IMAGE:$GITHUB_SHA" .
+
+      - uses: actions/checkout@v4
+        with:
+          repository: gitroomhq/postiz-docker-compose
+          ref: ${{ env.COMPOSE_REPO_SHA }}
+          path: .smoke
+
+      - name: Start the stack
+        working-directory: .smoke
+        run: |
+          printf 'services:\n  postiz:\n    image: %s\n    pull_policy: never\n' "$IMAGE:$GITHUB_SHA" > docker-compose.override.yaml
+          docker compose up -d postiz
+
+      - name: Check the app and its worker
+        working-directory: .smoke
+        run: |
+          ok=
+          for _ in $(seq 1 60); do
+            page=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://localhost:4007/auth || true)
+            api=$(curl -s --max-time 5 http://localhost:4007/api/auth/can-register || true)
+            workers=$(docker compose exec -T temporal temporal task-queue describe --task-queue main --address temporal:7233 2>/dev/null | grep -c '@' || true)
+            if [ "$page" = 200 ] && grep -q '"register"' <<< "$api" && [ "$workers" -gt 0 ]; then ok=1; break; fi
+            sleep 5
+          done
+          echo "page=$page api=$api workers=$workers"
+          [ -n "$ok" ]
+
+      - name: Logs of a failed start
+        if: failure()
+        working-directory: .smoke
+        run: |
+          docker compose ps -a || true
+          docker compose logs --tail 200 postiz || true
+
+      - name: Publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:brandiome"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:brandiome"
+          echo "Published \`$IMAGE:$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
