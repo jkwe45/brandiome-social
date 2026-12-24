@@ -123,7 +123,7 @@ export const ContinueIntegration: FC<{
       };
     }
 
-    if (provider === 'vk') {
+    if (provider === 'vk' || provider === 'vk-community') {
       return {
         ...searchParams,
         state: searchParams.state || '',
@@ -422,6 +422,7 @@ export const ContinueIntegration: FC<{
       facebook: 'Facebook',
       instagram: 'Instagram',
       'linkedin-page': 'LinkedIn',
+      'vk-community': 'VK',
       youtube: 'YouTube',
       gmb: 'Google Business',
       tumblr: 'Tumblr',
