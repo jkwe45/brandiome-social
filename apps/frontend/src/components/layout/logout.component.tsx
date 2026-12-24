@@ -6,9 +6,10 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { setCookie } from '@gitroom/frontend/components/layout/layout.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
 export const LogoutComponent: FC<{ isShort?: boolean }> = ({ isShort }) => {
   const fetch = useFetch();
-  const { isGeneral, isSecured } = useVariables();
+  const { isSecured } = useVariables();
   const t = useT();
 
   const logout = useCallback(async () => {
@@ -39,7 +40,7 @@ export const LogoutComponent: FC<{ isShort?: boolean }> = ({ isShort }) => {
         ) : (
           <span className="text-red-400">
             {t('logout_from', 'Logout from')}
-            {isGeneral ? ' Postiz' : ' Gitroom'}
+            {` ${BRAND_NAME}`}
           </span>
         )}
       </div>
