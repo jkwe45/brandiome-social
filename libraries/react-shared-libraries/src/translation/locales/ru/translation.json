@@ -1212,7 +1212,7 @@
   "inbox_open_original": "Открыть исходный пост",
   "inbox_refresh_too_soon": "Входящие только что обновлялись, попробуйте через минуту",
   "inbox_refresh_failed": "Не удалось запустить обновление, попробуйте ещё раз",
-  "inbox_no_channels": "Подключите канал YouTube или Threads, чтобы видеть здесь комментарии",
+  "inbox_no_channels": "Подключите канал YouTube, Instagram или Threads, чтобы видеть здесь комментарии",
   "inbox_unread": "Непрочитанные",
   "inbox_unanswered": "Без ответа",
   "inbox_refresh": "Обновить",

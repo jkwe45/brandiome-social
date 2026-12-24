@@ -4,6 +4,10 @@ import {
   AutomationComment,
   AutomationEvent,
   AutomationWebhookRequest,
+  InboxComment,
+  InboxError,
+  InboxReadOptions,
+  InboxReplyTarget,
   PendingCheckResponse,
   PostDetails,
   PostResponse,
@@ -32,6 +36,15 @@ import {
 import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
+
+// The inbox reads the comments of the newest media. Meta counts these calls
+// against 4800 per impression in 24 hours, so media without comments are
+// skipped and every list is capped
+const INBOX_MEDIA = 25;
+const INBOX_PAGES = 2;
+const INBOX_REPLY_PAGES = 2;
+const INBOX_FIELDS = 'id,text,timestamp,username,from,hidden,parent_id';
 
 @Rules(
   [
@@ -66,6 +79,7 @@ export class InstagramProvider
   override maxConcurrentJob = 400;
   editor = 'normal' as const;
   dto = InstagramDto;
+  inboxReplyMaxLength = 2200;
   maxLength() {
     return 2200;
   }
@@ -2073,6 +2087,200 @@ export class InstagramProvider
       console.log(err);
     }
     return [];
+  }
+
+  // One call, no retries: a repeated reply would be posted twice
+  private async inboxCall(
+    type: string,
+    path: string,
+    params: Record<string, string>,
+    method: 'GET' | 'POST' = 'GET'
+  ): Promise<any> {
+    const unknown = () =>
+      method === 'POST'
+        ? new InboxError(
+            'uncertain',
+            'Instagram did not confirm the reply, check the post before sending it again'
+          )
+        : new InboxError('failed', 'Could not reach Instagram');
+
+    let response: Response;
+    let body: any;
+    try {
+      response = await fetch(
+        `https://${type}/${META_GRAPH_API_VERSION}/${path}?${new URLSearchParams(
+          params
+        )}`,
+        {
+          method,
+          signal: AbortSignal.timeout(30_000),
+          // @ts-ignore - undici-only option
+          dispatcher: getSsrfSafeDispatcher(),
+        }
+      );
+      body = await response.json();
+    } catch (err) {
+      throw unknown();
+    }
+
+    if (response.ok && !body?.error) {
+      return body;
+    }
+
+    const code = Number(body?.error?.code);
+    if (code === 190) {
+      throw new InboxError('auth', 'Instagram access token expired');
+    }
+    if (code === 10 || code === 3 || (code >= 200 && code < 300)) {
+      throw new InboxError(
+        'permission',
+        'Instagram comments need the manage comments permission, reconnect this channel and allow it'
+      );
+    }
+    if (response.status === 429 || [4, 17, 32, 613, 80002].includes(code)) {
+      throw new InboxError('quota', 'Instagram limit reached, try again later');
+    }
+    if (response.status >= 400 && response.status < 500) {
+      throw new InboxError('rejected', 'Instagram refused the request');
+    }
+    throw unknown();
+  }
+
+  async inboxComments(
+    integration: Integration,
+    options: InboxReadOptions,
+    type = 'graph.facebook.com'
+  ): Promise<InboxComment[]> {
+    // the page token for Facebook Login, the only token for Instagram Login
+    const [accessToken] = integration.token.split('___');
+    const { data: media } = await this.inboxCall(
+      type,
+      `${integration.internalId}/media`,
+      {
+        fields: 'id,caption,permalink,comments_count',
+        limit: String(INBOX_MEDIA),
+        access_token: accessToken,
+      }
+    );
+
+    const comments: InboxComment[] = [];
+    for (const item of (media || []).filter(
+      (m: any) => m.comments_count !== 0
+    )) {
+      let after = '';
+      for (let page = 0; page < INBOX_PAGES; page++) {
+        const { data, paging } = await this.inboxCall(
+          type,
+          `${item.id}/comments`,
+          {
+            fields: `${INBOX_FIELDS},replies.limit(50){${INBOX_FIELDS}}`,
+            limit: '50',
+            ...(after ? { after } : {}),
+            access_token: accessToken,
+          }
+        );
+        const top: any[] = data || [];
+        const known = await options.known(top.map((c) => c.id));
+        for (const comment of top) {
+          comments.push(
+            ...(await this.inboxThread(integration, item, comment, type))
+          );
+        }
+        after = paging?.next ? paging.cursors?.after || '' : '';
+        // newest first: past a stored comment everything is stored
+        if (!after || top.some((c) => known[c.id])) {
+          break;
+        }
+      }
+    }
+    return comments;
+  }
+
+  // A comment with its replies: Instagram has one level of them
+  private async inboxThread(
+    integration: Integration,
+    media: { id: string; caption?: string; permalink?: string },
+    top: any,
+    type: string
+  ): Promise<InboxComment[]> {
+    const [accessToken] = integration.token.split('___');
+    const replies: any[] = [...(top.replies?.data || [])];
+    let paging = top.replies?.paging;
+    for (let page = 0; page < INBOX_REPLY_PAGES && paging?.next; page++) {
+      const answer = await this.inboxCall(type, `${top.id}/replies`, {
+        fields: INBOX_FIELDS,
+        limit: '50',
+        after: paging.cursors?.after || '',
+        access_token: accessToken,
+      });
+      replies.push(...(answer.data || []));
+      paging = answer.paging;
+    }
+
+    const authorOf = (c: any): string => c.from?.username || c.username || '';
+    const isOwn = (c: any) =>
+      String(c.from?.id || '') === integration.internalId ||
+      (!!authorOf(c) && authorOf(c) === integration.profile);
+    const visible = [top, ...replies].filter((c) => !c.hidden);
+
+    return visible.map((c) => {
+      const mine = isOwn(c);
+      // an own reply answers the comment and whoever it mentions under it
+      const answers =
+        mine && c.id !== top.id
+          ? [
+              top.id,
+              ...visible
+                .filter(
+                  (other) =>
+                    other.id !== top.id &&
+                    !isOwn(other) &&
+                    !!authorOf(other) &&
+                    `${c.text} `.includes(`@${authorOf(other)} `)
+                )
+                .map((other) => other.id),
+            ]
+          : undefined;
+
+      return {
+        commentId: c.id,
+        threadId: top.id,
+        parentId: c.id === top.id ? undefined : top.id,
+        postId: media.id,
+        postTitle: (media.caption || '').slice(0, 200),
+        postUrl: media.permalink,
+        authorId: c.from?.id,
+        authorName: authorOf(c),
+        text: c.text || '',
+        publishedAt: new Date(c.timestamp),
+        isOwn: mine,
+        canReply: true,
+        ...(answers ? { answers } : {}),
+      };
+    });
+  }
+
+  async inboxReply(
+    integration: Integration,
+    comment: InboxReplyTarget,
+    text: string,
+    type = 'graph.facebook.com'
+  ) {
+    const [accessToken] = integration.token.split('___');
+    // only top level comments take replies, the thread is that comment
+    const { id } = await this.inboxCall(
+      type,
+      `${encodeURIComponent(comment.threadId)}/replies`,
+      { message: text, access_token: accessToken },
+      'POST'
+    );
+    if (!id) {
+      throw new InboxError(
+        'uncertain',
+        'Instagram did not confirm the reply, check the post before sending it again'
+      );
+    }
+    return { commentId: id };
   }
 
   mentionFormat(idOrHandle: string, name: string) {

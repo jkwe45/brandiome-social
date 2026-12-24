@@ -1214,7 +1214,7 @@
   "inbox_open_original": "Open the original post",
   "inbox_refresh_too_soon": "The inbox was just refreshed, try again in a minute",
   "inbox_refresh_failed": "Could not start the refresh, try again",
-  "inbox_no_channels": "Connect a YouTube or Threads channel to see its comments here",
+  "inbox_no_channels": "Connect a YouTube, Instagram or Threads channel to see its comments here",
   "inbox_unread": "Unread",
   "inbox_unanswered": "Unanswered",
   "inbox_refresh": "Refresh",

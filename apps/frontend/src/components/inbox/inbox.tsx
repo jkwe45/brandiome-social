@@ -108,7 +108,7 @@ export const Inbox = () => {
       <div className="bg-newBgColorInner flex-1 flex items-center justify-center p-[20px] text-center text-textItemBlur">
         {t(
           'inbox_no_channels',
-          'Connect a YouTube or Threads channel to see its comments here'
+          'Connect a YouTube, Instagram or Threads channel to see its comments here'
         )}
       </div>
     );
