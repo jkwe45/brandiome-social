@@ -29,6 +29,17 @@ import {
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import dayjs from 'dayjs';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
+import { defaultFreeLimits } from '@gitroom/nestjs-libraries/database/prisma/access/limits';
+import {
+  OFFERED_PLANS,
+  pricing,
+  UNLIMITED_POSTS,
+} from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import {
+  isBillingEnabled,
+  isPaymentAvailable,
+} from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 
 @ApiTags('Billing')
 @Controller('/billing')
@@ -37,7 +48,8 @@ export class BillingController {
     private _subscriptionService: SubscriptionService,
     private _notificationService: NotificationService,
     private _usersService: UsersService,
-    private _paymentService: PaymentService
+    private _paymentService: PaymentService,
+    private _limitsService: LimitsService
   ) {}
 
   // Billing routes are the web platform; the org's own provider (or the web
@@ -52,6 +64,53 @@ export class BillingController {
       user.id
     );
     return !!other;
+  }
+
+  // the four plans, what the organization may do and what it has used
+  @Get('/overview')
+  @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
+  async overview(@GetOrgFromRequest() org: Organization) {
+    if (!isBillingEnabled()) {
+      return { billing: false };
+    }
+
+    const [{ limits, access, period, usage }, free] = await Promise.all([
+      this._limitsService.usage(org.id),
+      this._limitsService.getFreeSettings(),
+    ]);
+    const grant = access.find((record) => record.type === 'GRANT');
+    const assigned = access.find((record) => record.type === 'PLAN');
+    const freePlan = free || defaultFreeLimits();
+
+    return {
+      billing: true,
+      paymentsAvailable: isPaymentAvailable(),
+      limits,
+      usage,
+      period,
+      access: grant ? { expiresAt: grant.expiresAt } : null,
+      assignedPlan: assigned
+        ? { plan: assigned.plan, expiresAt: assigned.expiresAt }
+        : null,
+      plans: OFFERED_PLANS.map((tier) => ({
+        ...pricing[tier],
+        tier,
+        ...(tier === 'FREE'
+          ? {
+              channel: freePlan.channels,
+              posts_per_month: freePlan.postsPerMonth,
+              image_generation_count: freePlan.aiImages,
+              x_posts_per_month: freePlan.xPosts,
+              team_members: freePlan.teamMembers,
+            }
+          : {
+              posts_per_month:
+                pricing[tier].posts_per_month >= UNLIMITED_POSTS
+                  ? null
+                  : pricing[tier].posts_per_month,
+            }),
+      })),
+    };
   }
 
   @Get('/check/:id')

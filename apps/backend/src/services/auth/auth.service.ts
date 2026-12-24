@@ -17,6 +17,7 @@ import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { isDisposableEmailDomain } from 'disposable-email-domains-js';
 import { isFakeDomain } from 'fakefilter';
+import { AccessService } from '@gitroom/nestjs-libraries/database/prisma/access/access.service';
 import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payment.service';
 
 @Injectable()
@@ -28,7 +29,8 @@ export class AuthService {
     private _providerManager: AuthProviderManager,
     private _attributionService: AttributionService,
     private _trackService: TrackService,
-    private _paymentService: PaymentService
+    private _paymentService: PaymentService,
+    private _accessService: AccessService
   ) {}
 
   // both packages ship their list and match subdomains of a listed domain
@@ -37,7 +39,7 @@ export class AuthService {
     return isDisposableEmailDomain(domain) || !!isFakeDomain(domain);
   }
 
-  async canRegister(provider: string) {
+  async canRegister(provider: string, inviteToken?: string) {
     if (
       process.env.DISABLE_REGISTRATION !== 'true' ||
       provider === Provider.GENERIC
@@ -45,7 +47,55 @@ export class AuthService {
       return true;
     }
 
+    // an unused invite link lets its holder in
+    if (inviteToken && (await this._accessService.checkInvite(inviteToken))) {
+      return true;
+    }
+
     return (await this._organizationService.getCount()) === 0;
+  }
+
+  // The invite is taken before the account exists, so one link can never make
+  // two. Without an invite the usual registration rules apply
+  private async createAccount(
+    provider: Provider,
+    body: Parameters<OrganizationService['createOrgAndUser']>[0],
+    ip: string,
+    userAgent: string,
+    inviteToken?: string
+  ) {
+    const invite = inviteToken
+      ? await this._accessService.claimInvite(inviteToken)
+      : null;
+
+    if (!invite && !(await this.canRegister(provider))) {
+      throw new Error('Registration is disabled');
+    }
+
+    const create = await this._organizationService
+      .createOrgAndUser(body, ip, userAgent)
+      .catch(async (err) => {
+        if (invite) {
+          await this._accessService.releaseInvite(invite.id);
+        }
+        throw err;
+      });
+
+    if (invite) {
+      try {
+        await this._accessService.redeemInvite(
+          invite,
+          create.id,
+          create.users[0].user.id
+        );
+      } catch (err) {
+        // the account exists: give the invite back, it can be accepted again
+        await this._accessService.releaseInvite(invite.id);
+        console.error(`Could not redeem the invite ${invite.id}`);
+      }
+    }
+
+    return create;
   }
 
   async routeAuth(
@@ -54,7 +104,8 @@ export class AuthService {
     ip: string,
     userAgent: string,
     addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string },
-    pixel?: ReturnType<TrackService['identify']>
+    pixel?: ReturnType<TrackService['identify']>,
+    inviteToken?: string
   ) {
     if (provider === Provider.LOCAL) {
       if (process.env.DISALLOW_PLUS && body.email.includes('+')) {
@@ -75,14 +126,12 @@ export class AuthService {
           throw new Error('Email already exists');
         }
 
-        if (!(await this.canRegister(provider))) {
-          throw new Error('Registration is disabled');
-        }
-
-        const create = await this._organizationService.createOrgAndUser(
+        const create = await this.createAccount(
+          provider,
           body,
           ip,
-          userAgent
+          userAgent,
+          inviteToken
         );
 
         this._attributionService
@@ -143,7 +192,8 @@ export class AuthService {
       body as CreateOrgUserDto,
       ip,
       userAgent,
-      pixel
+      pixel,
+      inviteToken
     );
 
     const addedOrg =
@@ -191,7 +241,8 @@ export class AuthService {
     body: CreateOrgUserDto,
     ip: string,
     userAgent: string,
-    pixel?: ReturnType<TrackService['identify']>
+    pixel?: ReturnType<TrackService['identify']>,
+    inviteToken?: string
   ) {
     const providerInstance = this._providerManager.getProvider(provider);
     const providerToken = await this.loadProviderToken(
@@ -219,11 +270,8 @@ export class AuthService {
       throw new Error('This email domain is not allowed');
     }
 
-    if (!(await this.canRegister(provider))) {
-      throw new Error('Registration is disabled');
-    }
-
-    const create = await this._organizationService.createOrgAndUser(
+    const create = await this.createAccount(
+      provider,
       {
         company: body.company,
         email: providerUser.email,
@@ -233,7 +281,8 @@ export class AuthService {
         datafast_visitor_id: body.datafast_visitor_id,
       },
       ip,
-      userAgent
+      userAgent,
+      inviteToken
     );
 
     this._track('register', providerUser.email, body.datafast_visitor_id).catch(

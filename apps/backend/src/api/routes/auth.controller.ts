@@ -9,6 +9,10 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import {
+  INVITE_COOKIE,
+  inviteCookie,
+} from '@gitroom/backend/api/routes/access.controller';
 import { Throttle } from '@nestjs/throttler';
 import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { Response, Request } from 'express';
@@ -42,9 +46,12 @@ export class AuthController {
   ) {}
 
   @Get('/can-register')
-  async canRegister() {
+  async canRegister(@Req() req: Request) {
     return {
-      register: await this._authService.canRegister(Provider.LOCAL as string),
+      register: await this._authService.canRegister(
+        Provider.LOCAL as string,
+        req?.cookies?.[INVITE_COOKIE]
+      ),
     };
   }
 
@@ -82,8 +89,14 @@ export class AuthController {
         ip,
         userAgent,
         getOrgFromCookie,
-        pixel
+        pixel,
+        req?.cookies?.[INVITE_COOKIE]
       );
+
+      // the invite is spent, or the person already had an account
+      if (req?.cookies?.[INVITE_COOKIE]) {
+        inviteCookie(response, '');
+      }
 
       const activationRequired =
         body.provider === 'LOCAL' && this._emailService.hasProvider();
