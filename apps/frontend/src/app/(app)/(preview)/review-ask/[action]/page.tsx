@@ -1,10 +1,10 @@
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
-import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
 import { ReviewAskLink } from '@gitroom/frontend/components/launches/review.ask.link';
+import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
 
 export const metadata: Metadata = {
-  title: `${isGeneralServerSide() ? 'Postiz' : 'Gitroom'} Review`,
+  title: `${BRAND_NAME} Review`,
   description: '',
 };
 

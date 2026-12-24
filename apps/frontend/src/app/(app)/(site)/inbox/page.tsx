@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
 import { Inbox } from '@gitroom/frontend/components/inbox/inbox';
-import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
+import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
 export const metadata: Metadata = {
-  title: `${isGeneralServerSide() ? 'Postiz' : 'Gitroom'} Inbox`,
+  title: `${BRAND_NAME} Inbox`,
   description: '',
 };
 export default async function Index() {

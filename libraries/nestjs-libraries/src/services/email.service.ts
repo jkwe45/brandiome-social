@@ -7,6 +7,7 @@ import { SesProvider } from '@gitroom/nestjs-libraries/emails/ses.provider';
 import { TemporalService } from 'nestjs-temporal-core';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { randomUUID } from 'crypto';
+import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
 
 @Injectable()
 export class EmailService {
@@ -75,6 +76,10 @@ export class EmailService {
       return;
     }
 
+    // Upstream workflows write their own name into subjects. Replaced here
+    // because a workflow already in use must not be edited
+    subject = subject.replace('[Postiz]', `[${BRAND_NAME}]`);
+
     const settingsUrl = `${process.env.FRONTEND_URL}/settings`;
     // Mail clients show an unsubscribe link next to the sender, it opens the
     // settings where the email notifications can be turned off
@@ -84,7 +89,7 @@ export class EmailService {
 
     const modifiedHtml = `
     <div style="
-        background: linear-gradient(to bottom right, #e6f2ff, #f0e6ff);
+        background: linear-gradient(to bottom right, #f5f6f8, #e6e6ff);
         display: flex;
         align-items: center;
         justify-content: center;

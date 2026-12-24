@@ -41,6 +41,9 @@ jobs:
         run: |
           docker build --pull -f Dockerfile.dev \
             --build-arg "NEXT_PUBLIC_VERSION=$BASE_VERSION-brandiome" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.licenses=AGPL-3.0" \
             -t "$IMAGE:$GITHUB_SHA" .
 
       - uses: actions/checkout@v4

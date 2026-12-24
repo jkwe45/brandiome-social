@@ -13,7 +13,7 @@ export const analyticsWidgetHtml = (frontendUrl: string) => `<!DOCTYPE html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
-  :root { color-scheme: light dark; --bg: #ffffff; --fg: #0e0e0e; --muted: #777b7f; --border: #eaecee; --tile: #f5f7f9; --hover: #eceef1; --accent: #612bd3; --up: #32d583; --down: #f97066; --bad: #cf222e; }
+  :root { color-scheme: light dark; --bg: #ffffff; --fg: #0e0e0e; --muted: #777b7f; --border: #eaecee; --tile: #f5f7f9; --hover: #eceef1; --accent: #3a36f0; --up: #32d583; --down: #f97066; --bad: #cf222e; }
   @media (prefers-color-scheme: dark) { :root { --bg: #1a1919; --fg: #ffffff; --muted: #999999; --border: #2b2b2b; --tile: #1e1d1d; --hover: #252424; --bad: #f85149; } }
   * { box-sizing: border-box; }
   /* the padding is on #app, not on body: ChatGPT sizes the frame to the body's
@@ -46,7 +46,7 @@ export const analyticsWidgetHtml = (frontendUrl: string) => `<!DOCTYPE html>
   #tip { position: absolute; z-index: 1; display: none; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); font-size: 12px; white-space: nowrap; pointer-events: none; }
   #tip b { display: block; font-variant-numeric: tabular-nums; }
   .bar { position: relative; display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 6px 8px; border-radius: 6px; font-size: 12px; overflow: hidden; }
-  .bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; background: rgba(97, 43, 211, 0.15); }
+  .bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; background: rgba(58, 54, 240, 0.15); }
   .bar span { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bar span + span { flex-shrink: 0; font-variant-numeric: tabular-nums; }
   #empty { color: var(--muted); }
@@ -314,8 +314,8 @@ export const analyticsWidgetHtml = (frontendUrl: string) => `<!DOCTYPE html>
     var picture = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': metric.label });
     var defs = svg('defs', {});
     var gradient = svg('linearGradient', { id: 'fill', x1: '0', y1: '0', x2: '0', y2: '1' });
-    gradient.appendChild(svg('stop', { offset: '0', 'stop-color': '#612bd3', 'stop-opacity': '0.15' }));
-    gradient.appendChild(svg('stop', { offset: '1', 'stop-color': '#612bd3', 'stop-opacity': '0' }));
+    gradient.appendChild(svg('stop', { offset: '0', 'stop-color': '#3a36f0', 'stop-opacity': '0.15' }));
+    gradient.appendChild(svg('stop', { offset: '1', 'stop-color': '#3a36f0', 'stop-opacity': '0' }));
     defs.appendChild(gradient);
     picture.appendChild(defs);
 
@@ -334,10 +334,10 @@ export const analyticsWidgetHtml = (frontendUrl: string) => `<!DOCTYPE html>
 
     var line = values.map(function (value, index) { return (index ? 'L' : 'M') + x(index) + ',' + y(value); }).join(' ');
     picture.appendChild(svg('path', { d: line + ' L' + x(values.length - 1) + ',' + y(min) + ' L' + x(0) + ',' + y(min) + ' Z', fill: 'url(#fill)' }));
-    picture.appendChild(svg('path', { d: line, fill: 'none', stroke: '#612bd3', 'stroke-width': '2', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    picture.appendChild(svg('path', { d: line, fill: 'none', stroke: '#3a36f0', 'stroke-width': '2', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
 
     var guide = svg('line', { class: 'grid', y1: top, y2: height - bottom, visibility: 'hidden' });
-    var dot = svg('circle', { r: '4', fill: '#612bd3', visibility: 'hidden' });
+    var dot = svg('circle', { r: '4', fill: '#3a36f0', visibility: 'hidden' });
     picture.appendChild(guide);
     picture.appendChild(dot);
 

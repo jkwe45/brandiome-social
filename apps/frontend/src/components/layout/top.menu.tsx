@@ -203,6 +203,8 @@ export const useMenuItem = () => {
         </svg>
       ),
       path: 'https://affiliate.postiz.com',
+      // Postiz's own affiliate programme
+      hide: true,
       role: ['ADMIN', 'SUPERADMIN', 'USER'],
       requireBilling: true,
     },

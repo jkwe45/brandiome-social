@@ -6,7 +6,7 @@ import { FACEBOOK_PRESETS } from '@gitroom/nestjs-libraries/dtos/posts/providers
 // up close; illustrations collapse to a representative flat tint.
 
 const PALETTE: Record<string, string> = {
-  purple: '#8a3ffc',
+  purple: '#524ff5',
   magenta: '#d6249f',
   pink: '#ec4899',
   red: '#e0294b',

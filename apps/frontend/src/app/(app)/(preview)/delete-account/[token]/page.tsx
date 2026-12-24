@@ -1,12 +1,12 @@
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
-import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
 import { DeleteAccountLink } from '@gitroom/frontend/components/settings/delete-account.link';
 import { MantineWrapper } from '@gitroom/react/helpers/mantine.wrapper';
 import { cookies } from 'next/headers';
+import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
 
 export const metadata: Metadata = {
-  title: `${isGeneralServerSide() ? 'Postiz' : 'Gitroom'} Delete Account`,
+  title: `${BRAND_NAME} Delete Account`,
   description: '',
 };
 

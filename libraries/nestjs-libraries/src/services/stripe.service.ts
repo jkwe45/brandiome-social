@@ -21,6 +21,7 @@ import {
 } from '@gitroom/nestjs-libraries/services/payment/payment.provider.interface';
 
 import { STRIPE_PROVIDER } from '@gitroom/nestjs-libraries/services/payment/payment.providers';
+import { BRAND_EMAIL_DOMAIN } from '@gitroom/helpers/utils/brand';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_nothing', {
   apiVersion: '2026-02-25.clover',
@@ -410,7 +411,7 @@ export class StripeService extends PaymentProviderAbstract {
       [...emailByCustomer].map(([customerId, email]) =>
         stripe.customers
           .update(customerId, {
-            email: email.indexOf('@') > -1 ? email : `${email}@postiz.com`,
+            email: email.indexOf('@') > -1 ? email : `${email}@${BRAND_EMAIL_DOMAIN}`,
           })
           .catch(() => {})
       )
@@ -427,7 +428,7 @@ export class StripeService extends PaymentProviderAbstract {
       email:
         users.users[0].user.email.indexOf('@') > -1
           ? users.users[0].user.email
-          : `${users.users[0].user.email}@postiz.com`,
+          : `${users.users[0].user.email}@${BRAND_EMAIL_DOMAIN}`,
       name: organization.name,
     });
     await this._subscriptionService.updateCustomerId(
@@ -766,7 +767,7 @@ export class StripeService extends PaymentProviderAbstract {
         email:
           user.email.indexOf('@') > -1
             ? user.email
-            : `${user.email}@postiz.com`,
+            : `${user.email}@${BRAND_EMAIL_DOMAIN}`,
       });
     } catch (err) {}
 
