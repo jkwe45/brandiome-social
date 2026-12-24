@@ -1,5 +1,6 @@
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
-import { Role, ShortLinkPreference, SubscriptionTier } from '@prisma/client';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { Role, ShortLinkPreference } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
@@ -440,24 +441,6 @@ export class OrganizationRepository {
       return false;
     }
 
-    const checkForSubscription =
-      await this._organization.model.organization.findFirst({
-        where: {
-          id: orgId,
-        },
-        select: {
-          subscription: true,
-        },
-      });
-
-    if (
-      process.env.STRIPE_PUBLISHABLE_KEY &&
-      checkForSubscription?.subscription?.subscriptionTier ===
-        SubscriptionTier.STANDARD
-    ) {
-      return false;
-    }
-
     await this.revokeOAuthAuthorizations(orgId, userId);
 
     const create = await this._userOrg.model.userOrganization.create({
@@ -490,8 +473,9 @@ export class OrganizationRepository {
       data: {
         name: body.company,
         apiKey: AuthService.fixedEncryption(makeSecureId(20)),
-        allowTrial: true,
-        isTrailing: true,
+        // no trial while billing is on
+        allowTrial: !isBillingEnabled(),
+        isTrailing: !isBillingEnabled(),
         users: {
           create: {
             role: Role.SUPERADMIN,

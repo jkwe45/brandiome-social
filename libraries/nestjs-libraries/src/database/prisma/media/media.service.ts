@@ -1,4 +1,5 @@
 import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media/media.repository';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { generationError } from '@gitroom/nestjs-libraries/openai/generation.error';
@@ -125,7 +126,7 @@ export class MediaService {
             creditId,
           };
         },
-        !!process.env.STRIPE_PUBLISHABLE_KEY
+        isBillingEnabled()
       );
 
       return generating;

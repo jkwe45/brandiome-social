@@ -1,4 +1,6 @@
 import { HttpStatus, Injectable, Logger, NestMiddleware } from '@nestjs/common';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { Request, Response, NextFunction } from 'express';
 import { Organization, Role } from '@prisma/client';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
@@ -12,7 +14,8 @@ export class PublicAuthMiddleware implements NestMiddleware {
 
   constructor(
     private _organizationService: OrganizationService,
-    private _oauthService: OAuthService
+    private _oauthService: OAuthService,
+    private _limitsService: LimitsService
   ) {}
 
   private setOrg(req: Request, org: Organization, role: Role = 'SUPERADMIN') {
@@ -60,7 +63,12 @@ export class PublicAuthMiddleware implements NestMiddleware {
         }
       }
 
-      if (!!process.env.STRIPE_SECRET_KEY && !org.subscription) {
+      // with billing on the public API is part of the paid plans
+      if (
+        isBillingEnabled()
+          ? !(await this._limitsService.get(org.id)).publicApi
+          : !!process.env.STRIPE_SECRET_KEY && !org.subscription
+      ) {
         res
           .status(HttpStatus.UNAUTHORIZED)
           .json({ msg: 'No subscription found' });

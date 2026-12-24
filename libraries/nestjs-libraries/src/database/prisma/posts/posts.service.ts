@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ValidationPipe,
 } from '@nestjs/common';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
 import { CreatePostDto } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
 import { MediaDto } from '@gitroom/nestjs-libraries/dtos/media/media.dto';
@@ -87,7 +88,8 @@ export class PostsService {
     private _temporalService: TemporalService,
     private _refreshIntegrationService: RefreshIntegrationService,
     private _automationService: AutomationService,
-    private _organizationService: OrganizationService
+    private _organizationService: OrganizationService,
+    private _limitsService: LimitsService
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -1320,6 +1322,29 @@ export class PostsService {
     return '';
   }
 
+  private async assertQuota(
+    orgId: string,
+    posts: {
+      settings: any;
+      integrationId: string;
+      value: { id?: string }[];
+      date: Date;
+    }[]
+  ) {
+    await this._limitsService.assertPostQuota(
+      orgId,
+      posts.map((post) => ({
+        integrationId: post.integrationId,
+        metered: !!this._integrationManager.getSocialIntegration(
+          post.settings?.__type
+        )?.meteredPosts,
+        ids: post.value.map((p) => p.id!).filter(Boolean),
+        parts: post.value.length,
+        date: post.date,
+      }))
+    );
+  }
+
   async createPost(
     orgId: string,
     body: CreatePostDto,
@@ -1342,6 +1367,20 @@ export class PostsService {
       ) {
         post.automationId = '';
       }
+    }
+
+    // before anything is saved, so a request over the limit saves nothing
+    if (body.type !== 'draft') {
+      await this.assertQuota(
+        orgId,
+        body.posts.map((post) => ({
+          settings: post.settings,
+          integrationId: post.integration.id,
+          value: post.value || [],
+          date:
+            body.type === 'now' ? new Date() : dayjs(post.date || body.date).toDate(),
+        }))
+      );
     }
 
     const autoLinkPreview =
@@ -1705,6 +1744,14 @@ export class PostsService {
     }
 
     const state: State = status === 'draft' ? 'DRAFT' : 'QUEUE';
+    // scheduling a draft is where it starts to count
+    if (state === 'QUEUE' && getPostById.state === 'DRAFT') {
+      await this._limitsService.assertDateChange(
+        orgId,
+        id,
+        getPostById.publishDate
+      );
+    }
     await this._postRepository.changeState(id, state);
 
     try {
@@ -1731,6 +1778,15 @@ export class PostsService {
     if (queued && action !== 'schedule' && dayjs(date).isBefore(dayjs())) {
       throw new BadRequestException(
         'A scheduled post cannot be moved to a date that already passed'
+      );
+    }
+
+    // the date decides the month the post is counted in
+    if (action === 'schedule' ? getPostById.state !== 'DRAFT' : queued) {
+      await this._limitsService.assertDateChange(
+        orgId,
+        id,
+        dayjs(date).toDate()
       );
     }
 

@@ -1,4 +1,5 @@
 import { HttpException, Injectable } from '@nestjs/common';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { Integration, Prisma } from '@prisma/client';
 import { TemporalService } from 'nestjs-temporal-core';
 import { ApplicationFailure, TypedSearchAttributes } from '@temporalio/common';
@@ -406,7 +407,7 @@ export class AutomationService {
   }
 
   async hasAutomationsPlan(orgId: string) {
-    if (!process.env.STRIPE_PUBLISHABLE_KEY) {
+    if (!isBillingEnabled()) {
       return true;
     }
 
@@ -415,7 +416,7 @@ export class AutomationService {
 
   // The people this month can still reach, Infinity without billing
   async runsQuota(orgId: string) {
-    if (!process.env.STRIPE_PUBLISHABLE_KEY) {
+    if (!isBillingEnabled()) {
       return Infinity;
     }
 

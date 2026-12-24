@@ -1,10 +1,11 @@
 import { Ability, AbilityBuilder, AbilityClass } from '@casl/ability';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { Injectable } from '@nestjs/common';
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
-import dayjs from 'dayjs';
 import { WebhooksService } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.service';
 import { AuthorizationActions, Sections } from './permission.exception.class';
 
@@ -16,15 +17,32 @@ export class PermissionsService {
     private _subscriptionService: SubscriptionService,
     private _postsService: PostsService,
     private _integrationService: IntegrationService,
-    private _webhooksService: WebhooksService
+    private _webhooksService: WebhooksService,
+    private _limitsService: LimitsService
   ) {}
   async getPackageOptions(orgId: string) {
     const subscription =
       await this._subscriptionService.getSubscriptionByOrganizationId(orgId);
 
-    const tier =
-      subscription?.subscriptionTier ||
-      (!process.env.STRIPE_PUBLISHABLE_KEY ? 'PRO' : 'FREE');
+    if (isBillingEnabled()) {
+      const limits = await this._limitsService.get(orgId);
+      return {
+        subscription,
+        options: {
+          ...pricing[limits.plan],
+          channel: limits.channels,
+          posts_per_month: limits.postsPerMonth ?? Number.MAX_SAFE_INTEGER,
+          team_members: limits.teamMembers,
+          ai: limits.textAi,
+          image_generation_count: limits.aiImages,
+          public_api: limits.publicApi,
+          webhooks: limits.webhooks,
+          autoPost: limits.autoPost,
+        },
+      };
+    }
+
+    const tier: string = subscription?.subscriptionTier || 'PRO';
 
     const { channel, ...all } = pricing[tier];
     return {
@@ -39,7 +57,7 @@ export class PermissionsService {
   // how many more channels the plan takes, counted like the CHANNEL check
   // below; undefined when there is no limit
   async channelsLeft(orgId: string) {
-    if (!process.env.STRIPE_PUBLISHABLE_KEY) {
+    if (!isBillingEnabled()) {
       return undefined;
     }
     const { subscription, options } = await this.getPackageOptions(orgId);
@@ -66,7 +84,7 @@ export class PermissionsService {
 
     if (
       requestedPermission.length === 0 ||
-      !process.env.STRIPE_PUBLISHABLE_KEY
+      !isBillingEnabled()
     ) {
       for (const [action, section] of requestedPermission) {
         if (section === Sections.ADMIN && !isAdmin) {
@@ -104,10 +122,8 @@ export class PermissionsService {
           await this._integrationService.getIntegrationsList(orgId)
         ).filter((f) => !f.refreshNeeded).length;
 
-        if (
-          (options.channel && options.channel > totalChannels) ||
-          (subscription?.totalChannels || 0) > totalChannels
-        ) {
+        // the effective limit already holds what the subscription bought
+        if (options.channel > totalChannels) {
           can(action, section);
           continue;
         }
@@ -121,24 +137,14 @@ export class PermissionsService {
         }
       }
 
-      // check for posts per month
-      if (section === Sections.POSTS_PER_MONTH) {
-        const createdAt =
-          (await this._subscriptionService.getSubscription(orgId))?.createdAt ||
-          created_at;
-        const totalMonthPast = Math.abs(
-          dayjs(createdAt).diff(dayjs(), 'month')
-        );
-        const checkFrom = dayjs(createdAt).add(totalMonthPast, 'month');
-        const count = await this._postsService.countPostsFromDay(
-          orgId,
-          checkFrom.toDate()
-        );
-
-        if (count < options.posts_per_month) {
-          can(action, section);
-          continue;
-        }
+      // the exact count, for the month each post falls in, is checked when the
+      // posts are saved
+      if (
+        section === Sections.POSTS_PER_MONTH &&
+        options.posts_per_month > 0
+      ) {
+        can(action, section);
+        continue;
       }
 
       if (section === Sections.TEAM_MEMBERS && options.team_members) {

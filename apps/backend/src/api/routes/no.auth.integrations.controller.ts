@@ -279,17 +279,6 @@ export class NoAuthIntegrationsController {
       }
     }
 
-    if (
-      process.env.STRIPE_PUBLISHABLE_KEY &&
-      org.isTrailing &&
-      (await this._integrationService.checkPreviousConnections(
-        org.id,
-        String(id)
-      ))
-    ) {
-      throw new HttpException('', 412);
-    }
-
     // Fetch pages if this is a two-step provider and not a refresh. Runs before
     // the channel is saved, so a failed fetch never leaves a channel behind
     let pages: any[] = [];

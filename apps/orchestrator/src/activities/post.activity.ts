@@ -1,4 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { Context } from '@temporalio/activity';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import {
   Activity,
   ActivityMethod,
@@ -105,7 +108,8 @@ export class PostActivity {
     private _refreshIntegrationService: RefreshIntegrationService,
     private _webhookService: WebhooksService,
     private _temporalService: TemporalService,
-    private _subscriptionService: SubscriptionService
+    private _subscriptionService: SubscriptionService,
+    private _limitsService: LimitsService
   ) {}
 
   @ActivityMethod()
@@ -167,7 +171,9 @@ export class PostActivity {
 
   @ActivityMethod()
   async getPost(orgId: string, postId: string) {
-    if (process.env.STRIPE_SECRET_KEY) {
+    // with billing on the free plan publishes too, the plan limits apply when
+    // posts are saved and, for the platforms that charge us, below
+    if (!isBillingEnabled() && process.env.STRIPE_SECRET_KEY) {
       const subscription = await this._subscriptionService.getSubscription(
         orgId
       );
@@ -185,7 +191,9 @@ export class PostActivity {
 
   @ActivityMethod()
   async getPostsList(orgId: string, postId: string) {
-    if (process.env.STRIPE_SECRET_KEY) {
+    // with billing on the free plan publishes too, the plan limits apply when
+    // posts are saved and, for the platforms that charge us, below
+    if (!isBillingEnabled() && process.env.STRIPE_SECRET_KEY) {
       const subscription = await this._subscriptionService.getSubscription(
         orgId
       );
@@ -242,12 +250,7 @@ export class PostActivity {
           posts
         );
 
-        return getIntegration.comment(
-          integration.internalId,
-          postId,
-          lastPostId,
-          integration.token,
-          await Promise.all(
+        const mapped = await Promise.all(
             (newPosts || []).map(async (p) => ({
               id: p.id,
               message: stripHtmlValidation(
@@ -265,11 +268,78 @@ export class PostActivity {
                 getIntegration?.convertToJPEG || false
               ),
             }))
-          ),
-          integration
+        );
+
+        return this.withinMeteredLimit(integration, posts, () =>
+          getIntegration.comment!(
+            integration.internalId,
+            postId,
+            lastPostId,
+            integration.token,
+            mapped,
+            integration
+          )
         );
       })
     );
+  }
+
+  // A post on a platform that charges us for it is counted right before it is
+  // sent. The workflow run is part of the key: a retry is the same publication,
+  // a repeat of the post is a new one
+  private async withinMeteredLimit<T>(
+    integration: Integration,
+    posts: Post[],
+    publish: () => Promise<T>
+  ): Promise<T> {
+    const provider = this._integrationManager.getSocialIntegration(
+      integration.providerIdentifier
+    );
+    if (!provider?.meteredPosts || !isBillingEnabled()) {
+      return publish();
+    }
+
+    const run = Context.current().info.workflowExecution.runId;
+    const reserved: string[] = [];
+    const release = () =>
+      Promise.all(
+        reserved.map((key) =>
+          this._limitsService.releaseMeteredPost(
+            integration.organizationId,
+            key
+          )
+        )
+      );
+
+    for (const post of posts) {
+      const key = `${post.id}_${run}`;
+      if (
+        !(await this._limitsService.reserveMeteredPost(
+          integration.organizationId,
+          key
+        ))
+      ) {
+        await release();
+        // BadBody: every workflow version fails the post with this message
+        throw new BadBody(
+          integration.providerIdentifier,
+          JSON.stringify({}),
+          Buffer.from('{}'),
+          `The monthly limit of X posts of your plan is used up, so this post was not sent. See the plans at ${process.env.FRONTEND_URL}/billing`
+        );
+      }
+      reserved.push(key);
+    }
+
+    try {
+      return await publish();
+    } catch (err) {
+      // what was published is still charged by the platform
+      if (!(err instanceof PublishedWithError)) {
+        await release();
+      }
+      throw err;
+    }
   }
 
   @ActivityMethod()
@@ -436,7 +506,9 @@ export class PostActivity {
     // the ones on their own HTTP client (x, youtube, bluesky) are still
     // narrowed down to the step they hung on.
     setHeartbeatDetails('subscription lookup');
-    if (process.env.STRIPE_SECRET_KEY) {
+    // with billing on the free plan publishes too, the plan limits apply when
+    // posts are saved and, for the platforms that charge us, below
+    if (!isBillingEnabled() && process.env.STRIPE_SECRET_KEY) {
       const subscription = await this._subscriptionService.getSubscription(
         integration.organizationId
       );
@@ -479,20 +551,21 @@ export class PostActivity {
     );
 
     setHeartbeatDetails(`${integration.providerIdentifier}: publish`);
-    const postNow =
+    const postNow = await this.withinMeteredLimit(integration, posts, () =>
       allowPending && getIntegration.postPending
-        ? await getIntegration.postPending(
+        ? getIntegration.postPending(
             integration.internalId,
             integration.token,
             mappedPosts,
             integration
           )
-        : await getIntegration.post(
+        : getIntegration.post(
             integration.internalId,
             integration.token,
             mappedPosts,
             integration
-          );
+          )
+    );
 
     // The post is already published at this point: the streak is best-effort,
     // failing the activity here would retry it and publish again.

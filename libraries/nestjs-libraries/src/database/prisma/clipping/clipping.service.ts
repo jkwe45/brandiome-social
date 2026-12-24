@@ -1,4 +1,5 @@
 import { HttpException, Injectable } from '@nestjs/common';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { Organization } from '@prisma/client';
 import { ApplicationFailure, TypedSearchAttributes } from '@temporalio/common';
 import { TemporalService } from 'nestjs-temporal-core';
@@ -152,7 +153,7 @@ export class ClippingService {
   // Minutes the organization can still spend. An install without billing has no
   // plans to meter against, the same way image generation treats it
   private async balance(organizationId: string) {
-    if (!process.env.STRIPE_PUBLISHABLE_KEY) {
+    if (!isBillingEnabled()) {
       return MAX_SOURCE_MINUTES;
     }
 
@@ -194,7 +195,8 @@ export class ClippingService {
       );
     }
 
-    if (org.isTrailing) {
+    // trials exist only without billing
+    if (!isBillingEnabled() && org.isTrailing) {
       throw new HttpException(
         `Clipping is not available in trial mode. To use it now, open ${process.env.FRONTEND_URL}/billing and click "End trial and pay now" (this charges the plan immediately). Only an admin or the super admin of the organization can end the trial and pay`,
         406

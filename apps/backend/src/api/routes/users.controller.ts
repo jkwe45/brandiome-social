@@ -8,6 +8,8 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
+import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { sign } from 'jsonwebtoken';
 import { Organization, User } from '@prisma/client';
@@ -20,7 +22,6 @@ import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { ApiTags } from '@nestjs/swagger';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details.dto';
@@ -47,7 +48,8 @@ export class UsersController {
     private _authService: AuthService,
     private _orgService: OrganizationService,
     private _userService: UsersService,
-    private _trackService: TrackService
+    private _trackService: TrackService,
+    private _limitsService: LimitsService
   ) {}
 
   @Get('/chatbase-token')
@@ -97,29 +99,37 @@ export class UsersController {
     }
 
     const impersonate = req.cookies.impersonate || req.headers.impersonate;
+    // without billing there are no limits to report
+    const context = isBillingEnabled()
+      ? await this._limitsService.getContext(organization.id)
+      : undefined;
+    const grant = context?.access.find((record) => record.type === 'GRANT');
     // @ts-ignore
     return {
       ...user,
       orgId: organization.id,
       orgName: organization.name,
-      totalChannels: !process.env.STRIPE_PUBLISHABLE_KEY
-        ? 10000
+      totalChannels: context ? context.limits.channels : 10000,
+      tier: context
+        ? context.limits.plan
         : // @ts-ignore
-          organization?.subscription?.totalChannels || pricing.FREE.channel,
-      tier:
-        // @ts-ignore
-        organization?.subscription?.subscriptionTier ||
-        (!process.env.STRIPE_PUBLISHABLE_KEY ? 'ULTIMATE' : 'FREE'),
+          organization?.subscription?.subscriptionTier || 'ULTIMATE',
+      ...(context
+        ? {
+            limits: context.limits,
+            // access the superadmin gave for free, with its end date
+            access: grant ? { expiresAt: grant.expiresAt } : null,
+          }
+        : {}),
       // @ts-ignore
       role: organization?.users[0]?.role,
       // @ts-ignore
       isLifetime: !!organization?.subscription?.isLifetime,
       admin: !!user.isSuperAdmin,
       impersonate: !!impersonate,
-      isTrailing: !process.env.STRIPE_PUBLISHABLE_KEY
-        ? false
-        : organization?.isTrailing,
-      allowTrial: organization?.allowTrial,
+      // there are no trials while billing is on
+      isTrailing: false,
+      allowTrial: context ? false : organization?.allowTrial,
       streakSince: organization?.streakSince || null,
       publicApi: (await this._orgService.canSeeApiKey(
         organization.id,

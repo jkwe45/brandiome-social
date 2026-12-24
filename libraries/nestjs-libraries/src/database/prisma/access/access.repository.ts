@@ -125,6 +125,13 @@ export class AccessRepository {
     });
   }
 
+  async hasPublished(organizationId: string, ids: string[]) {
+    return !!(await this._post.model.post.findFirst({
+      where: { organizationId, id: { in: ids }, state: 'PUBLISHED' },
+      select: { id: true },
+    }));
+  }
+
   countQueuedPosts(
     organizationId: string,
     integrationIds: string[],

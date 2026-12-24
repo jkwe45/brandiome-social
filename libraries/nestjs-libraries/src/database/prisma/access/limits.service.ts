@@ -140,14 +140,28 @@ export class LimitsService {
 
   // Before anything is saved: does every month the posts fall in still hold them
   async assertPostQuota(organizationId: string, posts: PostsToSave[]) {
-    if (!isBillingEnabled() || !posts.length) {
+    if (!isBillingEnabled()) {
+      return;
+    }
+
+    // editing a post that is already out publishes nothing new
+    const fresh: PostsToSave[] = [];
+    for (const post of posts) {
+      if (
+        !post.ids.length ||
+        !(await this._accessRepository.hasPublished(organizationId, post.ids))
+      ) {
+        fresh.push(post);
+      }
+    }
+    if (!fresh.length) {
       return;
     }
 
     const { limits, anchor } = await this.getContext(organizationId);
-    const exclude = posts.flatMap((post) => post.ids);
+    const exclude = fresh.flatMap((post) => post.ids);
     const months = new Map<number, PostsToSave[]>();
-    for (const post of posts) {
+    for (const post of fresh) {
       const key = periodAt(anchor, post.date).from.getTime();
       months.set(key, [...(months.get(key) || []), post]);
     }
