@@ -1066,6 +1066,38 @@ export class IntegrationRepository {
       },
       data: {
         deletedAt: new Date(),
+        // a reconnect brings new ones
+        token: '',
+        refreshToken: null,
+      },
+    });
+  }
+
+  // What a revocation needs, the tokens as stored (still encrypted)
+  getStoredGrants(org: string, id?: string) {
+    return this._integration.model.integration.findMany({
+      where: { organizationId: org, ...(id ? { id } : {}) },
+      select: {
+        id: true,
+        providerIdentifier: true,
+        internalId: true,
+        rootInternalId: true,
+        token: true,
+        refreshToken: true,
+      },
+    });
+  }
+
+  // Connected channels of a login, in any organization
+  countLoginChannels(login: string, except: Prisma.IntegrationWhereInput) {
+    return this._integration.model.integration.count({
+      where: {
+        deletedAt: null,
+        NOT: except,
+        OR: [
+          { rootInternalId: login },
+          { rootInternalId: null, internalId: login },
+        ],
       },
     });
   }

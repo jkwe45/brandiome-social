@@ -313,6 +313,12 @@ export interface SocialProvider
     integration: Integration,
     comment: AutomationComment
   ): Promise<boolean>; // Asked before answering: the comment is still there, from that person, on that post and recent. A forged or replayed webhook is never answered
+  // Ends the grant at the platform when the channel is deleted: it can end it
+  // for every channel of the same login. One attempt, the error has a `status`
+  revokeToken?(tokens: {
+    token: string; // decrypted
+    refreshToken?: string | null;
+  }): Promise<void>;
   // Inbox: a provider without inboxComments is not part of it
   inboxComments?(
     integration: Integration, // with a decrypted, current token

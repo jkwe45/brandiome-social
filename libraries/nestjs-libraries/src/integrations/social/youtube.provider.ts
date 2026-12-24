@@ -493,6 +493,28 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     return undefined;
   }
 
+  // Google ends the whole grant of the login, with all its tokens
+  async revokeToken({
+    token,
+    refreshToken,
+  }: {
+    token: string;
+    refreshToken?: string | null;
+  }) {
+    const response = await fetch('https://oauth2.googleapis.com/revoke', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      // in the body: a token in a URL ends up in logs
+      body: new URLSearchParams({ token: refreshToken || token }).toString(),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      throw Object.assign(new Error('Google did not revoke the token'), {
+        status: response.status,
+      });
+    }
+  }
+
   async refreshToken(refresh_token: string): Promise<AuthTokenDetails> {
     const { client, oauth2 } = clientAndYoutube();
     client.setCredentials({ refresh_token });
