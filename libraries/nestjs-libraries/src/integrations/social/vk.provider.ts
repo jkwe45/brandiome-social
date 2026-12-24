@@ -249,7 +249,12 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
   private async uploadFile(uploadUrl: string, field: string, path: string) {
     const fileName = path.split('/').at(-1)!;
     const formData = new FormDataNew();
-    formData.append(field, await this.mediaStream(path, this.identifier), {
+    // the response of an axios read keeps its content-length, so form-data can
+    // state the size of the upload instead of sending it chunked
+    const { data: file } = await this.getSsrfSafeAxios().get(path, {
+      responseType: 'stream',
+    });
+    formData.append(field, file, {
       filename: fileName,
       contentType: mime.lookup(fileName) || '',
     });

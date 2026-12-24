@@ -65,12 +65,7 @@ beforeEach(() => {
   uploadAnswers = { ...uploads };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     calls.push({ url, body: init?.body as URLSearchParams });
-    const method = url.split('/method/')[1];
-    if (method) {
-      return json(answers[method]);
-    }
-    // the media file itself
-    return new Response(Readable.toWeb(Readable.from(['abc'])) as any);
+    return json(answers[url.split('/method/')[1]]);
   });
 });
 
@@ -78,6 +73,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const make = <T extends VkProvider>(provider: T): T => {
   vi.spyOn(provider as any, 'getSsrfSafeAxios').mockReturnValue({
+    get: async () => ({ data: Readable.from(['abc']) }),
     post: async (url: string, form: any) => {
       const field = /name="([^"]+)"/.exec(form._streams[0])![1];
       uploaded.push({ url, field });
