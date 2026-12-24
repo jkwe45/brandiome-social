@@ -1,6 +1,10 @@
 import {
   AnalyticsData,
   AuthTokenDetails,
+  InboxComment,
+  InboxError,
+  InboxReadOptions,
+  InboxReplyTarget,
   PendingCheckResponse,
   PostDetails,
   PostResponse,
@@ -20,6 +24,13 @@ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validatio
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { ThreadsDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/threads.dto';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
+import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
+
+// The inbox reads the replies of the newest posts, a few pages of each
+const INBOX_POSTS = 25;
+const INBOX_PAGES = 3;
+const INBOX_HIDDEN = ['HIDDEN', 'BLOCKED'];
+const INBOX_STATUS_CHECKS = 15;
 
 @Rules(
   'If the content of the post (text, pictures or video) was made with AI, ask the user if they want to mark it as AI, and set made_with_ai to true only when they say yes.'
@@ -41,6 +52,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   analyticsPreviousPeriod = true;
 
   editor = 'normal' as const;
+  inboxReplyMaxLength = 500;
   dto = ThreadsDto;
   maxLength() {
     return 500;
@@ -125,6 +137,220 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     };
   }
 
+  // Reading replies (the inbox) needs threads_read_replies. Meta refuses the
+  // whole connect when the app doesn't have a requested permission, so it is
+  // asked for only once the administrator says the app has it
+  private connectScopes() {
+    return [
+      ...this.scopes,
+      ...(process.env.THREADS_READ_REPLIES === 'true'
+        ? ['threads_read_replies']
+        : []),
+    ];
+  }
+
+  // One call, no retries: a repeated publish would post the reply twice
+  private async inboxCall(
+    path: string,
+    params: Record<string, string>,
+    method: 'GET' | 'POST' = 'GET',
+    publishes = false
+  ): Promise<any> {
+    const unknown = () =>
+      publishes
+        ? new InboxError(
+            'uncertain',
+            'Threads did not confirm the reply, check the post before sending it again'
+          )
+        : new InboxError('failed', 'Could not reach Threads');
+
+    let response: Response;
+    let body: any;
+    try {
+      response = await fetch(
+        `https://graph.threads.net/v1.0/${path}?${new URLSearchParams(params)}`,
+        {
+          method,
+          signal: AbortSignal.timeout(30_000),
+          // @ts-ignore - undici-only option
+          dispatcher: getSsrfSafeDispatcher(),
+        }
+      );
+      body = await response.json();
+    } catch (err) {
+      throw unknown();
+    }
+
+    if (response.ok && !body?.error) {
+      return body;
+    }
+
+    const code = Number(body?.error?.code);
+    if (code === 190) {
+      throw new InboxError('auth', 'Threads access token expired');
+    }
+    if (
+      code === 10 ||
+      (code >= 200 && code < 300) ||
+      /permission/i.test(body?.error?.message || '')
+    ) {
+      throw new InboxError(
+        'permission',
+        method === 'GET'
+          ? 'Reading replies needs the threads_read_replies permission. Ask your administrator to enable it, then reconnect this channel'
+          : 'Replying needs the threads_manage_replies permission, reconnect this channel'
+      );
+    }
+    if (response.status === 429 || [4, 17, 32, 613].includes(code)) {
+      throw new InboxError('quota', 'Threads limit reached, try again later');
+    }
+    if (response.status >= 400 && response.status < 500) {
+      throw new InboxError('rejected', 'Threads refused the request');
+    }
+    throw unknown();
+  }
+
+  async inboxComments(
+    integration: Integration,
+    options: InboxReadOptions
+  ): Promise<InboxComment[]> {
+    const { data: posts } = await this.inboxCall(
+      `${integration.internalId}/threads`,
+      {
+        fields: 'id,text,permalink,has_replies',
+        limit: String(INBOX_POSTS),
+        access_token: integration.token,
+      }
+    );
+
+    const comments: InboxComment[] = [];
+    for (const post of (posts || []).filter(
+      (p: any) => p.has_replies !== false
+    )) {
+      comments.push(
+        ...(await this.inboxConversation(integration, post, options))
+      );
+    }
+    return comments;
+  }
+
+  private async inboxConversation(
+    integration: Integration,
+    post: { id: string; text?: string; permalink?: string },
+    options: InboxReadOptions
+  ): Promise<InboxComment[]> {
+    const raw: any[] = [];
+    let after = '';
+
+    for (let page = 0; page < INBOX_PAGES; page++) {
+      const { data, paging } = await this.inboxCall(`${post.id}/conversation`, {
+        fields:
+          'id,text,timestamp,username,permalink,replied_to,is_reply_owned_by_me,hide_status',
+        reverse: 'true',
+        limit: '50',
+        ...(after ? { after } : {}),
+        access_token: integration.token,
+      });
+      const replies: any[] = data || [];
+      const known = await options.known(replies.map((r) => r.id));
+      raw.push(...replies);
+      after = paging?.cursors?.after || '';
+      // newest first: past a stored reply everything is stored
+      if (!after || !replies.length || replies.some((r) => known[r.id])) {
+        break;
+      }
+    }
+
+    // a conversation is the reply to the post with everything under it
+    const parents = new Map<string, string>(
+      raw.map((r) => [r.id, r.replied_to?.id || post.id])
+    );
+    const stored = await options.known(
+      [...parents.values()].filter((id) => id !== post.id && !parents.has(id))
+    );
+    const threadOf = (id: string, depth = 0): string => {
+      const parent = parents.get(id);
+      if (!parent) {
+        return stored[id]?.threadId || id;
+      }
+      return parent === post.id || depth > 100
+        ? id
+        : threadOf(parent, depth + 1);
+    };
+
+    return raw
+      .filter((r) => !INBOX_HIDDEN.includes(r.hide_status))
+      .map((r) => {
+        const isOwn =
+          !!r.is_reply_owned_by_me ||
+          (!!r.username && r.username === integration.profile);
+        const parentId = parents.get(r.id)!;
+        return {
+          commentId: r.id,
+          threadId: threadOf(r.id),
+          parentId: parentId === post.id ? undefined : parentId,
+          postId: post.id,
+          postTitle: (post.text || '').slice(0, 200),
+          postUrl: post.permalink,
+          authorName: r.username || '',
+          text: r.text || '',
+          publishedAt: new Date(r.timestamp),
+          isOwn,
+          canReply: true,
+          ...(isOwn && parentId !== post.id ? { answers: [parentId] } : {}),
+        };
+      });
+  }
+
+  async inboxReply(
+    integration: Integration,
+    comment: InboxReplyTarget,
+    text: string
+  ) {
+    const { id: creationId } = await this.inboxCall(
+      `${integration.internalId}/threads`,
+      {
+        media_type: 'TEXT',
+        text,
+        reply_to_id: comment.commentId,
+        access_token: integration.token,
+      },
+      'POST'
+    );
+
+    for (let check = 1; ; check++) {
+      const { status } = await this.inboxCall(creationId, {
+        fields: 'status',
+        access_token: integration.token,
+      });
+      if (status === 'FINISHED') {
+        break;
+      }
+      if (
+        status === 'ERROR' ||
+        status === 'EXPIRED' ||
+        check >= INBOX_STATUS_CHECKS
+      ) {
+        throw new InboxError('rejected', 'Threads could not prepare the reply');
+      }
+      await timer(1000);
+    }
+
+    const { id } = await this.inboxCall(
+      `${integration.internalId}/threads_publish`,
+      { creation_id: creationId, access_token: integration.token },
+      'POST',
+      true
+    );
+    if (!id) {
+      throw new InboxError(
+        'uncertain',
+        'Threads did not confirm the reply, check the post before sending it again'
+      );
+    }
+    return { commentId: id };
+  }
+
   async generateAuthUrl() {
     const state = makeSecureId(6);
     return {
@@ -139,7 +365,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
           }/integrations/social/threads`
         )}` +
         `&state=${state}` +
-        `&scope=${encodeURIComponent(this.scopes.join(','))}`,
+        `&scope=${encodeURIComponent(this.connectScopes().join(','))}`,
       codeVerifier: makeSecureId(10),
       state,
     };
