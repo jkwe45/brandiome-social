@@ -13,6 +13,8 @@ import {
   useInboxProblem,
 } from '@gitroom/frontend/components/inbox/inbox.channels';
 import { InboxConversation } from '@gitroom/frontend/components/inbox/inbox.conversation';
+import { InboxSettingsForm } from '@gitroom/frontend/components/inbox/inbox.settings';
+import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import {
   InboxChannel,
   useInboxChannels,
@@ -29,6 +31,7 @@ export const Inbox = () => {
   const toaster = useToaster();
   const t = useT();
   const problemOf = useInboxProblem();
+  const modals = useModals();
   const [integrationId, setIntegrationId] = useState<string | undefined>();
   const [unread, setUnread] = useState(false);
   const [unanswered, setUnanswered] = useState(false);
@@ -79,6 +82,14 @@ export const Inbox = () => {
     }
     setRefreshing(true);
   }, []);
+
+  const openSettings = useCallback(() => {
+    modals.openModal({
+      title: t('inbox_settings', 'Inbox settings'),
+      withCloseButton: true,
+      children: (close: () => void) => <InboxSettingsForm close={close} />,
+    });
+  }, [t]);
 
   // only the problems that stop a reply: a read limit does not
   const blockedReason = useCallback(
@@ -160,6 +171,13 @@ export const Inbox = () => {
             unanswered,
             setUnanswered
           )}
+          <button
+            type="button"
+            onClick={openSettings}
+            className="h-[32px] px-[12px] rounded-[8px] border border-newTableBorder text-[13px] text-textItemBlur"
+          >
+            {t('inbox_settings', 'Inbox settings')}
+          </button>
           <Button
             onClick={refresh}
             loading={refreshing}

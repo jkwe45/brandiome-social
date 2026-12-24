@@ -27,7 +27,7 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
   beforeAll(async () => {
     prisma = new PrismaClient({ datasourceUrl: url });
     const model = { model: prisma } as any;
-    repository = new InboxRepository(model, model, model);
+    repository = new InboxRepository(model, model, model, model);
     for (const [i, id] of orgs.entries()) {
       await prisma.organization.create({ data: { id, name: id } });
       await prisma.integration.create({

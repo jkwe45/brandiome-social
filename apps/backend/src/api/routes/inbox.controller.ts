@@ -6,7 +6,13 @@ import { InboxService } from '@gitroom/nestjs-libraries/database/prisma/inbox/in
 import {
   InboxListDto,
   InboxReplyDto,
+  InboxSettingsDto,
 } from '@gitroom/nestjs-libraries/dtos/inbox/inbox.dto';
+import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
+import {
+  AuthorizationActions,
+  Sections,
+} from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 
 @ApiTags('Inbox')
 @Controller('/inbox')
@@ -29,6 +35,20 @@ export class InboxController {
   @Post('/refresh')
   async refresh(@GetOrgFromRequest() org: Organization) {
     return this._inboxService.refresh(org.id);
+  }
+
+  @Get('/settings')
+  async settings(@GetOrgFromRequest() org: Organization) {
+    return this._inboxService.getSettings(org.id);
+  }
+
+  @Post('/settings')
+  @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
+  async saveSettings(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: InboxSettingsDto
+  ) {
+    return this._inboxService.saveSettings(org.id, body);
   }
 
   @Get('/:id')
@@ -54,5 +74,14 @@ export class InboxController {
     @Body() body: InboxReplyDto
   ) {
     return this._inboxService.reply(org.id, id, body);
+  }
+
+  @Post('/:id/draft')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  async draft(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    return this._inboxService.draft(org.id, id);
   }
 }

@@ -28,6 +28,15 @@ export class InboxListDto {
   cursor?: string;
 }
 
+export const INBOX_BRAND_VOICE_MAX = 500;
+
+export class InboxSettingsDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(INBOX_BRAND_VOICE_MAX)
+  brandVoice?: string;
+}
+
 export class InboxReplyDto {
   @IsString()
   @IsNotEmpty()

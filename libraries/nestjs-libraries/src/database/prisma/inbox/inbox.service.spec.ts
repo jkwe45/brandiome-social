@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { InboxService, INBOX_PAGE_SIZE } from './inbox.service';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  InboxService,
+  INBOX_DRAFTS_PER_HOUR,
+  INBOX_PAGE_SIZE,
+} from './inbox.service';
 import { InboxError } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 
@@ -23,6 +27,7 @@ const item = {
   isOwn: false,
   canReply: true,
   replyState: null as string | null,
+  integration: { id: 'c1', providerIdentifier: 'fake', name: 'Brand' },
 };
 
 const setup = () => {
@@ -39,7 +44,13 @@ const setup = () => {
     markSync: vi.fn().mockResolvedValue({}),
     list: vi.fn(),
     getSyncChannels: vi.fn(),
+    getThread: vi.fn().mockResolvedValue([
+      { authorName: 'alice', isOwn: false, text: 'x'.repeat(900) },
+    ]),
+    getSettings: vi.fn().mockResolvedValue({ brandVoice: 'Warm' }),
+    saveSettings: vi.fn().mockResolvedValue({}),
   };
+  const openai = { draftInboxReply: vi.fn().mockResolvedValue(' Sure ') };
   const integrations = {
     getIntegrationById: vi.fn(async (_org: string, id: string) => ({
       ...channel,
@@ -63,9 +74,18 @@ const setup = () => {
     integrations as any,
     manager as any,
     refresh as any,
-    temporal as any
+    temporal as any,
+    openai as any
   );
-  return { service, provider, repository, integrations, refresh, start };
+  return {
+    service,
+    provider,
+    repository,
+    integrations,
+    refresh,
+    start,
+    openai,
+  };
 };
 
 const body = { message: 'Hi', requestId: 'request-1' };
@@ -219,5 +239,82 @@ describe('InboxService', () => {
 
     expect(t.start).toHaveBeenCalledTimes(1);
     set.mockRestore();
+  });
+
+  describe('drafts', () => {
+    beforeEach(() => {
+      vi.stubEnv('OPENAI_API_KEY', 'test-key');
+      vi.spyOn(ioRedis, 'incr').mockResolvedValue(1);
+      vi.spyOn(ioRedis, 'expire').mockResolvedValue(1);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    });
+
+    it('suggests a reply and never sends it', async () => {
+      t.provider.inboxReplyMaxLength = 500;
+
+      expect(await t.service.draft('org1', 'i1')).toEqual({ draft: 'Sure' });
+
+      const [input] = t.openai.draftInboxReply.mock.calls[0];
+      expect(input).toMatchObject({ brandVoice: 'Warm', maxLength: 500 });
+      expect(input.thread[0].text).toHaveLength(600);
+      expect(t.provider.inboxReply).not.toHaveBeenCalled();
+      expect(t.repository.claimReply).not.toHaveBeenCalled();
+    });
+
+    it('cuts a draft that is over the platform limit', async () => {
+      t.openai.draftInboxReply.mockResolvedValue('Hello you all');
+
+      expect(await t.service.draft('org1', 'i1')).toEqual({
+        draft: 'Hello you',
+      });
+    });
+
+    it('is off without an AI key', async () => {
+      vi.stubEnv('OPENAI_API_KEY', '');
+
+      await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({
+        status: 400,
+      });
+      expect((await t.service.getSettings('org1')).aiDrafts).toBe(false);
+    });
+
+    it('is limited per organization', async () => {
+      vi.spyOn(ioRedis, 'incr').mockResolvedValue(INBOX_DRAFTS_PER_HOUR + 1);
+
+      await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({
+        status: 429,
+      });
+      expect(t.openai.draftInboxReply).not.toHaveBeenCalled();
+    });
+
+    it('does not draft for a comment of another organization', async () => {
+      await expect(t.service.draft('org2', 'i1')).rejects.toMatchObject({
+        status: 404,
+      });
+      expect(t.openai.draftInboxReply).not.toHaveBeenCalled();
+    });
+
+    it('reports a failed or empty answer', async () => {
+      t.openai.draftInboxReply
+        .mockRejectedValueOnce(new Error('with comment text'))
+        .mockResolvedValueOnce('');
+
+      for (let i = 0; i < 2; i++) {
+        await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({
+          status: 503,
+        });
+      }
+    });
+
+    it('saves a trimmed brand voice, empty means none', async () => {
+      await t.service.saveSettings('org1', { brandVoice: '  ' });
+
+      expect(t.repository.saveSettings).toHaveBeenCalledWith('org1', {
+        brandVoice: null,
+      });
+    });
   });
 });

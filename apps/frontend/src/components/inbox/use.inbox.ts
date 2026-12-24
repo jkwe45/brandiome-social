@@ -107,3 +107,13 @@ export const useInboxConversation = (
     { refreshInterval }
   );
 };
+
+export interface InboxSettings {
+  brandVoice: string;
+  aiDrafts: boolean;
+}
+
+export const useInboxSettings = () => {
+  const load = useLoad();
+  return useSWR<InboxSettings>('/inbox/settings', load);
+};

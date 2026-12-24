@@ -10,10 +10,12 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import {
   InboxChannel,
   InboxComment,
   useInboxConversation,
+  useInboxSettings,
 } from '@gitroom/frontend/components/inbox/use.inbox';
 
 // comments are untrusted: rendered as text nodes only, never as HTML
@@ -74,6 +76,12 @@ const ReplyBox: FC<{
   const t = useT();
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  // the suggestion in the box: only an empty or untouched box is replaced
+  const lastDraft = useRef('');
+  const user = useUser();
+  const { data: settings } = useInboxSettings();
+  const canDraft = !!settings?.aiDrafts && !!user?.tier?.ai;
   // state updates come too late for a second click, the ref does not
   const busy = useRef(false);
   // stays the same until the server answers, so a repeat is not sent twice
@@ -152,6 +160,35 @@ const ReplyBox: FC<{
     }
   }, [message, target.id, again, sent]);
 
+  // fills the box, sending stays the user's own click
+  const draft = useCallback(async () => {
+    setDrafting(true);
+    try {
+      const response = await fetch(`/inbox/${target.id}/draft`, {
+        method: 'POST',
+      });
+      if (!response.ok) {
+        throw new Error(String(response.status));
+      }
+      const { draft: text } = await response.json();
+      const replaced = lastDraft.current;
+      lastDraft.current = text;
+      // what was typed meanwhile stays
+      setMessage((current) =>
+        !current.trim() || current === replaced ? text : current
+      );
+    } catch (err: any) {
+      toaster.show(
+        err?.message === '429'
+          ? t('inbox_draft_limit', 'Too many drafts, try again later')
+          : t('inbox_draft_failed', 'Could not write a draft, try again'),
+        'warning'
+      );
+    } finally {
+      setDrafting(false);
+    }
+  }, [target.id]);
+
   if (blocked) {
     return <div className="text-[14px] text-red-400">{blocked}</div>;
   }
@@ -188,6 +225,22 @@ const ReplyBox: FC<{
         className="w-full rounded-[8px] border border-newTableBorder focus:border-newTextColor/60 bg-newBgColorInner px-[12px] py-[10px] text-[14px] outline-none resize-y min-h-[84px]"
       />
       <div className="flex items-center gap-[12px]">
+        {canDraft && (
+          <button
+            type="button"
+            onClick={draft}
+            disabled={
+              drafting ||
+              inFlight ||
+              (!!message.trim() && message !== lastDraft.current)
+            }
+            className="h-[32px] px-[12px] rounded-[8px] border border-newTableBorder text-[13px] hover:bg-boxHover disabled:opacity-50 disabled:cursor-default"
+          >
+            {drafting
+              ? t('inbox_drafting', 'Writing…')
+              : t('inbox_draft_reply', 'Draft reply')}
+          </button>
+        )}
         <div
           className={clsx(
             'flex-1 text-[12px]',

@@ -13,6 +13,12 @@ class MockRedis {
     return 'OK';
   }
 
+  async incr(key: string) {
+    const next = Number(this.data.get(key) || 0) + 1;
+    this.data.set(key, next);
+    return next;
+  }
+
   async del(key: string) {
     this.data.delete(key);
     return 1;

@@ -26,8 +26,25 @@ export class InboxRepository {
   constructor(
     private _items: PrismaRepository<'inboxItem'>,
     private _syncs: PrismaRepository<'inboxSync'>,
-    private _integrations: PrismaRepository<'integration'>
+    private _integrations: PrismaRepository<'integration'>,
+    private _settings: PrismaRepository<'inboxSettings'>
   ) {}
+
+  getSettings(organizationId: string) {
+    return this._settings.model.inboxSettings.findUnique({
+      where: { organizationId },
+      select: { brandVoice: true },
+    });
+  }
+
+  saveSettings(organizationId: string, data: { brandVoice?: string | null }) {
+    return this._settings.model.inboxSettings.upsert({
+      where: { organizationId },
+      create: { ...data, organizationId },
+      update: data,
+      select: { organizationId: true },
+    });
+  }
 
   getChannels(organizationId: string, providers: string[]) {
     return this._integrations.model.integration.findMany({
