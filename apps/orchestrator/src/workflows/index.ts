@@ -25,3 +25,4 @@ export * from './clipping.workflow.v2';
 export * from './encrypt.tokens.workflow';
 export * from './automation.workflow';
 export * from './automation.cleanup.workflow';
+export * from './inbox.sync.workflow';
