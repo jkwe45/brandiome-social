@@ -1984,6 +1984,8 @@ model InboxItem {
   // looks like a buying question, and when its email was taken care of
   lead           Boolean      @default(false)
   leadHandledAt  DateTime?
+  // when the comment was last read from the platform, old rows are deleted
+  syncedAt       DateTime     @default(now())
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1994,6 +1996,7 @@ model InboxItem {
   @@index([organizationId, integrationId, publishedAt])
   @@index([integrationId, threadId])
   @@index([lead, leadHandledAt, publishedAt])
+  @@index([syncedAt])
 }
 
 model InboxSync {

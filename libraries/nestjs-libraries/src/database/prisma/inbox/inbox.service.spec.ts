@@ -3,6 +3,7 @@ import {
   InboxService,
   INBOX_DRAFTS_PER_HOUR,
   INBOX_PAGE_SIZE,
+  INBOX_PURGE_BATCH,
 } from './inbox.service';
 import { InboxError } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
@@ -43,6 +44,7 @@ const setup = () => {
     saveComments: vi.fn().mockResolvedValue(undefined),
     markSync: vi.fn().mockResolvedValue({}),
     list: vi.fn(),
+    purge: vi.fn(),
     getSyncChannels: vi.fn(),
     getThread: vi.fn().mockResolvedValue([
       { authorName: 'alice', isOwn: false, text: 'x'.repeat(900) },
@@ -408,5 +410,17 @@ describe('InboxService', () => {
       expect(subject).toBe('23 comments look like buying questions');
       expect(html).toContain('And 3 more');
     });
+  });
+
+  it('purges in batches until a short one', async () => {
+    t.repository.purge
+      .mockResolvedValueOnce(INBOX_PURGE_BATCH)
+      .mockResolvedValueOnce(3);
+
+    await t.service.purge();
+
+    expect(t.repository.purge).toHaveBeenCalledTimes(2);
+    const [before] = t.repository.purge.mock.calls[0];
+    expect((Date.now() - before.getTime()) / 86400_000).toBeCloseTo(29, 1);
   });
 });

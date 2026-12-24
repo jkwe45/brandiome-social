@@ -35,4 +35,9 @@ export class InboxActivity {
   async notifyInboxLeads({ organizationId }: { organizationId?: string }) {
     return this._inboxService.notifyLeads(organizationId);
   }
+
+  @ActivityMethod()
+  async purgeInbox() {
+    return this._inboxService.purge();
+  }
 }

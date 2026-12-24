@@ -15,6 +15,10 @@ const channelSelect = {
   providerIdentifier: true,
 } satisfies Prisma.IntegrationSelect;
 
+// A row this old counts as not stored, so providers that compare sizes read it
+// again before it reaches the retention limit
+export const INBOX_REREAD_AFTER = 25 * 24 * 3600_000;
+
 // every read is of one organization and never of a deleted channel
 const ofOrganization = (organizationId: string) => ({
   organizationId,
@@ -114,7 +118,11 @@ export class InboxRepository {
   async getThreadSizes(integrationId: string, threadIds: string[]) {
     const groups = await this._items.model.inboxItem.groupBy({
       by: ['threadId'],
-      where: { integrationId, threadId: { in: threadIds } },
+      where: {
+        integrationId,
+        threadId: { in: threadIds },
+        syncedAt: { gte: new Date(Date.now() - INBOX_REREAD_AFTER) },
+      },
       _count: { _all: true },
     });
     return Object.fromEntries(groups.map((g) => [g.threadId, g._count._all]));
@@ -162,6 +170,7 @@ export class InboxRepository {
           ...comment,
           organizationId,
           integrationId,
+          syncedAt: new Date(),
           ...(history ? { leadHandledAt: new Date() } : {}),
         },
         // the platform's side of the comment only, never the team's state
@@ -173,6 +182,7 @@ export class InboxRepository {
           postTitle: comment.postTitle,
           isOwn: comment.isOwn,
           lead: comment.lead,
+          syncedAt: new Date(),
         },
         select: { id: true },
       });
@@ -190,6 +200,38 @@ export class InboxRepository {
         data: { answeredAt: own.publishedAt, replyState: null },
       });
     }
+  }
+
+  async deleteChannelData(organizationId: string, integrationId: string) {
+    const where = { organizationId, integrationId };
+    await this._items.model.inboxItem.deleteMany({ where });
+    await this._syncs.model.inboxSync.deleteMany({ where });
+  }
+
+  async deleteOrganizationData(organizationId: string) {
+    const where = { organizationId };
+    await this._items.model.inboxItem.deleteMany({ where });
+    await this._syncs.model.inboxSync.deleteMany({ where });
+    await this._settings.model.inboxSettings.deleteMany({ where });
+  }
+
+  // One batch of the rows that may not be kept: not read from the platform
+  // since `before`, or left by a deleted channel
+  async purge(before: Date, take: number) {
+    const items = await this._items.model.inboxItem.findMany({
+      where: {
+        OR: [
+          { syncedAt: { lt: before } },
+          { integration: { deletedAt: { not: null } } },
+        ],
+      },
+      select: { id: true },
+      take,
+    });
+    const { count } = await this._items.model.inboxItem.deleteMany({
+      where: { id: { in: items.map((i) => i.id) } },
+    });
+    return count;
   }
 
   markSync(

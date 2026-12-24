@@ -187,6 +187,41 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     expect(await repository.getSettings(orgs[1])).toBeNull();
   });
 
+  it('purges only what was not read from the platform for too long', async () => {
+    const day = 24 * 3600_000;
+    const ago = (days: number) => new Date(Date.now() - days * day);
+    const where = { integrationId: channels[0] };
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('stale', { threadId: 'old', lead: true }),
+      comment('again', { threadId: 'old' }),
+    ]);
+    await prisma.inboxItem.updateMany({
+      where: { ...where, commentId: { in: ['stale', 'again'] } },
+      data: { syncedAt: ago(31) },
+    });
+    // reading the thread renews a row, opening it does not
+    expect(await repository.getThreadSizes(channels[0], ['old'])).toEqual({});
+    await repository.markThreadRead(orgs[0], channels[0], 'old');
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('again', { threadId: 'old' }),
+    ]);
+    // a channel that is not synced any more is purged all the same
+    await prisma.integration.update({
+      where: { id: channels[0] },
+      data: { disabled: true, refreshNeeded: true },
+    });
+    const before = await prisma.inboxItem.count({ where });
+
+    expect(await repository.purge(ago(29), 100)).toBe(1);
+
+    expect(await prisma.inboxItem.count({ where })).toBe(before - 1);
+    // read again later: published long ago, so no email about it
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('stale', { threadId: 'old', lead: true }),
+    ]);
+    expect(await repository.getLeadOrganizations(ago(1), orgs[0])).toEqual([]);
+  });
+
   it('hides a deleted channel and does not sync it', async () => {
     await prisma.integration.update({
       where: { id: channels[0] },
@@ -195,5 +230,17 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     expect(await items()).toHaveLength(0);
     const sync = await repository.getSyncChannels(['youtube'], 50, orgs[0]);
     expect(sync).toHaveLength(0);
+  });
+
+  it('purges the rows a deleted channel left, in batches', async () => {
+    const where = { integrationId: channels[0] };
+    const left = await prisma.inboxItem.count({ where });
+    const epoch = new Date(0);
+
+    expect(await repository.purge(epoch, 1)).toBe(1);
+    expect(await repository.purge(epoch, 1000)).toBe(left - 1);
+    expect(
+      await prisma.inboxItem.count({ where: { integrationId: channels[1] } })
+    ).toBe(1);
   });
 });

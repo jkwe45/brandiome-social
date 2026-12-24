@@ -36,6 +36,10 @@ const DRAFT_MAX_LENGTH = 1000;
 const LEAD_MAX_AGE = 24 * 3600_000;
 // what one email takes, the rest goes with the next round
 const LEADS_PER_EMAIL = 100;
+// a day under the 30 days of YouTube's policies, the purge runs once a day
+export const INBOX_RETENTION = 29 * 24 * 3600_000;
+export const INBOX_PURGE_BATCH = 1000;
+const PURGE_BATCHES = 200;
 
 const reconnect = 'This channel needs to be reconnected';
 
@@ -284,6 +288,20 @@ export class InboxService {
             `Could not save the inbox error of ${integrationId}: ${saveError?.message}`
           )
         );
+    }
+  }
+
+  // Bounded: what is left over goes the next day
+  async purge() {
+    const before = new Date(Date.now() - INBOX_RETENTION);
+    for (let batch = 0; batch < PURGE_BATCHES; batch++) {
+      const count = await this._inboxRepository.purge(
+        before,
+        INBOX_PURGE_BATCH
+      );
+      if (count < INBOX_PURGE_BATCH) {
+        break;
+      }
     }
   }
 
