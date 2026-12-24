@@ -1,12 +1,17 @@
 import {
   AnalyticsData,
   AuthTokenDetails,
+  InboxComment,
+  InboxError,
+  InboxReadOptions,
+  InboxReplyTarget,
   PendingCheckResponse,
   PostDetails,
   PostResponse,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { Integration } from '@prisma/client';
+import { chunk } from 'lodash';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import { google } from 'googleapis';
 import { OAuth2Client } from 'google-auth-library/build/src/auth/oauth2client';
@@ -57,6 +62,43 @@ const clientAndYoutube = () => {
   return { client, youtube, oauth2, youtubeAnalytics };
 };
 
+// Inbox quota: every list call below costs 1 unit of the daily 10,000 the whole
+// app shares, a reply costs 50
+const INBOX_THREAD_PAGES = 3;
+const INBOX_REPLY_LISTS = 10;
+
+const inboxError = (err: any, mutation = false) => {
+  const status = Number(err?.response?.status || err?.code) || 0;
+  const body = `${JSON.stringify(err?.response?.data || {})} ${
+    err?.message || ''
+  }`;
+
+  if (status === 401 || body.includes('invalid_grant')) {
+    return new InboxError('auth', 'YouTube rejected the access of this channel');
+  }
+  if (/quotaExceeded|rateLimitExceeded/.test(body)) {
+    return new InboxError(
+      'quota',
+      'The YouTube daily limit is used up, try again tomorrow'
+    );
+  }
+  if (body.includes('insufficientPermissions')) {
+    return new InboxError(
+      'permission',
+      'YouTube did not grant the permission for comments, reconnect this channel'
+    );
+  }
+  if (status >= 400 && status < 500) {
+    return new InboxError('rejected', 'YouTube refused the request');
+  }
+  return mutation
+    ? new InboxError(
+        'uncertain',
+        'YouTube did not confirm the reply, check the video before sending it again'
+      )
+    : new InboxError('failed', 'Could not read the comments from YouTube');
+};
+
 @Rules(
   [
     'YouTube must have on video attachment, it cannot be empty.',
@@ -83,8 +125,168 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
   ];
 
   editor = 'normal' as const;
+  inboxReplyMaxLength = 10000;
   maxLength() {
     return 5000;
+  }
+
+  async inboxComments(
+    integration: Integration,
+    options: InboxReadOptions
+  ): Promise<InboxComment[]> {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: integration.token });
+    const api = youtube(client);
+    const comments: InboxComment[] = [];
+    let pageToken: string | undefined;
+    let replyLists = 0;
+
+    try {
+      for (let page = 0; page < INBOX_THREAD_PAGES; page++) {
+        const { data } = await api.commentThreads.list({
+          part: ['snippet', 'replies'],
+          allThreadsRelatedToChannelId: integration.internalId,
+          maxResults: 100,
+          textFormat: 'plainText',
+          pageToken,
+        });
+        const threads = (data.items || []).filter((t) => t.snippet?.videoId);
+        const ids = threads.map((t) => t.id!);
+        // asked before anything of this page is stored
+        const known = await options.known(ids);
+        const sizes = await options.threadSizes(ids);
+
+        for (const thread of threads) {
+          const total = thread.snippet!.totalReplyCount || 0;
+          let replies = thread.replies?.comments || [];
+          // the thread carries at most 5 replies, the rest cost a call
+          if (
+            total > replies.length &&
+            total + 1 > (sizes[thread.id!] || 0) &&
+            replyLists < INBOX_REPLY_LISTS
+          ) {
+            replyLists++;
+            const list = await api.comments.list({
+              part: ['snippet'],
+              parentId: thread.id!,
+              maxResults: 100,
+              textFormat: 'plainText',
+            });
+            replies = list.data.items || replies;
+          }
+
+          comments.push(
+            ...this.inboxThread(
+              integration,
+              thread.snippet!.videoId!,
+              thread.id!,
+              thread.snippet!.canReply !== false,
+              [thread.snippet!.topLevelComment!, ...replies]
+            )
+          );
+        }
+
+        pageToken = data.nextPageToken || undefined;
+        // threads come newest first: past a stored one everything is stored
+        if (!pageToken || ids.some((id) => known[id])) {
+          break;
+        }
+      }
+
+      return await this.inboxVideoTitles(api, comments, options);
+    } catch (err) {
+      throw inboxError(err);
+    }
+  }
+
+  private inboxThread(
+    integration: Integration,
+    videoId: string,
+    threadId: string,
+    canReply: boolean,
+    raw: any[]
+  ): InboxComment[] {
+    const comments: InboxComment[] = raw.map((comment) => ({
+      commentId: comment.id,
+      threadId,
+      parentId: comment.snippet?.parentId || undefined,
+      postId: videoId,
+      postUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(
+        videoId
+      )}&lc=${encodeURIComponent(comment.id)}`,
+      authorId: comment.snippet?.authorChannelId?.value || undefined,
+      authorName: comment.snippet?.authorDisplayName || '',
+      authorPicture: comment.snippet?.authorProfileImageUrl || undefined,
+      text:
+        comment.snippet?.textOriginal || comment.snippet?.textDisplay || '',
+      publishedAt: new Date(comment.snippet?.publishedAt),
+      isOwn:
+        comment.snippet?.authorChannelId?.value === integration.internalId,
+      canReply,
+    }));
+
+    // YouTube threads are flat: a reply of the channel answers what came before
+    return comments.map((comment) =>
+      comment.isOwn && comment.parentId
+        ? {
+            ...comment,
+            answers: comments
+              .filter((c) => !c.isOwn && c.publishedAt <= comment.publishedAt)
+              .map((c) => c.commentId),
+          }
+        : comment
+    );
+  }
+
+  private async inboxVideoTitles(
+    api: ReturnType<ReturnType<typeof clientAndYoutube>['youtube']>,
+    comments: InboxComment[],
+    options: InboxReadOptions
+  ): Promise<InboxComment[]> {
+    const videoIds = [...new Set(comments.map((c) => c.postId))];
+    const stored = await options.knownPosts(videoIds);
+    const titles: Record<string, string> = Object.fromEntries(
+      Object.entries(stored).map(([id, post]) => [id, post.title!])
+    );
+    for (const ids of chunk(
+      videoIds.filter((id) => !titles[id]),
+      50
+    )) {
+      const { data } = await api.videos.list({ part: ['snippet'], id: ids });
+      for (const video of data.items || []) {
+        titles[video.id!] = video.snippet?.title || '';
+      }
+    }
+
+    return comments.map((c) => ({ ...c, postTitle: titles[c.postId] }));
+  }
+
+  async inboxReply(
+    integration: Integration,
+    comment: InboxReplyTarget,
+    text: string
+  ) {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: integration.token });
+
+    try {
+      const { data } = await youtube(client).comments.insert(
+        {
+          part: ['snippet'],
+          requestBody: {
+            // a reply always goes under the top comment of the thread
+            snippet: { parentId: comment.threadId, textOriginal: text },
+          },
+        },
+        { retry: false }
+      );
+      if (!data.id) {
+        throw new Error('No id returned');
+      }
+      return { commentId: data.id };
+    } catch (err) {
+      throw inboxError(err, true);
+    }
   }
 
   override async checkValidity(
