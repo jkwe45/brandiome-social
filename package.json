@@ -38,7 +38,8 @@
     "docker-create": "./var/docker/docker-create.sh",
     "postinstall": "pnpm run prisma-generate",
     "test": "jest --coverage --detectOpenHandles --reporters=default --reporters=jest-junit",
-    "test:inbox": "vitest run --config vitest.inbox.config.mts"
+    "test:inbox": "vitest run --config vitest.inbox.config.mts",
+    "test:billing": "vitest run --config vitest.billing.config.mts"
   },
   "dependencies": {
     "@ag-ui/mastra": "^1.1.4",

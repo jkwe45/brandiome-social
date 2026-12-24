@@ -1,9 +1,13 @@
 export interface PricingInnerInterface {
   current: string;
+  // shown to people, the key stays the database value
+  name: string;
   month_price: number;
   year_price: number;
   channel?: number;
   posts_per_month: number;
+  // posts a month on platforms that charge us for every post (X)
+  x_posts_per_month: number;
   team_members: boolean;
   community_features: boolean;
   featured_by_gitroom: boolean;
@@ -21,105 +25,131 @@ export interface PricingInnerInterface {
 export interface PricingInterface {
   [key: string]: PricingInnerInterface;
 }
+// From this many posts a month a plan is shown and treated as unlimited
+export const UNLIMITED_POSTS = 1000000;
+
+// The plans that are sold. TEAM stays valid for old rows but is not offered
+export const OFFERED_PLANS = ['FREE', 'STANDARD', 'PRO', 'ULTIMATE'];
+
 export const pricing: PricingInterface = {
   FREE: {
     current: 'FREE',
+    name: 'Free',
     month_price: 0,
     year_price: 0,
-    channel: 0,
+    channel: 1,
+    posts_per_month: 30,
+    x_posts_per_month: 0,
     image_generation_count: 0,
-    posts_per_month: 0,
     team_members: false,
+    ai: false,
     community_features: false,
     featured_by_gitroom: false,
-    ai: false,
     import_from_channels: false,
     image_generator: false,
     public_api: false,
     webhooks: 0,
     autoPost: false,
+    // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
+    // automated outreach is against the rules of payment providers
     automation_runs: 0,
   },
   STANDARD: {
     current: 'STANDARD',
-    month_price: 29,
-    year_price: 278,
+    name: 'Start',
+    month_price: 9,
+    year_price: 90,
     channel: 5,
-    posts_per_month: 1000000,
-    image_generation_count: 20,
+    posts_per_month: UNLIMITED_POSTS,
+    x_posts_per_month: 10,
+    image_generation_count: 10,
     team_members: false,
     ai: true,
     community_features: false,
     featured_by_gitroom: false,
     import_from_channels: true,
-    image_generator: false,
+    image_generator: true,
     public_api: true,
     webhooks: 2,
-    autoPost: false,
-    generate_videos: 3,
-    clipping_minutes: 60,
-    automation_runs: 1000,
+    autoPost: true,
+    // videos and clipping cost us money per use, no plan includes them
+    generate_videos: 0,
+    clipping_minutes: 0,
+    // automated outreach is against the rules of payment providers
+    automation_runs: 0,
   },
   TEAM: {
     current: 'TEAM',
-    month_price: 39,
-    year_price: 374,
+    name: 'Team',
+    month_price: 29,
+    year_price: 290,
     channel: 10,
-    posts_per_month: 1000000,
-    image_generation_count: 100,
-    community_features: true,
+    posts_per_month: UNLIMITED_POSTS,
+    x_posts_per_month: 30,
+    image_generation_count: 50,
     team_members: true,
-    featured_by_gitroom: true,
     ai: true,
+    community_features: true,
+    featured_by_gitroom: true,
     import_from_channels: true,
     image_generator: true,
     public_api: true,
     webhooks: 10,
     autoPost: true,
-    generate_videos: 10,
-    clipping_minutes: 120,
-    automation_runs: 3000,
+    // videos and clipping cost us money per use, no plan includes them
+    generate_videos: 0,
+    clipping_minutes: 0,
+    // automated outreach is against the rules of payment providers
+    automation_runs: 0,
   },
   PRO: {
     current: 'PRO',
-    month_price: 49,
-    year_price: 470,
-    channel: 30,
-    posts_per_month: 1000000,
-    image_generation_count: 300,
-    community_features: true,
+    name: 'Pro',
+    month_price: 19,
+    year_price: 190,
+    channel: 15,
+    posts_per_month: UNLIMITED_POSTS,
+    x_posts_per_month: 30,
+    image_generation_count: 50,
     team_members: true,
-    featured_by_gitroom: true,
     ai: true,
+    community_features: true,
+    featured_by_gitroom: true,
     import_from_channels: true,
     image_generator: true,
     public_api: true,
-    webhooks: 30,
+    webhooks: 10,
     autoPost: true,
-    generate_videos: 30,
-    clipping_minutes: 300,
-    automation_runs: 10000,
+    // videos and clipping cost us money per use, no plan includes them
+    generate_videos: 0,
+    clipping_minutes: 0,
+    // automated outreach is against the rules of payment providers
+    automation_runs: 0,
   },
   ULTIMATE: {
     current: 'ULTIMATE',
-    month_price: 99,
-    year_price: 950,
-    channel: 100,
-    posts_per_month: 1000000,
-    image_generation_count: 500,
-    community_features: true,
+    name: 'Agency',
+    month_price: 39,
+    year_price: 390,
+    channel: 40,
+    posts_per_month: UNLIMITED_POSTS,
+    x_posts_per_month: 60,
+    image_generation_count: 150,
     team_members: true,
-    featured_by_gitroom: true,
     ai: true,
+    community_features: true,
+    featured_by_gitroom: true,
     import_from_channels: true,
     image_generator: true,
     public_api: true,
-    webhooks: 10000,
+    webhooks: 40,
     autoPost: true,
-    generate_videos: 60,
-    clipping_minutes: 600,
-    automation_runs: 30000,
+    // videos and clipping cost us money per use, no plan includes them
+    generate_videos: 0,
+    clipping_minutes: 0,
+    // automated outreach is against the rules of payment providers
+    automation_runs: 0,
   },
 };
