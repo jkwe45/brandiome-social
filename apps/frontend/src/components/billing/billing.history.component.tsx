@@ -1,5 +1,6 @@
 'use client';
 
+import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import React, { FC, useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import clsx from 'clsx';
@@ -114,7 +115,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
         .map((invoice) => ({
           ...invoice,
           plan: invoice.tier
-            ? capitalize(invoice.tier)
+            ? pricing[invoice.tier]?.name || capitalize(invoice.tier)
             : invoice.description || t('billing_subscription', 'Subscription'),
           periodLabel:
             invoice.period === 'YEARLY'

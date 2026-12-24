@@ -128,7 +128,7 @@ export function RegisterAfter({
     genericOauth,
     neynarClientId,
     appleClientId,
-    billingEnabled,
+    paymentsAvailable,
   } = useVariables();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -216,7 +216,7 @@ export function RegisterAfter({
                   )}
                   {!!appleClientId && <AppleProvider />}
                   {!!neynarClientId && <FarcasterProvider />}
-                  {billingEnabled && <WalletProvider />}
+                  {paymentsAvailable && <WalletProvider />}
                 </div>
               ))}
             {!isAfterProvider && (

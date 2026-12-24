@@ -646,7 +646,7 @@ const ImpersonatedUser = () => {
             [t('email', 'Email'), user?.email],
             [t('organization', 'Organization'), user?.orgName],
             [t('role', 'Role'), user?.role],
-            [t('plan', 'Plan'), user?.tier?.current],
+            [t('plan', 'Plan'), user?.tier?.name],
             [
               t('auth_method', 'Auth Method'),
               user?.providerName === 'LOCAL' ? 'PASSWORD' : user?.providerName,
@@ -733,10 +733,10 @@ export const Subscription = () => {
         {t('add_free_subscription', '-- ADD FREE SUBSCRIPTION --')}
       </option>
       {Object.keys(pricing)
-        .filter((f) => !f.includes('FREE'))
+        .filter((f) => f !== 'FREE' && f !== 'TEAM')
         .map((key) => (
           <option key={key} value={key}>
-            {key}
+            {pricing[key].name}
           </option>
         ))}
     </Select>
@@ -1434,6 +1434,21 @@ const ViewStats = () => {
   );
 };
 
+const ViewAccess = () => {
+  const t = useT();
+  const handleClick = useCallback(() => {
+    window.location.href = '/admin/access';
+  }, []);
+  return (
+    <div
+      className="px-[10px] rounded-[4px] bg-[#3a36f0] text-white cursor-pointer whitespace-nowrap"
+      onClick={handleClick}
+    >
+      {t('view_access', 'Access & Limits')}
+    </div>
+  );
+};
+
 const ImportDebugPost = () => {
   const { openModal } = useModals();
   const t = useT();
@@ -1618,7 +1633,7 @@ const SwitchUser = () => {
 export const Impersonate = () => {
   const fetch = useFetch();
   const [name, setName] = useState('');
-  const { isSecured, billingEnabled } = useVariables();
+  const { isSecured, paymentsAvailable } = useVariables();
   const user = useUser();
   const load = useCallback(async () => {
     if (!name) {
@@ -1702,8 +1717,8 @@ export const Impersonate = () => {
                 </div>
                 {user?.tier?.current === 'FREE' && <Subscription />}
                 {user?.tier?.team_members && <AddTeamMember />}
-                {billingEnabled && <ManageBilling />}
-                {billingEnabled && <GrantCredits />}
+                {paymentsAvailable && <ManageBilling />}
+                {paymentsAvailable && <GrantCredits />}
                 <SwitchUser />
               </div>
             ) : (
@@ -1724,6 +1739,7 @@ export const Impersonate = () => {
                 <AddAnnouncement />
                 <ViewErrors />
                 <ViewStats />
+                <ViewAccess />
               </div>
             )}
           </div>

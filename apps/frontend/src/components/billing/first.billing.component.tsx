@@ -18,7 +18,10 @@ import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/se
 import NotificationComponent from '@gitroom/frontend/components/notifications/notification.component';
 import dynamic from 'next/dynamic';
 import { LogoTextComponent } from '@gitroom/frontend/components/ui/logo-text.component';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import {
+  pricing,
+  PricingInnerInterface,
+} from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { capitalize } from 'lodash';
 import clsx from 'clsx';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
@@ -134,7 +137,10 @@ export const FirstBillingComponent = () => {
   }, [data?.blocked, mutate]);
 
   const price = useMemo(
-    () => Object.entries(pricing).filter(([key, value]) => key !== 'FREE'),
+    () =>
+      Object.entries(pricing).filter(
+        ([key]) => key !== 'FREE' && key !== 'TEAM'
+      ),
     []
   );
 
@@ -290,7 +296,7 @@ export const FirstBillingComponent = () => {
                     )}
                   >
                     <div className="text-[20px] mobile:text-[18px] font-[500]">
-                      {capitalize(key)}
+                      {pricing[key].name}
                     </div>
                     <div className="text-[24px] mobile:text-[18px] font-[400]">
                       <span className="text-[44px] mobile:text-[30px] font-[600]">
@@ -333,11 +339,15 @@ type FeatureItem = {
   prefix?: string | number;
 };
 
-export const useBillingFeatures = (tier: string) => {
+export type PlanOverride = Partial<
+  Omit<PricingInnerInterface, 'posts_per_month'>
+> & { posts_per_month?: number | null };
+
+export const useBillingFeatures = (tier: string, override?: PlanOverride) => {
   const t = useT();
   const { automations } = useVariables();
   const features = useMemo(() => {
-    const currentPricing = pricing[tier];
+    const currentPricing = { ...pricing[tier], ...override };
     const channelsOr = currentPricing.channel;
     const list: FeatureItem[] = [];
 
@@ -351,10 +361,19 @@ export const useBillingFeatures = (tier: string) => {
       key: 'billing_posts_per_month',
       defaultValue: 'posts per month',
       prefix:
+        currentPricing.posts_per_month === null ||
         currentPricing.posts_per_month > 10000
           ? 'unlimited'
           : currentPricing.posts_per_month,
     });
+
+    if (currentPricing.x_posts_per_month) {
+      list.push({
+        key: 'billing_x_posts_per_month',
+        defaultValue: 'X posts per month',
+        prefix: currentPricing.x_posts_per_month,
+      });
+    }
 
     if (currentPricing.team_members) {
       list.push({
@@ -406,7 +425,7 @@ export const useBillingFeatures = (tier: string) => {
       });
     }
     return list;
-  }, [tier, automations]);
+  }, [tier, override, automations]);
 
   const renderFeature = (feature: FeatureItem) => {
     const translatedText = t(feature.key, feature.defaultValue);

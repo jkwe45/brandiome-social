@@ -1,4 +1,8 @@
 export const dynamic = 'force-dynamic';
+import {
+  isBillingEnabled,
+  isPaymentAvailable,
+} from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import '../global.scss';
 import 'react-tooltip/dist/react-tooltip.css';
 import '@copilotkit/react-ui/styles.css';
@@ -27,7 +31,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           environment={process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV!}
           backendUrl={process.env.NEXT_PUBLIC_BACKEND_URL!}
           plontoKey={process.env.NEXT_PUBLIC_POLOTNO!}
-          billingEnabled={!!process.env.STRIPE_PUBLISHABLE_KEY}
+          billingEnabled={isBillingEnabled()}
+          paymentsAvailable={isPaymentAvailable()}
           discordUrl={process.env.NEXT_PUBLIC_DISCORD_SUPPORT!}
           frontEndUrl={process.env.FRONTEND_URL!}
           isGeneral={!!process.env.IS_GENERAL}

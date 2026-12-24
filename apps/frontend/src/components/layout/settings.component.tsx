@@ -38,12 +38,14 @@ import { SourceCodeNotice } from '@gitroom/frontend/components/brand/source.code
 export const SettingsPopup: FC<{
   getRef?: Ref<any>;
 }> = (props) => {
-  const { isGeneral } = useVariables();
+  const { isGeneral, billingEnabled } = useVariables();
   const { getRef } = props;
   const fetch = useFetch();
   const toast = useToaster();
   const swr = useSWRConfig();
   const user = useUser();
+  // the free plan uses the app too, so it has its sets and signatures
+  const hasPresets = billingEnabled || user?.tier?.current !== 'FREE';
   const resolver = useMemo(() => {
     return classValidatorResolver(UserDetailDto);
   }, []);
@@ -106,10 +108,10 @@ export const SettingsPopup: FC<{
     if (user?.tier?.autoPost) {
       arr.push({ tab: 'autopost', label: t('auto_post', 'Auto Post') });
     }
-    if (user?.tier.current !== 'FREE') {
+    if (hasPresets) {
       arr.push({ tab: 'sets', label: t('sets', 'Sets') });
     }
-    if (user?.tier.current !== 'FREE') {
+    if (hasPresets) {
       arr.push({ tab: 'signatures', label: t('signatures', 'Signatures') });
     }
     arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
@@ -117,7 +119,7 @@ export const SettingsPopup: FC<{
     arr.push({ tab: 'apps', label: t('apps', 'Apps') });
 
     return arr;
-  }, [user, isGeneral, showLogout, t]);
+  }, [user, isGeneral, hasPresets, showLogout, t]);
 
   const [tab, setTab] = useState(() => {
     const requested = url.get('tab');
@@ -202,13 +204,13 @@ export const SettingsPopup: FC<{
                 </div>
               )}
 
-              {tab === 'sets' && user?.tier.current !== 'FREE' && (
+              {tab === 'sets' && hasPresets && (
                 <div>
                   <Sets />
                 </div>
               )}
 
-              {tab === 'signatures' && user?.tier.current !== 'FREE' && (
+              {tab === 'signatures' && hasPresets && (
                 <div>
                   <SignaturesComponent />
                 </div>
