@@ -16,7 +16,7 @@ export const postsWidgetHtml = (frontendUrl: string) => `<!DOCTYPE html>
 <style>
   /* the host's theme variables (MCP Apps hostContext.styles) first, Postiz
      colors when the host sends none. data-theme comes from hostContext.theme */
-  :root { color-scheme: light; --fg: var(--color-text-primary, #0e0e0e); --muted: var(--color-text-secondary, #5d5d5d); --tile: var(--color-background-secondary, #f5f7f9); --line: var(--color-border-tertiary, #e7e9eb); --bad: var(--color-text-danger, #dc2626); --brand: #612bd3; --radius: var(--border-radius-xl, 12px); --font: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); --hover: color-mix(in srgb, var(--fg) 6%, transparent); --ring: color-mix(in srgb, var(--fg) 60%, transparent); }
+  :root { color-scheme: light; --fg: var(--color-text-primary, #0e0e0e); --muted: var(--color-text-secondary, #5d5d5d); --tile: var(--color-background-secondary, #f5f7f9); --line: var(--color-border-tertiary, #e7e9eb); --bad: var(--color-text-danger, #dc2626); --brand: #3a36f0; --radius: var(--border-radius-xl, 12px); --font: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); --hover: color-mix(in srgb, var(--fg) 6%, transparent); --ring: color-mix(in srgb, var(--fg) 60%, transparent); }
   :root[data-theme="dark"] { color-scheme: dark; --fg: var(--color-text-primary, #ffffff); --muted: var(--color-text-secondary, #999999); --tile: var(--color-background-secondary, #1e1d1d); --line: var(--color-border-tertiary, #2b2b2b); --bad: var(--color-text-danger, #f87171); }
   * { box-sizing: border-box; }
   /* the padding is on #app, not on body: ChatGPT sizes the frame to the body's

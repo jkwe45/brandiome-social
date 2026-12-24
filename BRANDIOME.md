@@ -16,3 +16,11 @@ git merge vX.Y.Z
 
 Keep our features in files of their own, and edits to upstream files small.
 Do not push upstream tags to this repository: they start upstream's release workflows.
+
+## Brand
+
+- Name and links: `libraries/helpers/src/utils/brand.ts`.
+- After merging an upstream release, run `python3 brandiome/brand-strings.py` (translations)
+  and `python3 brandiome/recolor.py` (palette), then read the diff. New English strings in code
+  are not rewritten by a script: search for `Postiz`.
+- `node brandiome/make-logos.mjs` writes the logo files in `apps/frontend/public`.

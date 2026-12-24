@@ -1,6 +1,8 @@
 FROM node:22.24.0-bookworm-slim
 ARG NEXT_PUBLIC_VERSION
 ENV NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION
+# No usage reports to third parties (CopilotKit's runtime sends them by default)
+ENV COPILOTKIT_TELEMETRY_DISABLED=true DO_NOT_TRACK=1 NEXT_TELEMETRY_DISABLED=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
     g++ \
     make \
