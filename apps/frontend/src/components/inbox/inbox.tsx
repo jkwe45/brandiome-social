@@ -162,7 +162,7 @@ export const Inbox = () => {
       </div>
       <div
         className={clsx(
-          'bg-newBgColorInner w-[340px] shrink-0 mobile:w-full p-[12px] flex flex-col gap-[10px]',
+          'bg-newBgColorInner w-[340px] shrink-0 mobile:w-full mobile:flex-1 p-[12px] flex flex-col gap-[10px]',
           selected && 'mobile:hidden'
         )}
       >
