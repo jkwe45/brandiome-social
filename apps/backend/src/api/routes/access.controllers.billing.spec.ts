@@ -164,8 +164,18 @@ describe('invite endpoints', () => {
     const controller = new AccessAcceptController(service as any);
     const res = response();
 
+    await expect(
+      controller.accept(
+        { id: 'org', users: [{ role: 'USER' }] } as any,
+        { id: 'user' } as any,
+        { cookies: {} } as any,
+        res as any
+      )
+    ).rejects.toThrow('Only an admin');
+    expect(service.acceptInvite).not.toHaveBeenCalled();
+
     await controller.accept(
-      { id: 'org' } as any,
+      { id: 'org', users: [{ role: 'ADMIN' }] } as any,
       { id: 'user' } as any,
       { cookies: { accessinvite: 'token' } } as any,
       res as any

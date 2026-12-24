@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpException,
   Post,
   Req,
   Res,
@@ -9,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Organization, User } from '@prisma/client';
+import { Organization, Role, User } from '@prisma/client';
 import { Request, Response } from 'express';
 import { AccessService } from '@gitroom/nestjs-libraries/database/prisma/access/access.service';
 import { InviteTokenDto } from '@gitroom/nestjs-libraries/dtos/access/access.dto';
@@ -17,11 +18,6 @@ import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/thrott
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
-import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
-import {
-  AuthorizationActions,
-  Sections,
-} from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 
 // The invite token is kept here between opening the link and using it, so it
 // does not sit in the address bar or in scripts
@@ -80,13 +76,17 @@ export class AccessAcceptController {
   constructor(private _accessService: AccessService) {}
 
   @Post('/accept')
-  @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
   async accept(
-    @GetOrgFromRequest() organization: Organization,
+    @GetOrgFromRequest()
+    organization: Organization & { users: { role: Role }[] },
     @GetUserFromRequest() user: User,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response
   ) {
+    // checked here: the invite page has no billing dialog for a 402
+    if (organization.users?.[0]?.role === 'USER') {
+      throw new HttpException('Only an admin can accept an invitation', 403);
+    }
     const result = await this._accessService.acceptInvite(
       request.cookies?.[INVITE_COOKIE],
       organization.id,

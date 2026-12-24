@@ -65,6 +65,12 @@ export async function proxy(request: NextRequest) {
     return topResponse;
   }
 
+  // an invitation link: open to people with and without an account
+  if (nextUrl.pathname === '/invite') {
+    return topResponse;
+  }
+  const invited = request.cookies.has('accessinvite');
+
   // the page of a connect link (public API), opened by people with no account
   if (nextUrl.pathname.startsWith('/integrations/connect/')) {
     return topResponse;
@@ -92,7 +98,8 @@ export async function proxy(request: NextRequest) {
 
   if (
     nextUrl.pathname.startsWith('/auth/register') &&
-    process.env.DISABLE_REGISTRATION === 'true'
+    process.env.DISABLE_REGISTRATION === 'true' &&
+    !invited
   ) {
     return NextResponse.redirect(new URL('/auth/login', nextUrl.href));
   }
@@ -118,7 +125,10 @@ export async function proxy(request: NextRequest) {
 
   // If the url is /auth and the cookie exists, redirect to /
   if (nextUrl.pathname.startsWith('/auth') && authCookie) {
-    return NextResponse.redirect(new URL(`/${url}`, nextUrl.href));
+    // signed in through an invitation link: back to it, to accept
+    return NextResponse.redirect(
+      new URL(invited ? '/invite' : `/${url}`, nextUrl.href)
+    );
   }
   if (nextUrl.pathname.startsWith('/auth') && !authCookie) {
     if (org) {
