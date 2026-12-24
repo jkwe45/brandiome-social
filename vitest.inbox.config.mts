@@ -8,6 +8,9 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     environment: 'node',
-    include: ['libraries/nestjs-libraries/src/**/*inbox*.spec.ts'],
+    include: [
+      'libraries/nestjs-libraries/src/**/*inbox*.spec.ts',
+      'apps/backend/src/**/*inbox*.spec.ts',
+    ],
   },
 });

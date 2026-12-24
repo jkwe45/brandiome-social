@@ -117,6 +117,35 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     });
   });
 
+  it('tells a provider what is stored of its comments and posts', async () => {
+    await repository.saveComments(orgs[1], channels[1], [
+      comment('titled', { postId: 'p9', postTitle: 'Mugs', threadId: 't9' }),
+    ]);
+
+    expect(
+      await repository.getKnown(channels[1], ['titled', 'unknown'])
+    ).toEqual({ titled: { threadId: 't9' } });
+    expect(await repository.getKnownPosts(channels[1], ['p9', 'p1'])).toEqual({
+      p9: { title: 'Mugs' },
+    });
+    expect(await repository.getUnreadCounts(orgs[1])).toEqual({
+      [channels[1]]: 2,
+    });
+    await prisma.inboxItem.deleteMany({
+      where: { integrationId: channels[1], commentId: 'titled' },
+    });
+  });
+
+  it('filters the list by channel, unread and unanswered', async () => {
+    const filtered = async (filters: Parameters<InboxRepository['list']>[1]) =>
+      (await repository.list(orgs[0], filters, 50)).map((i) => i.commentId);
+
+    expect(await filtered({ integrationId: channels[1] })).toEqual([]);
+    expect(await filtered({ integrationId: channels[0] })).toHaveLength(2);
+    expect(await filtered({ unread: true })).toEqual([]);
+    expect(await filtered({ unanswered: true })).toEqual([]);
+  });
+
   it('pages by date without repeating', async () => {
     const [first] = await repository.list(orgs[0], {}, 1);
     const rest = await repository.list(orgs[0], { cursor: first.id }, 10);

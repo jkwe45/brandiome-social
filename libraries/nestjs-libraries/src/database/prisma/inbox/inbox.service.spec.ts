@@ -45,6 +45,9 @@ const setup = () => {
     markSync: vi.fn().mockResolvedValue({}),
     list: vi.fn(),
     purge: vi.fn(),
+    getChannels: vi.fn(),
+    getUnreadCounts: vi.fn(),
+    markThreadRead: vi.fn().mockResolvedValue({}),
     getSyncChannels: vi.fn(),
     getThread: vi.fn().mockResolvedValue([
       { authorName: 'alice', isOwn: false, text: 'x'.repeat(900) },
@@ -423,4 +426,151 @@ describe('InboxService', () => {
     const [before] = t.repository.purge.mock.calls[0];
     expect((Date.now() - before.getTime()) / 86400_000).toBeCloseTo(29, 1);
   });
+
+  it('lists the channels without their tokens, with what stops them', async () => {
+    t.repository.getChannels.mockResolvedValue([
+      {
+        ...channel,
+        providerIdentifier: 'fake',
+        refreshNeeded: true,
+        inboxSync: { errorCode: 'quota', error: 'Limit' },
+      },
+      { ...channel, id: 'c2', inboxSync: null },
+    ] as any);
+    t.repository.getUnreadCounts.mockResolvedValue({ c1: 3 });
+
+    const [first, second] = await t.service.getChannels('org1');
+
+    expect(first).toMatchObject({
+      unread: 3,
+      needsReconnect: true,
+      errorCode: 'quota',
+    });
+    expect(second).toMatchObject({ unread: 0, errorCode: null });
+    expect(JSON.stringify([first, second])).not.toContain('token');
+  });
+
+  it('returns a conversation and calls a stuck send unknown', async () => {
+    t.repository.getThread.mockResolvedValue([
+      {
+        id: 'old',
+        replyState: 'SENDING',
+        replyStartedAt: new Date(Date.now() - 3600_000),
+      },
+      { id: 'now', replyState: 'SENDING', replyStartedAt: new Date() },
+    ] as any);
+
+    const conversation = await t.service.getConversation('org1', 'i1');
+
+    expect(conversation.thread.map((c: any) => c.replyState)).toEqual([
+      'UNKNOWN',
+      'SENDING',
+    ]);
+    expect(conversation.item).toMatchObject({
+      channel: { identifier: 'fake' },
+    });
+  });
+
+  it('marks the thread of the caller as read', async () => {
+    await t.service.markRead('org1', 'i1');
+
+    expect(t.repository.markThreadRead).toHaveBeenCalledWith(
+      'org1',
+      'c1',
+      'k1'
+    );
+    await expect(t.service.markRead('org2', 'i1')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('frees the refresh limit when the workflow cannot start', async () => {
+    vi.spyOn(ioRedis, 'set').mockResolvedValueOnce('OK');
+    const del = vi.spyOn(ioRedis, 'del');
+    t.start.mockRejectedValue(new Error('down'));
+
+    await expect(t.service.refresh('org1')).rejects.toMatchObject({
+      status: 503,
+    });
+    expect(del).toHaveBeenCalledWith('inbox:refresh:org1');
+    vi.restoreAllMocks();
+  });
+
+  it('renews an expired token before reading', async () => {
+    t.integrations.getIntegrationById.mockResolvedValue({
+      ...channel,
+      tokenExpiration: new Date(0),
+    });
+
+    await t.service.syncChannel('org1', 'c1');
+
+    expect(t.provider.inboxComments.mock.calls[0][0].token).toBe('new');
+  });
+
+  it('records a channel that could not be renewed', async () => {
+    t.provider.inboxComments.mockRejectedValue(new InboxError('auth', 'no'));
+    t.refresh.refresh.mockResolvedValue(false);
+
+    await t.service.syncChannel('org1', 'c1');
+
+    expect(t.repository.markSync).toHaveBeenCalledWith(
+      'org1',
+      'c1',
+      expect.objectContaining({ code: 'auth' })
+    );
+  });
+
+  it('keeps the details of an unexpected failure to the log', async () => {
+    t.provider.inboxComments.mockRejectedValue(new Error('token=secret'));
+    t.repository.markSync.mockRejectedValue(new Error('db down'));
+
+    await expect(t.service.syncChannel('org1', 'c1')).resolves.toBeUndefined();
+
+    expect(t.repository.markSync).toHaveBeenCalledWith('org1', 'c1', {
+      code: 'failed',
+      message: 'Could not read the comments',
+    });
+  });
+
+  it.each([
+    ['a disconnected channel', { refreshNeeded: true }],
+    ['a channel whose token cannot be renewed', { tokenExpiration: new Date(0) }],
+  ])('sends nothing on %s', async (_name, state) => {
+    t.integrations.getIntegrationById.mockResolvedValue({
+      ...channel,
+      ...state,
+    } as any);
+    t.refresh.refresh.mockResolvedValue(false);
+
+    await expect(t.service.reply('org1', 'i1', body)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(t.provider.inboxReply).not.toHaveBeenCalled();
+  });
+
+  it('renews the token after a rejected send, without sending again', async () => {
+    t.provider.inboxReply.mockRejectedValue(new InboxError('auth', 'no'));
+
+    await expect(t.service.reply('org1', 'i1', body)).rejects.toMatchObject({
+      status: 422,
+    });
+    expect(t.provider.inboxReply).toHaveBeenCalledTimes(1);
+    expect(t.refresh.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([{ isOwn: true }, { canReply: false }])(
+    'neither replies nor drafts for %j',
+    async (state) => {
+      vi.stubEnv('OPENAI_API_KEY', 'test-key');
+      t.repository.getItem.mockResolvedValue({ ...item, ...state });
+
+      await expect(t.service.reply('org1', 'i1', body)).rejects.toMatchObject({
+        status: 400,
+      });
+      await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({
+        status: 400,
+      });
+      vi.unstubAllEnvs();
+    }
+  );
 });
