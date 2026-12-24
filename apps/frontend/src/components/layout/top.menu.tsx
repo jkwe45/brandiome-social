@@ -61,6 +61,27 @@ export const useMenuItem = () => {
       path: '/agents',
     },
     {
+      name: t('inbox', 'Inbox'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="21"
+          height="21"
+          viewBox="0 0 21 21"
+          fill="none"
+        >
+          <path
+            d="M2.5 11.5H6.5L8 14H13L14.5 11.5H18.5M5.5 3.5H15.5L18.5 11.5V17.5H2.5V11.5L5.5 3.5Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/inbox',
+    },
+    {
       name: t('analytics', 'Analytics'),
       icon: (
         <svg
