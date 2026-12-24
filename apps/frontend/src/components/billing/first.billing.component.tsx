@@ -387,10 +387,6 @@ export const useBillingFeatures = (tier: string, override?: PlanOverride) => {
         defaultValue: 'AI auto-complete',
       });
       list.push({ key: 'billing_ai_copilots', defaultValue: 'AI copilots' });
-      list.push({
-        key: 'billing_ai_autocomplete',
-        defaultValue: 'AI Autocomplete',
-      });
     }
     list.push({
       key: 'billing_advanced_picture_editor',
