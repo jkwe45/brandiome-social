@@ -66,6 +66,7 @@ import { InboxRepository } from '@gitroom/nestjs-libraries/database/prisma/inbox
 import { AccessRepository } from '@gitroom/nestjs-libraries/database/prisma/access/access.repository';
 import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { AccessService } from '@gitroom/nestjs-libraries/database/prisma/access/access.service';
+import { MetaCallbacksService } from '@gitroom/nestjs-libraries/database/prisma/meta-callbacks/meta.callbacks.service';
 
 @Global()
 @Module({
@@ -140,6 +141,7 @@ import { AccessService } from '@gitroom/nestjs-libraries/database/prisma/access/
     AccessRepository,
     LimitsService,
     AccessService,
+    MetaCallbacksService,
   ],
   get exports() {
     return this.providers;

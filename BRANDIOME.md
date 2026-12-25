@@ -45,3 +45,16 @@ A provider plugs in only through `services/payment` (`PaymentProviderAbstract`, 
 - map provider products to our plans on the server, never trust a plan name sent by the client;
 - take the organization id from data our server set when it created the checkout;
 - change subscriptions through `SubscriptionService`, which keeps what grants give.
+
+## Meta callbacks
+
+Public endpoints for the Meta app dashboards, `<app>` is `threads` or `facebook` (`facebook` covers Facebook Pages and Instagram connected through Facebook):
+
+- Deauthorize: `<backend URL>/meta-callbacks/<app>/deauthorize`. Matching channels are marked as needing a reconnect.
+- Data deletion: `<backend URL>/meta-callbacks/<app>/data-deletion`. Matching channels are deleted as from the dashboard, then their platform data is erased (the dashboard deletion does not do this):
+  - removed: access and refresh tokens, synced comments, automation run history (commenter names and texts), saved plug data, the channel picture file if it is in our storage and no other channel shows it;
+  - reset on the channel: name ("Deleted channel"), custom name, picture, profile, account id (random), permissions, extra settings, custom instance details;
+  - cleared on its posts: published post id and link, platform error messages. The posts are marked deleted.
+  - kept: an MD5 hash of the account that connected the channel (free plan check; a numeric id can be guessed from it), opt-outs from automated messages (they hold the platform account id), post text, media and settings, plugs, automations, the customer group. Earlier profile pictures of the channel that were replaced by reconnects stay in storage, nothing references them.
+
+They verify `signed_request` with `THREADS_APP_SECRET` or `FACEBOOK_APP_SECRET`. Instagram standalone (`INSTAGRAM_APP_ID`) is not covered. Tests: `pnpm test:meta`; the database ones need `META_TEST_DATABASE_URL` pointing to a throwaway database with the schema (`prisma db push`).

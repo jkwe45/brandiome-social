@@ -64,6 +64,7 @@ import {
   AccessAcceptController,
   AccessInviteController,
 } from '@gitroom/backend/api/routes/access.controller';
+import { MetaCallbacksController } from '@gitroom/backend/api/routes/meta.callbacks.controller';
 
 const authenticatedController = [
   UsersController,
@@ -110,6 +111,7 @@ const authenticatedController = [
         EnterpriseController,
         NoAuthIntegrationsController,
         AccessInviteController,
+        MetaCallbacksController,
         OAuthController,
         MediaWidgetController,
         ClippingWidgetController,

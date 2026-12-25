@@ -1,6 +1,9 @@
-import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
+import {
+  PrismaRepository,
+  PrismaTransaction,
+} from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import dayjs from 'dayjs';
 import { Integration, Prisma } from '@prisma/client';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
@@ -23,7 +26,8 @@ export class IntegrationRepository {
     private _exisingPlugData: PrismaRepository<'exisingPlugData'>,
     private _customers: PrismaRepository<'customer'>,
     private _mentions: PrismaRepository<'mentions'>,
-    private _encryptionService: EncryptionService
+    private _encryptionService: EncryptionService,
+    private _transaction: PrismaTransaction
   ) {}
 
   private async decryptTokens<T extends Partial<Integration>>(
@@ -1085,6 +1089,86 @@ export class IntegrationRepository {
         token: true,
         refreshToken: true,
       },
+    });
+  }
+
+  // The channels of a platform account, in any organization. A picked page
+  // keeps the account that connected it as its root
+  getChannelsOfAccount(providers: string[], accountId: string) {
+    return this._integration.model.integration.findMany({
+      where: {
+        providerIdentifier: { in: providers },
+        OR: [{ internalId: accountId }, { rootInternalId: accountId }],
+      },
+      select: {
+        id: true,
+        organizationId: true,
+        providerIdentifier: true,
+        deletedAt: true,
+      },
+    });
+  }
+
+  getPicture(org: string, id: string) {
+    return this._integration.model.integration.findFirst({
+      where: { id, organizationId: org },
+      select: { picture: true },
+    });
+  }
+
+  countOtherPictureUses(picture: string, id: string) {
+    return this._integration.model.integration.count({
+      where: { picture, NOT: { id } },
+    });
+  }
+
+  // For a platform's data deletion request: removes what the platform gave
+  // about a deleted channel, after which its account id no longer finds it
+  erasePlatformData(org: string, id: string) {
+    return this._transaction.model.$transaction(async (tx) => {
+      const channel = await tx.integration.findFirst({
+        where: { id, organizationId: org },
+        select: { internalId: true, rootInternalId: true },
+      });
+      // erasing twice would hash the root twice
+      if (!channel || channel.internalId.startsWith('deleted_erased_')) {
+        return;
+      }
+
+      const ofChannel = { organizationId: org, integrationId: id };
+      await tx.errors.updateMany({
+        where: { organizationId: org, post: { integrationId: id } },
+        data: { message: '', body: '{}' },
+      });
+      await tx.post.updateMany({
+        where: ofChannel,
+        data: { releaseId: null, releaseURL: null, error: null },
+      });
+      await tx.automationRun.deleteMany({ where: ofChannel });
+      await tx.exisingPlugData.deleteMany({
+        where: { integrationId: id, integration: { organizationId: org } },
+      });
+      await tx.integration.update({
+        select: { id: true },
+        where: { id, organizationId: org },
+        data: {
+          // unique in the organization and says nothing about the account
+          internalId: `deleted_erased_${randomUUID()}`,
+          // hashed like a deleted account's, checkPreviousConnections still
+          // recognizes the account
+          rootInternalId: channel.rootInternalId
+            ? createHash('md5').update(channel.rootInternalId).digest('hex')
+            : null,
+          name: 'Deleted channel',
+          customName: null,
+          picture: null,
+          profile: null,
+          additionalSettings: '[]',
+          customInstanceDetails: null,
+          scopes: null,
+          tokenExpiration: null,
+        },
+      });
     });
   }
 

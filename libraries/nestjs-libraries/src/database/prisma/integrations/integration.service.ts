@@ -495,7 +495,7 @@ export class IntegrationService {
 
   async informAboutRefreshError(
     orgId: string,
-    integration: Integration,
+    integration: Pick<Integration, 'providerIdentifier'>,
     err = ''
   ) {
     await this._notificationService.inAppNotification(
@@ -566,6 +566,32 @@ export class IntegrationService {
         integration.rootInternalId
       );
     }
+  }
+
+  getChannelsOfAccount(providers: string[], accountId: string) {
+    return this._integrationRepository.getChannelsOfAccount(
+      providers,
+      accountId
+    );
+  }
+
+  // The stored picture goes first: once the row is erased nothing says which
+  // file it was
+  async erasePlatformData(org: string, id: string) {
+    const picture = (await this._integrationRepository.getPicture(org, id))
+      ?.picture;
+    if (
+      picture &&
+      this.storage.isStoredUrl(picture) &&
+      !(await this._integrationRepository.countOtherPictureUses(picture, id))
+    ) {
+      await this.storage.removeFile(picture).catch((err) => {
+        if (err?.code !== 'ENOENT') {
+          throw err;
+        }
+      });
+    }
+    await this._integrationRepository.erasePlatformData(org, id);
   }
 
   async disableChannel(org: string, id: string) {
