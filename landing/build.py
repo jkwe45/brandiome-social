@@ -319,12 +319,10 @@ def legal_section(section):
             + (f'<ul class="doc-links">{links}</ul>' if links else "") + "</section>")
 
 
-def legal_page(c, assets, logo, doc, texts):
+def legal_page(c, assets, logo, doc):
     body = "".join(legal_section(s) for s in doc["sections"])
-    note = (f'<p class="doc-note">{esc(texts["note"])} '
-            f'<a href="{esc(doc["original"])}" hreflang="en">{esc(texts["note_link"])}</a></p>')
     return (f'<!doctype html>\n<html lang="{c["lang"]}">\n{head(c, assets, doc)}\n<body>\n{header(c, logo, doc)}\n'
-            f'<main id="main"><article class="wrap doc"><h1>{esc(doc["h1"])}</h1>{note}{body}</article></main>\n'
+            f'<main id="main"><article class="wrap doc"><h1>{esc(doc["h1"])}</h1>{body}</article></main>\n'
             f'{footer(c, logo)}\n</body>\n</html>\n')
 
 
@@ -384,7 +382,7 @@ def build():
             f"sitemap-{lang}.xml": sitemap(c),
         }
         for doc in legal_docs(lang):
-            outputs[f"{lang}-{doc['slug']}.html"] = legal_page(c, assets, logo, doc, load_legal(lang))
+            outputs[f"{lang}-{doc['slug']}.html"] = legal_page(c, assets, logo, doc)
         for name, text in outputs.items():
             (DIST / name).write_text(text, encoding="utf-8")
 
