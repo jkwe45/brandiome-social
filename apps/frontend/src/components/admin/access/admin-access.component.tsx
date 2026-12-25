@@ -153,9 +153,6 @@ export const AdminAccessComponent: FC = () => {
 
   return (
     <div className="flex flex-col gap-[16px] text-textColor min-w-0">
-      <div className="text-[20px] font-[600]">
-        {t('view_access', 'Access & Limits')}
-      </div>
       <OrganizationList key={version} />
       <InvitesPanel />
       <FreePlanPanel onChange={refresh} />

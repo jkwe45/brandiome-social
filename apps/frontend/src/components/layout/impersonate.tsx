@@ -251,7 +251,7 @@ const ApplyCouponModal: FC<{ close: () => void }> = ({ close }) => {
                 <Button
                   onClick={handleCancelCoupon}
                   loading={cancelling}
-                  className="!bg-red-700 rounded-[4px] !h-[24px] !px-[10px] text-[12px]"
+                  className="!bg-[#c4241a] !rounded-[8px] !h-[24px] !px-[10px] text-[12px]"
                 >
                   {t('cancel', 'Cancel')}
                 </Button>
@@ -306,16 +306,16 @@ const ApplyCouponModal: FC<{ close: () => void }> = ({ close }) => {
               )}
             </div>
           )}
-          {!!error && <div className="text-red-400 text-[12px]">{error}</div>}
+          {!!error && <div className="text-[#c4241a] text-[12px]">{error}</div>}
           <div className="flex gap-[12px] justify-end">
-            <Button onClick={close} className="rounded-[4px]">
+            <Button onClick={close} className="rounded-[12px]">
               {t('close', 'Close')}
             </Button>
             {info.supported && (
               <Button
                 onClick={handleApply}
                 loading={applying}
-                className="!bg-blue-700 rounded-[4px]"
+                className="rounded-[12px]"
               >
                 {t('apply', 'Apply')}
               </Button>
@@ -457,7 +457,7 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
                 >
                   <td className="p-[8px]">
                     <div
-                      className={`w-[20px] h-[20px] rounded-[4px] border-2 flex items-center justify-center ${
+                      className={`w-[20px] h-[20px] rounded-[12px] border-2 flex items-center justify-center ${
                         charge.refunded || charge.disputed
                           ? 'border-newTextColor/20 opacity-40'
                           : selected.has(charge.id)
@@ -491,15 +491,15 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
                   </td>
                   <td className="p-[8px]">
                     {charge.refunded ? (
-                      <span className="text-red-400">
+                      <span className="text-[#c4241a]">
                         {t('refunded', 'Refunded')}
                       </span>
                     ) : charge.disputed ? (
-                      <span className="text-red-400">
+                      <span className="text-[#c4241a]">
                         {t('disputed', 'Disputed')}
                       </span>
                     ) : (
-                      <span className="text-green-400">
+                      <span className="text-green-700">
                         {t('paid', 'Paid')}
                       </span>
                     )}
@@ -511,7 +511,7 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center justify-center w-[28px] h-[28px] rounded-[4px] hover:bg-tableBorder transition-colors"
+                        className="inline-flex items-center justify-center w-[28px] h-[28px] rounded-[12px] hover:bg-tableBorder transition-colors"
                         title={charge.invoice_pdf ? t('download_invoice', 'Download Invoice') : t('view_receipt', 'View Receipt')}
                       >
                         <svg
@@ -541,7 +541,7 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
       <div className="flex gap-[12px] justify-end">
         <Button
           onClick={handleApplyCoupon}
-          className="!bg-blue-700 rounded-[4px]"
+          className="rounded-[12px]"
         >
           {t('apply_coupon', 'Apply Coupon')}
         </Button>
@@ -549,7 +549,7 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
           onClick={handleRefund}
           loading={refunding}
           disabled={!selected.size}
-          className="rounded-[4px]"
+          className="rounded-[12px]"
         >
           {t('refund_selected', 'Refund Selected')}
           {selected.size > 0 && ` (${selected.size})`}
@@ -557,7 +557,7 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
         <Button
           onClick={handleCancel}
           loading={cancelling}
-          className="!bg-red-700 rounded-[4px]"
+          className="!bg-[#c4241a] rounded-[12px]"
         >
           {t('cancel_subscription', 'Cancel Subscription')}
         </Button>
@@ -565,6 +565,9 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
     </div>
   );
 };
+
+const barAction =
+  'h-[32px] px-[12px] rounded-full border border-newTableBorder bg-newBgColorInner whitespace-nowrap hover:bg-boxHover';
 
 const ManageBilling = () => {
   const { openModal } = useModals();
@@ -578,12 +581,9 @@ const ManageBilling = () => {
   }, []);
 
   return (
-    <div
-      className="px-[10px] rounded-[4px] bg-red-700 text-white cursor-pointer whitespace-nowrap"
-      onClick={handleClick}
-    >
+    <button type="button" className={barAction} onClick={handleClick}>
       {t('manage_billing', 'Manage Billing')}
-    </div>
+    </button>
   );
 };
 
@@ -672,7 +672,7 @@ const ImpersonatedUser = () => {
               <Button
                 onClick={sendDeletionLink}
                 disabled={!isEmail(user?.email || '')}
-                className="!bg-red-700 rounded-[4px]"
+                className="!bg-[#c4241a] rounded-[12px]"
               >
                 {t('send_deletion_link', 'Send Deletion Link')}
               </Button>
@@ -685,7 +685,7 @@ const ImpersonatedUser = () => {
 
   return (
     <div className="whitespace-nowrap">
-      {t('impersonating', 'Impersonating:')}{' '}
+      {t('admin_viewing_as', 'You are viewing as:')}{' '}
       <span
         className="underline cursor-pointer max-w-[250px] inline-block truncate align-bottom"
         onClick={handleClick}
@@ -743,12 +743,12 @@ export const Subscription = () => {
   );
 };
 const colorOptions = [
-  { value: 'INFO', label: 'Info (Blue)', className: 'bg-blue-600' },
-  { value: 'WARNING', label: 'Warning (Amber)', className: 'bg-amber-600' },
-  { value: 'ERROR', label: 'Error (Red)', className: 'bg-red-600' },
+  { value: 'INFO', label: 'Info', className: 'bg-forth' },
+  { value: 'WARNING', label: 'Warning', className: 'bg-amber-700' },
+  { value: 'ERROR', label: 'Error', className: 'bg-[#c4241a]' },
 ];
 
-const AddAnnouncementModal: FC<{ close: () => void }> = ({ close }) => {
+export const AddAnnouncementModal: FC<{ close: () => void }> = ({ close }) => {
   const fetch = useFetch();
   const { mutate } = useSWRConfig();
   const t = useT();
@@ -787,7 +787,7 @@ const AddAnnouncementModal: FC<{ close: () => void }> = ({ close }) => {
           {t('announcement_description', 'Description')}
         </label>
         <textarea
-          className="bg-input border border-tableBorder rounded-[8px] p-[10px] text-newTextColor min-h-[120px] outline-none resize-y"
+          className="bg-newBgColorInner border border-newTableBorder rounded-[12px] p-[10px] text-newTextColor min-h-[120px] outline-none resize-y"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t(
@@ -806,10 +806,12 @@ const AddAnnouncementModal: FC<{ close: () => void }> = ({ close }) => {
               key={opt.value}
               onClick={() => setColor(opt.value)}
               className={`flex-1 text-center py-[8px] rounded-[8px] text-white text-[13px] cursor-pointer transition-opacity ${opt.className} ${
-                color === opt.value ? 'opacity-100 ring-2 ring-white' : 'opacity-40'
+                color === opt.value
+                  ? 'opacity-100 ring-2 ring-offset-2 ring-forth'
+                  : 'opacity-50'
               }`}
             >
-              {opt.label}
+              {t(`announcement_type_${opt.value.toLowerCase()}`, opt.label)}
             </div>
           ))}
         </div>
@@ -819,32 +821,11 @@ const AddAnnouncementModal: FC<{ close: () => void }> = ({ close }) => {
           onClick={handleSubmit}
           loading={saving}
           disabled={!title.trim() || !description.trim()}
-          className="rounded-[4px]"
+          className="rounded-[12px]"
         >
           {t('create_announcement', 'Create Announcement')}
         </Button>
       </div>
-    </div>
-  );
-};
-
-const AddAnnouncement = () => {
-  const { openModal } = useModals();
-  const t = useT();
-
-  const handleClick = useCallback(() => {
-    openModal({
-      title: t('add_announcement', 'Add Announcement'),
-      children: (close) => <AddAnnouncementModal close={close} />,
-    });
-  }, []);
-
-  return (
-    <div
-      className="px-[10px] rounded-[4px] bg-green-700 text-white cursor-pointer whitespace-nowrap"
-      onClick={handleClick}
-    >
-      {t('add_announcement', 'Add Announcement')}
     </div>
   );
 };
@@ -905,7 +886,7 @@ const AddTeamMemberModal: FC<{ close: () => void }> = ({ close }) => {
             <option value="USER">{t('user', 'User')}</option>
             <option value="ADMIN">{t('admin', 'Admin')}</option>
           </Select>
-          <Button type="submit" loading={saving} className="rounded-[4px]">
+          <Button type="submit" loading={saving} className="rounded-[12px]">
             {t('add_team_member', 'Add Team Member')}
           </Button>
         </div>
@@ -926,12 +907,9 @@ const AddTeamMember = () => {
   }, []);
 
   return (
-    <div
-      className="px-[10px] rounded-[4px] bg-teal-700 text-white cursor-pointer whitespace-nowrap"
-      onClick={handleClick}
-    >
+    <button type="button" className={barAction} onClick={handleClick}>
       {t('add_team_member', 'Add Team Member')}
-    </div>
+    </button>
   );
 };
 
@@ -1109,14 +1087,14 @@ const CreditsUsage: FC<{ page: number; setPage: (page: number) => void }> = ({
           <Button
             onClick={() => setPage(page + 1)}
             disabled={!data?.hasMore}
-            className="rounded-[4px] !h-[32px]"
+            className="rounded-[12px] !h-[32px]"
           >
             {t('previous_period', 'Previous period')}
           </Button>
           <Button
             onClick={() => setPage(page - 1)}
             disabled={!page}
-            className="rounded-[4px] !h-[32px]"
+            className="rounded-[12px] !h-[32px]"
           >
             {t('next_period', 'Next period')}
           </Button>
@@ -1152,7 +1130,7 @@ const CreditsUsage: FC<{ page: number; setPage: (page: number) => void }> = ({
                   </td>
                   <td
                     className={`p-[8px] ${
-                      row.credits < 0 ? 'text-green-400' : ''
+                      row.credits < 0 ? 'text-green-700' : ''
                     }`}
                   >
                     {row.credits < 0 ? `+${-row.credits}` : row.credits}
@@ -1346,7 +1324,7 @@ const GrantCreditsModal: FC = () => {
             onClick={submit}
             loading={saving}
             disabled={columns.every((p) => !toCount(p.value))}
-            className="rounded-[4px]"
+            className="rounded-[12px]"
           >
             {t('add_credits', 'Add Credits')}
           </Button>
@@ -1395,79 +1373,9 @@ const GrantCredits = () => {
   }, []);
 
   return (
-    <div
-      className="px-[10px] rounded-[4px] bg-blue-600 text-white cursor-pointer whitespace-nowrap"
-      onClick={handleClick}
-    >
+    <button type="button" className={barAction} onClick={handleClick}>
       {t('ai_credits', 'AI Credits')}
-    </div>
-  );
-};
-
-const ViewErrors = () => {
-  const t = useT();
-  const handleClick = useCallback(() => {
-    window.location.href = '/admin/errors';
-  }, []);
-  return (
-    <div
-      className="px-[10px] rounded-[4px] bg-blue-700 text-white cursor-pointer whitespace-nowrap"
-      onClick={handleClick}
-    >
-      {t('view_errors', 'View Errors')}
-    </div>
-  );
-};
-
-const ViewStats = () => {
-  const t = useT();
-  const handleClick = useCallback(() => {
-    window.location.href = '/admin/stats';
-  }, []);
-  return (
-    <div
-      className="px-[10px] rounded-[4px] bg-purple-700 text-white cursor-pointer whitespace-nowrap"
-      onClick={handleClick}
-    >
-      {t('view_stats', 'View Stats')}
-    </div>
-  );
-};
-
-const ViewAccess = () => {
-  const t = useT();
-  const handleClick = useCallback(() => {
-    window.location.href = '/admin/access';
-  }, []);
-  return (
-    <div
-      className="px-[10px] rounded-[4px] bg-[#3a36f0] text-white cursor-pointer whitespace-nowrap"
-      onClick={handleClick}
-    >
-      {t('view_access', 'Access & Limits')}
-    </div>
-  );
-};
-
-const ImportDebugPost = () => {
-  const { openModal } = useModals();
-  const t = useT();
-
-  const handleClick = useCallback(() => {
-    openModal({
-      title: t('import_debug_post', 'Import Debug Post'),
-      maxSize: 800,
-      children: (close) => <ImportDebugPostModal close={close} />,
-    });
-  }, []);
-
-  return (
-    <div
-      className="px-[10px] rounded-[4px] bg-yellow-600 text-white cursor-pointer whitespace-nowrap"
-      onClick={handleClick}
-    >
-      {t('import_debug_post', 'Import Debug Post')}
-    </div>
+    </button>
   );
 };
 
@@ -1599,7 +1507,7 @@ const SwitchUser = () => {
         onClick={doSwitch}
         loading={switching}
         disabled={!selected}
-        className="rounded-[4px] whitespace-nowrap"
+        className="rounded-[12px] whitespace-nowrap"
       >
         {t('switch_user', 'Switch User')}
       </Button>
@@ -1609,7 +1517,7 @@ const SwitchUser = () => {
             className="bg-primary/80 fixed start-0 top-0 w-full h-full z-[998]"
             onClick={() => setName('')}
           />
-          <div className="absolute top-[100%] start-0 w-max min-w-full max-w-[90vw] bg-sixth border border-customColor6 text-textColor z-[999]">
+          <div className="absolute top-[100%] start-0 w-max min-w-full max-w-[90vw] bg-newBgColorInner border border-newTableBorder rounded-[12px] overflow-hidden text-textColor z-[999]">
             {mapData.map((item: any) => (
               <div
                 onClick={pick(item)}
@@ -1630,18 +1538,36 @@ const SwitchUser = () => {
   );
 };
 
-export const Impersonate = () => {
+const SwitchUserButton = () => {
+  const { openModal } = useModals();
+  const t = useT();
+
+  const handleClick = useCallback(() => {
+    openModal({
+      title: t('switch_user', 'Switch User'),
+      children: () => (
+        <div className="w-[520px] max-w-full min-h-[260px]">
+          <SwitchUser />
+        </div>
+      ),
+    });
+  }, []);
+
+  return (
+    <button type="button" className={barAction} onClick={handleClick}>
+      {t('switch_user', 'Switch User')}
+    </button>
+  );
+};
+
+// Shown to the superadmin while viewing the app as somebody else: who, what
+// can be done with their account, and the way back
+export const ImpersonationBar = () => {
   const fetch = useFetch();
-  const [name, setName] = useState('');
-  const { isSecured, paymentsAvailable } = useVariables();
+  const t = useT();
+  const { isSecured, paymentsAvailable, aiEnabled } = useVariables();
   const user = useUser();
-  const load = useCallback(async () => {
-    if (!name) {
-      return [];
-    }
-    const value = await (await fetch(`/user/impersonate?name=${name}`)).json();
-    return value;
-  }, [name]);
+
   const stopImpersonating = useCallback(async () => {
     if (!isSecured) {
       setCookie('impersonate', '', -10);
@@ -1655,117 +1581,28 @@ export const Impersonate = () => {
     }
     window.location.reload();
   }, []);
-  const t = useT();
 
-  const setUser = useCallback(
-    (userId: string) => async () => {
-      await fetch(`/user/impersonate`, {
-        method: 'POST',
-        body: JSON.stringify({
-          id: userId,
-        }),
-      });
-      window.location.reload();
-    },
-    []
-  );
-  const { data } = useSWR(`/impersonate-${name}`, load, {
-    refreshWhenHidden: false,
-    revalidateOnMount: true,
-    revalidateOnReconnect: false,
-    revalidateOnFocus: false,
-    refreshWhenOffline: false,
-    revalidateIfStale: false,
-    refreshInterval: 0,
-  });
-  const mapData = useMemo(() => {
-    return data?.map(
-      (curr: any) => ({
-        id: curr?.id,
-        name: curr?.user?.name,
-        email: curr?.user?.email,
-        orgName: curr?.organization?.name,
-        role: curr?.role,
-        tier: curr?.organization?.subscription?.subscriptionTier || 'FREE',
-        providerName:
-          curr?.user?.providerName === 'LOCAL'
-            ? 'PASSWORD'
-            : curr?.user?.providerName,
-      }),
-      []
-    );
-  }, [data]);
+  if (!user?.admin || !user?.impersonate) {
+    return null;
+  }
+
   return (
-    <div>
-      <div className="bg-newBgColorInner border border-newBorder mb-[8px] min-h-[60px] py-[8px] px-[12px] mobile:px-[8px] flex justify-center items-center rounded-[16px]">
-        <div
-          className={`relative flex flex-col ${
-            user?.impersonate ? 'w-full px-[20px] mobile:px-0' : 'w-full'
-          }`}
-        >
-          <div className="relative z-[1]">
-            {user?.impersonate ? (
-              <div className="text-center flex justify-center items-center gap-[10px] mobile:flex-wrap">
-                <ImpersonatedUser />
-                <div>
-                  <div
-                    className="px-[10px] rounded-[4px] bg-red-500 text-white cursor-pointer"
-                    onClick={stopImpersonating}
-                  >
-                    X
-                  </div>
-                </div>
-                {user?.tier?.current === 'FREE' && <Subscription />}
-                {user?.tier?.team_members && <AddTeamMember />}
-                {paymentsAvailable && <ManageBilling />}
-                {paymentsAvailable && <GrantCredits />}
-                <SwitchUser />
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-[10px]">
-                <div className="flex-1 mobile:basis-full">
-                  <Input
-                    autoComplete="off"
-                    placeholder="Write the user details"
-                    name="impersonate"
-                    disableForm={true}
-                    label=""
-                    removeError={true}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </div>
-                <ImportDebugPost />
-                <AddAnnouncement />
-                <ViewErrors />
-                <ViewStats />
-                <ViewAccess />
-              </div>
-            )}
-          </div>
-          {!!data?.length && (
-            <>
-              <div
-                className="bg-primary/80 fixed start-0 top-0 w-full h-full z-[998]"
-                onClick={() => setName('')}
-              />
-              <div className="absolute top-[100%] w-max min-w-full max-w-[90vw] start-0 bg-sixth border border-customColor6 text-textColor z-[999]">
-                {mapData?.map((user: any) => (
-                  <div
-                    onClick={setUser(user?.id)}
-                    key={user?.id}
-                    className="p-[10px] border-b border-customColor6 hover:bg-tableBorder cursor-pointer whitespace-nowrap truncate"
-                  >
-                    {t('user_1', 'user:')}
-                    {user?.id?.split('-')?.at(-1)} - {user?.name} - {user?.email}{' '}
-                    - {user?.orgName} ({user?.role} / {user?.tier} / {user?.providerName})
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+    <div className="flex flex-wrap items-center gap-[8px] mb-[8px] rounded-[12px] border border-forth/40 bg-boxFocused px-[12px] py-[6px] text-[13px]">
+      <div className="min-w-0 me-[8px]">
+        <ImpersonatedUser />
       </div>
+      {user?.tier?.current === 'FREE' && <Subscription />}
+      {user?.tier?.team_members && <AddTeamMember />}
+      {paymentsAvailable && <ManageBilling />}
+      {paymentsAvailable && aiEnabled && <GrantCredits />}
+      <SwitchUserButton />
+      <button
+        type="button"
+        onClick={stopImpersonating}
+        className="ms-auto mobile:ms-0 mobile:w-full h-[32px] px-[16px] rounded-full bg-forth text-white font-[600] whitespace-nowrap hover:bg-seventh"
+      >
+        {t('admin_stop_viewing', 'Back to my account')}
+      </button>
     </div>
   );
 };

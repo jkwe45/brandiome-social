@@ -1330,5 +1330,21 @@
   "publishing_error": "An error occurred while publishing this post",
   "select_a_channel": "Select a channel",
   "post_check": "Check",
-  "post_check_hint": "Post check: text length and limits"
+  "post_check_hint": "Post check: text length and limits",
+  "admin_section": "Administration",
+  "admin_users": "Users",
+  "admin_announcement": "Announcement",
+  "admin_errors": "Errors",
+  "admin_statistics": "Statistics",
+  "admin_view_as": "View the app as a user",
+  "admin_find_user": "Name, email or user ID",
+  "admin_no_users": "Nobody found",
+  "admin_viewing_as": "You are viewing as:",
+  "admin_stop_viewing": "Back to my account",
+  "import_debug_post": "Import Debug Post",
+  "add_announcement": "Add Announcement",
+  "switch_user": "Switch User",
+  "announcement_type_info": "Info",
+  "announcement_type_warning": "Warning",
+  "announcement_type_error": "Error"
 }

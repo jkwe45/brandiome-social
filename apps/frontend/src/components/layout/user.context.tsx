@@ -17,6 +17,7 @@ export const UserContext = createContext<
       role: 'USER' | 'ADMIN' | 'SUPERADMIN';
       totalChannels: number;
       isLifetime?: boolean;
+      admin?: boolean;
       impersonate: boolean;
       allowTrial: boolean;
       isTrailing: boolean;

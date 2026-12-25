@@ -12,6 +12,7 @@ export default defineConfig({
       'libraries/nestjs-libraries/src/**/*.billing.spec.ts',
       'apps/backend/src/**/*.billing.spec.ts',
       'apps/orchestrator/src/**/*.billing.spec.ts',
+      'apps/frontend/src/components/**/*.billing.spec.ts',
     ],
     fileParallelism: false,
     coverage: {

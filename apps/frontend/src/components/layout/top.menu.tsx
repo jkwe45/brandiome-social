@@ -5,6 +5,7 @@ import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
+import { useAdminMenu } from '@gitroom/frontend/components/admin/use.admin.menu';
 
 interface MenuItemInterface {
   name: string;
@@ -273,6 +274,8 @@ export const TopMenu: FC = () => {
   const user = useUser();
   const { firstMenu, secondMenu } = useMenuItem();
   const { billingEnabled } = useVariables();
+  const adminMenu = useAdminMenu();
+  const t = useT();
   return (
     <>
       <nav className="flex flex-1 flex-col gap-[4px] blurMe">
@@ -306,6 +309,25 @@ export const TopMenu: FC = () => {
               ))
         }
       </nav>
+      {!!adminMenu.length && (
+        <nav
+          aria-label={t('admin_section', 'Administration')}
+          className="flex flex-col gap-[4px] pt-[8px] border-t border-newBorder blurMe"
+        >
+          <div className="px-[12px] text-[12px] text-textItemBlur truncate compact:hidden">
+            {t('admin_section', 'Administration')}
+          </div>
+          {adminMenu.map((item) => (
+            <MenuItem
+              key={item.name}
+              path={item.path}
+              label={item.name}
+              icon={item.icon}
+              onClick={item.onClick}
+            />
+          ))}
+        </nav>
+      )}
       <nav className="flex flex-col gap-[4px] pt-[8px] border-t border-newBorder blurMe">
         {secondMenu
           .filter((f) => {

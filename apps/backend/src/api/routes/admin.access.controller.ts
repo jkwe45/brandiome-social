@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpException,
   Param,
   Post,
   Put,
@@ -18,17 +17,12 @@ import {
   CreateInviteDto,
   SetAccessDto,
 } from '@gitroom/nestjs-libraries/dtos/access/access.dto';
+import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 @ApiTags('Admin')
 @Controller('/admin/access')
 export class AdminAccessController {
   constructor(private _accessService: AccessService) {}
-
-  private assertSuperAdmin(user: User) {
-    if (!user?.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
-  }
 
   @Get('/organizations')
   listOrganizations(
@@ -36,7 +30,7 @@ export class AdminAccessController {
     @Query('search') search?: string,
     @Query('page') page?: string
   ) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.listOrganizations(
       String(search || '')
         .trim()
@@ -50,7 +44,7 @@ export class AdminAccessController {
     @GetUserFromRequest() user: User,
     @Param('organizationId') organizationId: string
   ) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.getOrganizationAccess(organizationId);
   }
 
@@ -60,7 +54,7 @@ export class AdminAccessController {
     @Param('organizationId') organizationId: string,
     @Body() body: SetAccessDto
   ) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.setAccess(user.id, organizationId, body);
   }
 
@@ -70,13 +64,13 @@ export class AdminAccessController {
     @Param('organizationId') organizationId: string,
     @Param('id') id: string
   ) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.revokeAccess(user.id, organizationId, id);
   }
 
   @Get('/free-plan')
   getFreePlan(@GetUserFromRequest() user: User) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.getFreePlan();
   }
 
@@ -85,13 +79,13 @@ export class AdminAccessController {
     @GetUserFromRequest() user: User,
     @Body() body: AccessLimitsDto
   ) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.saveFreePlan(user.id, body);
   }
 
   @Get('/invites')
   listInvites(@GetUserFromRequest() user: User) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.listInvites();
   }
 
@@ -100,13 +94,13 @@ export class AdminAccessController {
     @GetUserFromRequest() user: User,
     @Body() body: CreateInviteDto
   ) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.createInvite(user.id, body);
   }
 
   @Delete('/invites/:id')
   revokeInvite(@GetUserFromRequest() user: User, @Param('id') id: string) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._accessService.revokeInvite(id);
   }
 }

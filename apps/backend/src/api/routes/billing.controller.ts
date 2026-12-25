@@ -40,6 +40,7 @@ import {
   isBillingEnabled,
   isPaymentAvailable,
 } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 @ApiTags('Billing')
 @Controller('/billing')
@@ -312,9 +313,7 @@ export class BillingController {
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() org: Organization
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return (await this.provider(org)).getCharges(org.id);
   }
@@ -324,9 +323,7 @@ export class BillingController {
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() org: Organization
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return this._subscriptionService.getGrantedCredits(org.id);
   }
@@ -337,9 +334,7 @@ export class BillingController {
     @GetOrgFromRequest() org: Organization,
     @Query('page') page: number
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     const usage = await this._subscriptionService.getCreditsUsage(
       org.id,
@@ -358,9 +353,7 @@ export class BillingController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: AdminGrantCreditsDto
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     const granted = await this._subscriptionService.grantCredits(org.id, body);
     if (!granted) {
@@ -376,9 +369,7 @@ export class BillingController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: { chargeIds: string[] }
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return (await this.provider(org)).refundCharges(org.id, body.chargeIds);
   }
@@ -388,9 +379,7 @@ export class BillingController {
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() org: Organization
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return (await this.provider(org)).cancelSubscription(org.id);
   }
@@ -400,9 +389,7 @@ export class BillingController {
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() org: Organization
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return (await this.provider(org)).getCouponInfo(org.id);
   }
@@ -413,9 +400,7 @@ export class BillingController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: AdminApplyCouponDto
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return (await this.provider(org)).applyCoupon(org.id, body);
   }
@@ -425,9 +410,7 @@ export class BillingController {
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() org: Organization
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return (await this.provider(org)).cancelCoupon(org.id);
   }
@@ -464,9 +447,7 @@ export class BillingController {
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() org: Organization
   ) {
-    if (!user.isSuperAdmin) {
-      throw new Error('Unauthorized');
-    }
+    assertSuperAdmin(user);
 
     await this._subscriptionService.addSubscription(
       org.id,

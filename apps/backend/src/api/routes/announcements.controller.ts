@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpException,
   Param,
   Post,
 } from '@nestjs/common';
@@ -12,6 +11,7 @@ import { User } from '@prisma/client';
 import { ApiTags } from '@nestjs/swagger';
 import { AnnouncementsService } from '@gitroom/nestjs-libraries/database/prisma/announcements/announcements.service';
 import { AnnouncementDto } from '@gitroom/nestjs-libraries/dtos/announcements/announcements.dto';
+import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 @ApiTags('Announcements')
 @Controller('/announcements')
@@ -28,9 +28,7 @@ export class AnnouncementsController {
     @GetUserFromRequest() user: User,
     @Body() body: AnnouncementDto
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
     return this._announcementsService.createAnnouncement(body);
   }
 
@@ -39,9 +37,7 @@ export class AnnouncementsController {
     @GetUserFromRequest() user: User,
     @Param('id') id: string
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
     return this._announcementsService.deleteAnnouncement(id);
   }
 }

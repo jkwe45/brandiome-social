@@ -242,14 +242,13 @@ export const AdminErrorsComponent: FC = () => {
 
   return (
     <div className="flex flex-col gap-[16px] text-textColor">
-      <div className="flex items-center justify-between">
-        <div className="text-[20px] font-[600]">Errors</div>
+      <div className="flex items-center justify-end">
         <div className="text-[13px] opacity-70">
           {data ? `${data.total} total` : ''}
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-[12px] items-end bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[12px]">
+      <div className="flex flex-wrap gap-[12px] items-end bg-newBgColorInner border border-newTableBorder rounded-[12px] p-[12px]">
         <div className="flex flex-col gap-[6px]">
           <div className="text-[12px] opacity-70">Platform</div>
           <select
@@ -258,7 +257,7 @@ export const AdminErrorsComponent: FC = () => {
               setPage(0);
               setPlatform(e.target.value);
             }}
-            className="bg-newBgColorInner h-[38px] border border-newTableBorder rounded-[8px] px-[10px] text-[14px] text-textColor min-w-[180px]"
+            className="bg-newBgColorInner h-[38px] border border-newTableBorder rounded-[12px] px-[10px] text-[14px] text-textColor min-w-[180px]"
           >
             <option value="">All platforms</option>
             {(platforms || []).map((p) => (
@@ -279,7 +278,7 @@ export const AdminErrorsComponent: FC = () => {
                 if (e.key === 'Enter') onApplyEmail();
               }}
               placeholder="user@example.com"
-              className="bg-newBgColorInner h-[38px] border border-newTableBorder rounded-[8px] px-[10px] text-[14px] text-textColor min-w-[240px]"
+              className="bg-newBgColorInner h-[38px] border border-newTableBorder rounded-[12px] px-[10px] text-[14px] text-textColor min-w-[240px]"
             />
             <Button onClick={onApplyEmail}>Apply</Button>
           </div>
@@ -305,7 +304,7 @@ export const AdminErrorsComponent: FC = () => {
               setPage(0);
               setLimit(parseInt(e.target.value, 10));
             }}
-            className="bg-newBgColorInner h-[38px] border border-newTableBorder rounded-[8px] px-[10px] text-[14px] text-textColor"
+            className="bg-newBgColorInner h-[38px] border border-newTableBorder rounded-[12px] px-[10px] text-[14px] text-textColor"
           >
             {[10, 20, 50, 100].map((n) => (
               <option key={n} value={n}>
@@ -327,8 +326,8 @@ export const AdminErrorsComponent: FC = () => {
       ) : !data || data.items.length === 0 ? (
         <div className="opacity-70">No errors found.</div>
       ) : (
-        <div className="border border-newTableBorder rounded-[8px] overflow-hidden">
-          <div className="grid grid-cols-[170px_120px_220px_1fr_220px] gap-[12px] px-[12px] py-[10px] bg-newBgColorInner text-[12px] uppercase opacity-70 border-b border-newTableBorder">
+        <div className="border border-newTableBorder rounded-[16px] overflow-x-auto">
+          <div className="grid min-w-[1000px] grid-cols-[170px_120px_220px_1fr_220px] gap-[12px] px-[12px] py-[10px] bg-newBgColorInner text-[12px] uppercase opacity-70 border-b border-newTableBorder">
             <div>Created</div>
             <div>Platform</div>
             <div>User / Org</div>
@@ -349,7 +348,7 @@ export const AdminErrorsComponent: FC = () => {
             return (
               <div
                 key={row.id}
-                className="grid grid-cols-[170px_120px_220px_1fr_220px] gap-[12px] px-[12px] py-[10px] text-[13px] border-b border-newTableBorder last:border-b-0 items-start"
+                className="grid min-w-[1000px] grid-cols-[170px_120px_220px_1fr_220px] gap-[12px] px-[12px] py-[10px] text-[13px] border-b border-newTableBorder last:border-b-0 items-start"
               >
                 <div className="opacity-90">
                   {new Date(row.createdAt).toLocaleString()}

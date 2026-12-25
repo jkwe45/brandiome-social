@@ -38,6 +38,7 @@ import {
   AuthorizationActions,
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 @ApiTags('User')
 @Controller('/user')
@@ -152,9 +153,7 @@ export class UsersController {
     @GetUserFromRequest() user: User,
     @Query('name') name: string
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return this._userService.getImpersonateUser(name);
   }
@@ -165,9 +164,7 @@ export class UsersController {
     @Body('id') id: string,
     @Res({ passthrough: true }) response: Response
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     response.cookie('impersonate', id, {
       domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
@@ -192,9 +189,7 @@ export class UsersController {
     @Body('id') id: string,
     @Req() req: Request
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     // `user` is the impersonated account, so the admin id comes from the token.
     // Require an active impersonation session and never allow the admin's own
@@ -395,7 +390,7 @@ export class UsersController {
       adminId === user.id ||
       id !== user.id
     ) {
-      throw new HttpException('Unauthorized', 400);
+      throw new HttpException('Unauthorized', 403);
     }
 
     if (!isEmail(user.email)) {

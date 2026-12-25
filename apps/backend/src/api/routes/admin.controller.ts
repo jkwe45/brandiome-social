@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  HttpException,
   Query,
 } from '@nestjs/common';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
@@ -10,6 +9,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { ErrorsService } from '@gitroom/nestjs-libraries/database/prisma/errors/errors.service';
 import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/admin-stats/admin-stats.service';
 import dayjs from 'dayjs';
+import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 @ApiTags('Admin')
 @Controller('/admin')
@@ -18,12 +18,6 @@ export class AdminController {
     private _errorsService: ErrorsService,
     private _adminStatsService: AdminStatsService
   ) {}
-
-  private assertSuperAdmin(user: User) {
-    if (!user?.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
-  }
 
   @Get('/errors')
   async listErrors(
@@ -34,7 +28,7 @@ export class AdminController {
     @Query('email') email?: string,
     @Query('unknownFirst') unknownFirst?: string
   ) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._errorsService.listErrors({
       page: page ? parseInt(page, 10) : 0,
       limit: limit ? parseInt(limit, 10) : 20,
@@ -46,7 +40,7 @@ export class AdminController {
 
   @Get('/errors/platforms')
   async listPlatforms(@GetUserFromRequest() user: User) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
     return this._errorsService.listPlatforms();
   }
 
@@ -57,7 +51,7 @@ export class AdminController {
     @Query('to') to?: string,
     @Query('unknownOnly') unknownOnly?: string
   ) {
-    this.assertSuperAdmin(user);
+    assertSuperAdmin(user);
 
     const fromDate = from ? dayjs(from) : dayjs().subtract(30, 'day');
     const toDate = to ? dayjs(to) : dayjs();

@@ -11,7 +11,8 @@ export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClic
   onClick,
 }) => {
   const currentPath = usePathname();
-  const isActive = currentPath.indexOf(path) === 0;
+  // an item that opens a modal has no page to be on
+  const isActive = !!path && currentPath.indexOf(path) === 0;
 
   const className = clsx(
     'group w-full min-w-0 shrink-0 flex items-center gap-[12px] h-[42px] px-[12px] rounded-[12px] text-[14px] transition-colors hover:text-textItemFocused hover:bg-boxFocused',

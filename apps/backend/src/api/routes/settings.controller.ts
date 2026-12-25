@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpException,
   Param,
   Post,
   Put,
@@ -20,6 +19,7 @@ import { ShortlinkPreferenceDto } from '@gitroom/nestjs-libraries/dtos/settings/
 import { AutoLinkPreviewDto } from '@gitroom/nestjs-libraries/dtos/settings/auto-link-preview.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 @ApiTags('Settings')
 @Controller('/settings')
@@ -56,9 +56,7 @@ export class SettingsController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: AdminAddTeamMemberDto
   ) {
-    if (!user.isSuperAdmin) {
-      throw new HttpException('Unauthorized', 400);
-    }
+    assertSuperAdmin(user);
 
     return this._organizationService.addTeamMemberByEmail(org, body);
   }
