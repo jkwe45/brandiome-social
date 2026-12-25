@@ -5,7 +5,7 @@
  "nav": [["Features", "#features"], ["Networks", "#networks"], ["Pricing", "#pricing"], ["FAQ", "#faq"]],
  "login": "Log in", "login_url": "https://social.brandiome.com/start/en",
  "cta": "Request access", "cta_url": "https://brandiome.com/contact/?utm_source=social&utm_medium=landing",
- "other_lang": "Русский", "other_url": "https://social.brandiome.ru/",
+ "email": "hello@brandiome.com",
  "h1": "All your social media in one calendar",
  "lead": "Write a post once, adjust it for each network and pick a time. Comments and enquiries land in one place.",
  "hero_note": "Early access: we open accounts on request.",

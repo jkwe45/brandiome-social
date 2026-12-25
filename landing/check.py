@@ -121,7 +121,7 @@ def check_content(page, c, fail):
         fail("faq count mismatch")
     if sum("data-network" in a for _, a in page.tags) != sum(map(len, NETWORKS.values())):
         fail("network count mismatch")
-    for url in [c["login_url"], c["cta_url"], c["other_url"]] + [href for _, href in c["foot"]]:
+    for url in [c["login_url"], c["cta_url"], "mailto:" + c["email"]] + [href for _, href in c["foot"]]:
         if not page.all("a", href=url):
             fail(f"link not rendered: {url}")
     if re.search(r"\{[a-zA-Z_]*\}", text + " ".join(v or "" for _, a in page.tags for v in a.values())):

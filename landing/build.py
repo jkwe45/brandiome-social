@@ -14,7 +14,6 @@ ASSET_PREFIX = "/landing-assets/"
 LANGS = ("ru", "en")
 OG_LOCALE = {"ru": "ru_RU", "en": "en_US"}
 YEAR = 2026
-CONTACT_EMAIL = "hello@brandiome.com"
 ROBOTS_DISALLOW = ("/auth", "/api/", "/launches")
 
 # Network ids match icon file names. Meta networks carry an asterisk when meta_star is set.
@@ -135,13 +134,12 @@ def head(c, assets, doc=None):
 
 def header(c, logo, doc=None):
     # on a legal page the sections of the landing page are one level up
-    home, other_url = ("/", doc["original"]) if doc else ("", c["other_url"])
-    other = "en" if c["lang"] == "ru" else "ru"
+    home = "/" if doc else ""
     nav = "".join(f'<li><a href="{esc(home + href)}">{esc(label)}</a></li>' for label, href in c["nav"])
     return f"""<a class="skip" href="#main">{esc(c["skip"])}</a>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/">{logo}<span class="brand-word">Social</span></a>
-<nav class="top-nav"><ul>{nav}<li><a class="lang" href="{esc(other_url)}" hreflang="{other}" lang="{other}">{esc(c["other_lang"])}</a></li></ul></nav>
+<nav class="top-nav"><ul>{nav}</ul></nav>
 <div class="top-actions"><a class="btn btn-ghost btn-sm" href="{esc(c["login_url"])}">{esc(c["login"])}</a><a class="btn btn-primary btn-sm top-cta" href="{esc(c["cta_url"])}">{esc(c["cta"])}</a></div>
 </div></header>"""
 
@@ -308,8 +306,8 @@ def page(c, assets, logo):
             f'{header(c, logo)}\n<main id="main">\n{body}\n</main>\n{footer(c, logo)}\n</body>\n</html>\n')
 
 
-def legal_section(section):
-    email = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
+def legal_section(section, address):
+    email = f'<a href="mailto:{address}">{address}</a>'
     text = lambda value: esc(value).replace("{email}", email)
     paragraphs = "".join(f"<p>{text(p)}</p>" for p in section.get("p", ()))
     items = "".join(f"<li>{text(i)}</li>" for i in section.get("l", ()))
@@ -320,7 +318,7 @@ def legal_section(section):
 
 
 def legal_page(c, assets, logo, doc):
-    body = "".join(legal_section(s) for s in doc["sections"])
+    body = "".join(legal_section(s, c["email"]) for s in doc["sections"])
     return (f'<!doctype html>\n<html lang="{c["lang"]}">\n{head(c, assets, doc)}\n<body>\n{header(c, logo, doc)}\n'
             f'<main id="main"><article class="wrap doc"><h1>{esc(doc["h1"])}</h1>{body}</article></main>\n'
             f'{footer(c, logo)}\n</body>\n</html>\n')

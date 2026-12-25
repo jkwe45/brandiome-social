@@ -5,7 +5,7 @@
  "nav": [["Возможности", "#features"], ["Соцсети", "#networks"], ["Тарифы", "#pricing"], ["Вопросы", "#faq"]],
  "login": "Войти", "login_url": "https://social.brandiome.com/start/ru",
  "cta": "Оставить заявку", "cta_url": "https://brandiome.ru/kontakty/?utm_source=social&utm_medium=landing",
- "other_lang": "English", "other_url": "https://social.brandiome.com/",
+ "email": "hello@brandiome.ru",
  "h1": "Все соцсети в одном календаре",
  "lead": "Напишите пост один раз, подправьте под каждую сеть и выберите время публикации. Комментарии и заявки соберутся в одном месте.",
  "hero_note": "Ранний доступ: подключаем по заявке.",
@@ -45,7 +45,7 @@
   ["На чём сделан сервис?", "Brandiome Social основан на открытом проекте Postiz и распространяется по лицензии AGPL-3.0. С командой Postiz мы не связаны. Исходный код нашей версии открыт."]
  ],
  "final_h": "Попробуйте на своих соцсетях", "final_p": "Напишите, какие аккаунты ведёте. Подскажем, что подключится сразу, и откроем доступ.",
- "foot": [["Brandiome", "https://brandiome.ru/"], ["Оферта", "/terms/"], ["Конфиденциальность", "/privacy/"], ["hello@brandiome.com", "mailto:hello@brandiome.com"], ["Исходный код", "https://github.com/jkwe45/brandiome-social/tree/brandiome"]],
+ "foot": [["Brandiome", "https://brandiome.ru/"], ["Оферта", "/terms/"], ["Конфиденциальность", "/privacy/"], ["hello@brandiome.ru", "mailto:hello@brandiome.ru"], ["Исходный код", "https://github.com/jkwe45/brandiome-social/tree/brandiome"]],
  "legal": "* Facebook, Instagram и Threads принадлежат компании Meta Platforms Inc., её деятельность запрещена на территории Российской Федерации.",
  "meta_star": true, "skip": "К содержанию",
  "mock": {"month": "Январь", "days": ["Пн", "Вт", "Ср", "Чт", "Пт"], "posts": ["Новое меню на выходные", "Как мы печём хлеб", "Отзыв гостя", "Расписание на праздники", "Мастер-класс в субботу"], "inbox": "Входящие", "comment": "Сколько стоит торт на 10 человек?", "lead": "Заявка", "reply": "Ответить", "alt": "Пример экрана: календарь публикаций и входящие комментарии"}

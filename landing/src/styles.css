@@ -54,7 +54,6 @@ section[id] { scroll-margin-top: 16px; }
 .top-nav ul { display: flex; flex-wrap: wrap; column-gap: 22px; }
 .top-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; color: var(--ink); font-size: 0.9375rem; font-weight: 500; text-decoration: none; }
 .top-nav a:hover { color: var(--beam); }
-.top-nav a.lang { color: var(--muted); }
 .top-actions { grid-area: actions; display: flex; gap: 8px; }
 @media (max-width: 900px) {
   .top-in { grid-template-columns: 1fr auto; grid-template-areas: "brand actions" "nav nav"; }
