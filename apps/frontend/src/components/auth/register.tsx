@@ -28,7 +28,10 @@ import { WalletUiProvider } from '@gitroom/frontend/components/auth/providers/pl
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import useCookie from 'react-use-cookie';
 import { useAttribution } from '@gitroom/frontend/components/auth/attribution.component';
-import { BRAND_PRIVACY_URL } from '@gitroom/helpers/utils/brand';
+import {
+  BRAND_PRIVACY_URL,
+  BRAND_TERMS_URL,
+} from '@gitroom/helpers/utils/brand';
 const WalletProvider = dynamic(
   () => import('@gitroom/frontend/components/auth/providers/wallet.provider'),
   {
@@ -265,6 +268,15 @@ export function RegisterAfter({
                   'By registering you agree to our'
                 )}
                 &nbsp;
+                <a
+                  href={BRAND_TERMS_URL}
+                  rel="nofollow"
+                  className="underline hover:font-bold"
+                >
+                  {t('terms_of_service', 'Terms of Service')}
+                </a>
+                &nbsp;
+                {t('and', 'and')}&nbsp;
                 <a
                   href={BRAND_PRIVACY_URL}
                   rel="nofollow"
