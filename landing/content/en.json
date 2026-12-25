@@ -44,7 +44,7 @@
   ["What is it built on?", "Brandiome Social is based on the open-source project Postiz and is distributed under the AGPL-3.0 licence. Brandiome is not affiliated with Postiz. The source code of our version is public."]
  ],
  "final_h": "Try it with your own accounts", "final_p": "Tell us which accounts you run. We'll say what can be connected right away and open access for you.",
- "foot": [["Brandiome", "https://brandiome.com/"], ["Terms", "https://brandiome.com/social/terms/"], ["Privacy", "https://brandiome.com/social/privacy/"], ["Source code", "https://github.com/jkwe45/brandiome-social/tree/brandiome"]],
+ "foot": [["Brandiome", "https://brandiome.com/"], ["Terms", "https://brandiome.com/social/terms/"], ["Privacy", "https://brandiome.com/social/privacy/"], ["hello@brandiome.com", "mailto:hello@brandiome.com"], ["Source code", "https://github.com/jkwe45/brandiome-social/tree/brandiome"]],
  "legal": "", "meta_star": false, "skip": "Skip to content",
  "mock": {"month": "January", "days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "posts": ["New weekend menu", "How we bake bread", "A guest review", "Holiday opening hours", "Saturday workshop"], "inbox": "Inbox", "comment": "How much is a cake for 10 people?", "lead": "Enquiry", "reply": "Reply", "alt": "Example screen: publishing calendar and incoming comments"}
 }
