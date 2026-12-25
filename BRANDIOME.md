@@ -45,3 +45,12 @@ A provider plugs in only through `services/payment` (`PaymentProviderAbstract`, 
 - map provider products to our plans on the server, never trust a plan name sent by the client;
 - take the organization id from data our server set when it created the checkout;
 - change subscriptions through `SubscriptionService`, which keeps what grants give.
+
+## Meta callbacks
+
+Public endpoints for the Meta app dashboards, `<app>` is `threads` or `facebook` (`facebook` covers Facebook Pages and Instagram connected through Facebook):
+
+- Deauthorize: `<backend URL>/meta-callbacks/<app>/deauthorize`. Matching channels are marked as needing a reconnect.
+- Data deletion: `<backend URL>/meta-callbacks/<app>/data-deletion`. Matching channels are deleted with their tokens, synced comments and posts.
+
+They verify `signed_request` with `THREADS_APP_SECRET` or `FACEBOOK_APP_SECRET`. Instagram standalone (`INSTAGRAM_APP_ID`) is not covered. Tests: `pnpm test:meta`; the database ones need `META_TEST_DATABASE_URL` pointing to a throwaway database with the schema (`prisma db push`).

@@ -1088,6 +1088,23 @@ export class IntegrationRepository {
     });
   }
 
+  // The channels of a platform account, in any organization. A picked page
+  // keeps the account that connected it as its root
+  getChannelsOfAccount(providers: string[], accountId: string) {
+    return this._integration.model.integration.findMany({
+      where: {
+        providerIdentifier: { in: providers },
+        OR: [{ internalId: accountId }, { rootInternalId: accountId }],
+      },
+      select: {
+        id: true,
+        organizationId: true,
+        providerIdentifier: true,
+        deletedAt: true,
+      },
+    });
+  }
+
   // Connected channels of a login, in any organization
   countLoginChannels(login: string, except: Prisma.IntegrationWhereInput) {
     return this._integration.model.integration.count({

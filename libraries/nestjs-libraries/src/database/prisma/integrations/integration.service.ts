@@ -495,7 +495,7 @@ export class IntegrationService {
 
   async informAboutRefreshError(
     orgId: string,
-    integration: Integration,
+    integration: Pick<Integration, 'providerIdentifier'>,
     err = ''
   ) {
     await this._notificationService.inAppNotification(
@@ -566,6 +566,13 @@ export class IntegrationService {
         integration.rootInternalId
       );
     }
+  }
+
+  getChannelsOfAccount(providers: string[], accountId: string) {
+    return this._integrationRepository.getChannelsOfAccount(
+      providers,
+      accountId
+    );
   }
 
   async disableChannel(org: string, id: string) {
