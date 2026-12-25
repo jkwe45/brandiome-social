@@ -23,6 +23,12 @@ export interface IAuthenticator {
   generateAuthUrl(
     clientInformation?: ClientInformation
   ): Promise<GenerateAuthUrlResponse>;
+  // The channel's follower count now, for the daily snapshot: one platform
+  // request. Undefined when the platform hides it
+  followers?(
+    internalId: string,
+    accessToken: string
+  ): Promise<number | undefined>;
   analytics?(
     id: string,
     accessToken: string,

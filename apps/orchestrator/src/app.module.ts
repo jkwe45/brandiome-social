@@ -11,6 +11,7 @@ import { ClippingActivity } from '@gitroom/orchestrator/activities/clipping.acti
 import { AutomationActivity } from '@gitroom/orchestrator/activities/automation.activity';
 import { InboxActivity } from '@gitroom/orchestrator/activities/inbox.activity';
 import { AccessActivity } from '@gitroom/orchestrator/activities/access.activity';
+import { FollowersActivity } from '@gitroom/orchestrator/activities/followers.activity';
 import { VideoModule } from '@gitroom/nestjs-libraries/videos/video.module';
 import { HealthController } from '@gitroom/orchestrator/health.controller';
 
@@ -25,6 +26,7 @@ const activities = [
   AutomationActivity,
   InboxActivity,
   AccessActivity,
+  FollowersActivity,
 ];
 @Module({
   imports: [

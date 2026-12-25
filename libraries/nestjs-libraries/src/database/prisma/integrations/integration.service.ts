@@ -1038,7 +1038,9 @@ export class IntegrationService {
     org: Organization,
     integration: string,
     date: string,
-    forceRefresh = false
+    forceRefresh = false,
+    // The overview tells a failed load apart from a channel without data
+    throwOnError = false
   ): Promise<AnalyticsData[]> {
     // Days to load, missing or invalid on some public API calls (same default as the app)
     const days = Number(date) > 0 ? Number(date) : 7;
@@ -1136,7 +1138,16 @@ export class IntegrationService {
         return analytics;
       } catch (e) {
         if (e instanceof RefreshToken) {
-          return this.checkAnalytics(org, integration, date, true);
+          return this.checkAnalytics(
+            org,
+            integration,
+            date,
+            true,
+            throwOnError
+          );
+        }
+        if (throwOnError) {
+          throw e;
         }
       }
     }

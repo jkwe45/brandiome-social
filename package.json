@@ -41,7 +41,8 @@
     "test:inbox": "vitest run --config vitest.inbox.config.mts",
     "test:vk": "vitest run --config vitest.vk.config.mts",
     "test:meta": "vitest run --config vitest.meta.config.mts",
-    "test:billing": "vitest run --config vitest.billing.config.mts"
+    "test:billing": "vitest run --config vitest.billing.config.mts",
+    "test:analytics": "vitest run -c vitest.analytics.config.mts"
   },
   "dependencies": {
     "@ag-ui/mastra": "^1.1.4",

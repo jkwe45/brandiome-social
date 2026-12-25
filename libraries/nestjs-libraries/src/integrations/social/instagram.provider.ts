@@ -1,3 +1,4 @@
+import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -1462,6 +1463,23 @@ export class InstagramProvider
     }
 
     return '';
+  }
+
+  async followers(
+    id: string,
+    token: string,
+    type = 'graph.facebook.com'
+  ) {
+    const [accessToken] = token.split('___');
+    const { followers_count, error } = await (
+      await fetch(
+        `https://${type}/${META_GRAPH_API_VERSION}/${id}?fields=followers_count&access_token=${accessToken}`
+      )
+    ).json();
+    if (error) {
+      throw new Error(error.message);
+    }
+    return followerCount(followers_count);
   }
 
   analyticsDays() {

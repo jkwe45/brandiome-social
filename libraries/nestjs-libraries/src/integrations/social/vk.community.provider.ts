@@ -1,3 +1,4 @@
+import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AuthTokenDetails,
   PostDetails,
@@ -46,6 +47,15 @@ export class VkCommunityProvider extends VkProvider implements SocialProvider {
   // communities are stored as VK addresses their walls: -groupId
   isPageId(internalId: string) {
     return /^-\d+$/.test(internalId);
+  }
+
+  override async followers(id: string, accessToken: string) {
+    const response = await this.api('groups.getById', accessToken, {
+      group_id: id.replace(/^-/, ''),
+      fields: 'members_count',
+    });
+    // newer API versions wrap the list in `groups`
+    return followerCount((response?.groups || response)?.[0]?.members_count);
   }
 
   @DashboardFunction()

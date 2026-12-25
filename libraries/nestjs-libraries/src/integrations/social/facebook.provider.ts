@@ -1,3 +1,4 @@
+import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsBreakdown,
   AnalyticsData,
@@ -1239,6 +1240,18 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         status: 'success',
       },
     ];
+  }
+
+  async followers(id: string, accessToken: string) {
+    const { followers_count, error } = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}?fields=followers_count&access_token=${accessToken}`
+      )
+    ).json();
+    if (error) {
+      throw new Error(error.message);
+    }
+    return followerCount(followers_count);
   }
 
   analyticsDays() {

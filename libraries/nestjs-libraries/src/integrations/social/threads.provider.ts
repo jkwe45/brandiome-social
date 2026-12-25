@@ -1,3 +1,4 @@
+import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -1036,6 +1037,18 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
         releaseURL: permalink,
       },
     ];
+  }
+
+  async followers(id: string, accessToken: string) {
+    const { data, error } = await (
+      await fetch(
+        `https://graph.threads.net/v1.0/${id}/threads_insights?metric=followers_count&access_token=${accessToken}`
+      )
+    ).json();
+    if (error) {
+      throw new Error(error.message);
+    }
+    return followerCount(data?.[0]?.total_value?.value);
   }
 
   analyticsDays() {

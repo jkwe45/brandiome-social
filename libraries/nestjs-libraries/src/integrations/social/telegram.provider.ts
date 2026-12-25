@@ -1,3 +1,4 @@
+import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AuthTokenDetails,
   PostDetails,
@@ -90,6 +91,11 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
       picture: photo || '',
       username: chat.username!,
     };
+  }
+
+  // the token of a Telegram channel is its chat id
+  async followers(id: string, chatId: string) {
+    return followerCount(await telegramBot.getChatMemberCount(chatId));
   }
 
   async getBotLinks() {

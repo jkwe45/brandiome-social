@@ -1,3 +1,4 @@
+import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -393,6 +394,17 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
         status: 'completed',
       },
     ];
+  }
+
+  async followers(
+    id: string,
+    accessToken: string
+  ): Promise<number | undefined> {
+    const [user] = await this.api('users.get', accessToken, {
+      user_ids: id,
+      fields: 'followers_count',
+    });
+    return followerCount(user?.followers_count);
   }
 
   async postAnalytics(

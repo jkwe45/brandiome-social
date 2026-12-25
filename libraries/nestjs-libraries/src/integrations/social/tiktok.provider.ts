@@ -1,3 +1,4 @@
+import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -1036,6 +1037,19 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
 
   analyticsDays() {
     return [7, 30];
+  }
+
+  async followers(id: string, accessToken: string) {
+    const { data, error } = await (
+      await fetch(
+        'https://open.tiktokapis.com/v2/user/info/?fields=follower_count',
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      )
+    ).json();
+    if (error?.code && error.code !== 'ok') {
+      throw new Error(error.message || error.code);
+    }
+    return followerCount(data?.user?.follower_count);
   }
 
   async analytics(

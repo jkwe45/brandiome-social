@@ -1073,6 +1073,7 @@ export class IntegrationRepository {
         // a reconnect brings new ones
         token: '',
         refreshToken: null,
+        followerSnapshots: { deleteMany: {} },
       },
     });
   }
@@ -1215,6 +1216,7 @@ export class IntegrationRepository {
           id: integration.id,
         },
         data: {
+          followerSnapshots: { deleteMany: {} },
           name: hash(integration.name),
           internalId: hash(integration.internalId),
           rootInternalId: integration.rootInternalId

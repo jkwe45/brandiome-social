@@ -67,6 +67,8 @@ import { AccessRepository } from '@gitroom/nestjs-libraries/database/prisma/acce
 import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
 import { AccessService } from '@gitroom/nestjs-libraries/database/prisma/access/access.service';
 import { MetaCallbacksService } from '@gitroom/nestjs-libraries/database/prisma/meta-callbacks/meta.callbacks.service';
+import { AnalyticsRepository } from '@gitroom/nestjs-libraries/database/prisma/analytics/analytics.repository';
+import { AnalyticsService } from '@gitroom/nestjs-libraries/database/prisma/analytics/analytics.service';
 
 @Global()
 @Module({
@@ -76,6 +78,8 @@ import { MetaCallbacksService } from '@gitroom/nestjs-libraries/database/prisma/
     PrismaService,
     PrismaRepository,
     PrismaTransaction,
+    AnalyticsService,
+    AnalyticsRepository,
     UsersService,
     UsersRepository,
     OrganizationService,

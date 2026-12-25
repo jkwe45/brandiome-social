@@ -43,6 +43,15 @@ export class InfiniteWorkflowRegister implements OnModuleInit {
             taskQueue: 'main',
           });
       } catch (err) {}
+
+      try {
+        await this._temporalService.client
+          ?.getRawClient()
+          ?.workflow?.start('followerSnapshotWorkflow', {
+            workflowId: 'follower-snapshot-workflow',
+            taskQueue: 'main',
+          });
+      } catch (err) {}
     }
   }
 }

@@ -338,6 +338,10 @@ export class InstagramStandaloneProvider
     );
   }
 
+  followers(id: string, accessToken: string) {
+    return instagramProvider.followers(id, accessToken, 'graph.instagram.com');
+  }
+
   analyticsDays() {
     return [7, 30];
   }

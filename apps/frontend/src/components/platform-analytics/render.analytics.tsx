@@ -13,7 +13,6 @@ import {
 } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
 import { AnalyticsChart } from '@gitroom/frontend/components/platform-analytics/analytics.chart';
 import { BreakdownPanels } from '@gitroom/frontend/components/platform-analytics/analytics.breakdowns';
-import { TopPosts } from '@gitroom/frontend/components/platform-analytics/analytics.top.posts';
 import { useMetricLabel } from '@gitroom/frontend/components/platform-analytics/metric.label';
 
 // Headline numbers on top (fewer on phones), the rest in the "More metrics" list
@@ -255,8 +254,6 @@ export const RenderAnalytics: FC<{
           </div>
         </div>
       )}
-
-      <TopPosts integrationId={integration.id} date={date} />
     </div>
   );
 };

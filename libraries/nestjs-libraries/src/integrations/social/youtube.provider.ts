@@ -1,3 +1,4 @@
+import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -1322,6 +1323,20 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     }
   }
 
+  async followers(id: string, accessToken: string) {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: accessToken });
+    const { data } = await youtube(client).channels.list({
+      part: ['statistics'],
+      mine: true,
+    });
+    const statistics = data.items?.[0]?.statistics;
+    // rounded by YouTube to three significant figures
+    return statistics?.hiddenSubscriberCount
+      ? undefined
+      : followerCount(statistics?.subscriberCount);
+  }
+
   analyticsDays() {
     return [7, 30, 90];
   }
@@ -1348,7 +1363,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         startDate,
         endDate,
         metrics:
-          'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,likes,subscribersLost',
+          'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,likes,subscribersLost,comments,shares',
         dimensions: 'day',
         sort: 'day',
       });
@@ -1362,6 +1377,13 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       });
 
       const acc = [] as any[];
+      acc.push(
+        ...['views', 'comments', 'shares'].map((key) => ({
+          label: key[0].toUpperCase() + key.slice(1),
+          aggregation: 'sum',
+          data: mappedData?.map((p: any) => ({ total: p[key], date: p.day })),
+        }))
+      );
       acc.push({
         label: 'Estimated Minutes Watched',
         aggregation: 'sum',
