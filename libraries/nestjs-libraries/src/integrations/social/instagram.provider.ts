@@ -37,6 +37,14 @@ import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
+import {
+  INBOX_LIST_PAGES,
+  INBOX_LIST_SIZE,
+  INBOX_OLDER_CALLS,
+  inboxTurn,
+  isWithinInboxAge,
+  pickOlderPosts,
+} from '@gitroom/nestjs-libraries/integrations/social/inbox.older';
 
 // The inbox reads the comments of the newest media. Meta counts these calls
 // against 4800 per impression in 24 hours, so media without comments are
@@ -2155,47 +2163,93 @@ export class InstagramProvider
   ): Promise<InboxComment[]> {
     // the page token for Facebook Login, the only token for Instagram Login
     const [accessToken] = integration.token.split('___');
-    const { data: media } = await this.inboxCall(
-      type,
-      `${integration.internalId}/media`,
-      {
-        fields: 'id,caption,permalink,comments_count',
-        limit: String(INBOX_MEDIA),
-        access_token: accessToken,
-      }
-    );
+    const media = await this.inboxMedia(integration, type);
+    const commented = (m: any) => m.comments_count !== 0;
 
     const comments: InboxComment[] = [];
-    for (const item of (media || []).filter(
-      (m: any) => m.comments_count !== 0
-    )) {
-      let after = '';
-      for (let page = 0; page < INBOX_PAGES; page++) {
-        const { data, paging } = await this.inboxCall(
-          type,
-          `${item.id}/comments`,
-          {
-            fields: `${INBOX_FIELDS},replies.limit(50){${INBOX_FIELDS}}`,
-            limit: '50',
-            ...(after ? { after } : {}),
-            access_token: accessToken,
-          }
-        );
-        const top: any[] = data || [];
-        const known = await options.known(top.map((c) => c.id));
-        for (const comment of top) {
-          comments.push(
-            ...(await this.inboxThread(integration, item, comment, type))
-          );
-        }
-        after = paging?.next ? paging.cursors?.after || '' : '';
-        // newest first: past a stored comment everything is stored
-        if (!after || top.some((c) => known[c.id])) {
-          break;
-        }
+    for (const item of media.slice(0, INBOX_MEDIA).filter(commented)) {
+      const read = await this.inboxCommentsOf(integration, item, options, type);
+      comments.push(...read.comments);
+    }
+
+    const older = media
+      .slice(INBOX_MEDIA)
+      .filter((m) => isWithinInboxAge(m.timestamp) && commented(m));
+    const waiting = await options.waitingPosts(older.map((m) => m.id));
+    let calls = 0;
+    for (const item of pickOlderPosts(older, waiting, inboxTurn())) {
+      if (calls >= INBOX_OLDER_CALLS) {
+        break;
       }
+      const read = await this.inboxCommentsOf(integration, item, options, type);
+      calls += read.calls;
+      comments.push(...read.comments);
     }
     return comments;
+  }
+
+  // newest first, back to the oldest media that is still read
+  private async inboxMedia(integration: Integration, type: string) {
+    const [accessToken] = integration.token.split('___');
+    const media: any[] = [];
+    let after = '';
+    for (let page = 0; page < INBOX_LIST_PAGES; page++) {
+      const { data, paging } = await this.inboxCall(
+        type,
+        `${integration.internalId}/media`,
+        {
+          fields: 'id,caption,permalink,comments_count,timestamp',
+          limit: String(INBOX_LIST_SIZE),
+          ...(after ? { after } : {}),
+          access_token: accessToken,
+        }
+      );
+      media.push(...(data || []));
+      after = paging?.next ? paging.cursors?.after || '' : '';
+      if (!after || !isWithinInboxAge(data?.[data.length - 1]?.timestamp)) {
+        break;
+      }
+    }
+    return media;
+  }
+
+  // the comments of one media, and the calls it took
+  private async inboxCommentsOf(
+    integration: Integration,
+    item: { id: string; caption?: string; permalink?: string },
+    options: InboxReadOptions,
+    type: string
+  ) {
+    const [accessToken] = integration.token.split('___');
+    const comments: InboxComment[] = [];
+    let after = '';
+    let calls = 0;
+    for (let page = 0; page < INBOX_PAGES; page++) {
+      const { data, paging } = await this.inboxCall(
+        type,
+        `${item.id}/comments`,
+        {
+          fields: `${INBOX_FIELDS},replies.limit(50){${INBOX_FIELDS}}`,
+          limit: '50',
+          ...(after ? { after } : {}),
+          access_token: accessToken,
+        }
+      );
+      calls++;
+      const top: any[] = data || [];
+      const known = await options.known(top.map((c) => c.id));
+      for (const comment of top) {
+        comments.push(
+          ...(await this.inboxThread(integration, item, comment, type))
+        );
+      }
+      after = paging?.next ? paging.cursors?.after || '' : '';
+      // newest first: past a stored comment everything is stored
+      if (!after || top.some((c) => known[c.id])) {
+        break;
+      }
+    }
+    return { comments, calls };
   }
 
   // A comment with its replies: Instagram has one level of them

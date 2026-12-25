@@ -25,6 +25,7 @@ const options = (stored: Record<string, { threadId: string }> = {}) => ({
     Object.fromEntries(ids.filter((i) => stored[i]).map((i) => [i, stored[i]])),
   threadSizes: async (): Promise<Record<string, number>> => ({}),
   knownPosts: async (): Promise<Record<string, { title?: string }>> => ({}),
+  waitingPosts: async (ids: string[]): Promise<string[]> => [],
 });
 
 describe('Threads inbox', () => {
@@ -162,5 +163,42 @@ describe('Threads inbox', () => {
     await expect(
       provider.inboxReply(integration, target, 'Hi')
     ).rejects.toMatchObject({ code: 'failed' });
+  });
+
+  it('re-reads posts that fell out of the newest ones', async () => {
+    const day = 24 * 3600_000;
+    const post = (i: number, age: number) => ({
+      id: `p${i}`,
+      permalink: `https://threads.net/p${i}`,
+      timestamp: new Date(Date.now() - age * day).toISOString(),
+      has_replies: true,
+    });
+    const first = Array.from({ length: 30 }, (_, i) => post(i, i / 10));
+    const second = [post(30, 20), post(31, 40)];
+    fetchMock.mockImplementation(async (input: string) => {
+      const url = new URL(input);
+      if (!url.pathname.endsWith('/threads')) {
+        return json({ data: [] });
+      }
+      return url.searchParams.get('after')
+        ? json({ data: second })
+        : json({ data: first, paging: { cursors: { after: 'more' } } });
+    });
+    const read = () =>
+      fetchMock.mock.calls
+        .map(([input]) => new URL(input).pathname.split('/'))
+        .filter((path) => path.at(-1) === 'conversation')
+        .map((path) => path.at(-2));
+
+    await provider.inboxComments(integration, {
+      ...options(),
+      waitingPosts: async (ids) => ids.filter((id) => id === 'p30'),
+    });
+
+    // the 25 newest, the waiting one and the rest of the last 30 days
+    expect(read()).toHaveLength(25 + 6);
+    expect(read()).toContain('p30');
+    // past 30 days
+    expect(read()).not.toContain('p31');
   });
 });

@@ -164,6 +164,18 @@ export class InboxRepository {
     );
   }
 
+  async getWaitingPosts(integrationId: string, postIds: string[]) {
+    const groups = await this._items.model.inboxItem.groupBy({
+      by: ['postId'],
+      where: {
+        integrationId,
+        postId: { in: postIds },
+        ...INBOX_WAITING,
+      },
+    });
+    return groups.map((g) => g.postId);
+  }
+
   async hasSynced(integrationId: string) {
     const sync = await this._syncs.model.inboxSync.findUnique({
       where: { integrationId },

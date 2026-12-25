@@ -263,6 +263,23 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     });
   });
 
+  it('names the posts with waiting comments', async () => {
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('w1', { postId: 'w-open', threadId: 'w1' }),
+      comment('w2', { postId: 'w-own', threadId: 'w2', isOwn: true }),
+    ]);
+
+    expect(
+      await repository.getWaitingPosts(channels[0], ['w-open', 'w-own', 'none'])
+    ).toEqual(['w-open']);
+    expect(await repository.getWaitingPosts(channels[1], ['w-open'])).toEqual(
+      []
+    );
+    await prisma.inboxItem.deleteMany({
+      where: { integrationId: channels[0], postId: { startsWith: 'w-' } },
+    });
+  });
+
   it('closes, reopens and likes without a sync undoing it', async () => {
     const thread = { threadId: 'r', postId: 'r' };
     await repository.saveComments(orgs[0], channels[0], [

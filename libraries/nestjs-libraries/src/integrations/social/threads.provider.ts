@@ -25,6 +25,14 @@ import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { ThreadsDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/threads.dto';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
+import {
+  INBOX_LIST_PAGES,
+  INBOX_LIST_SIZE,
+  INBOX_OLDER_CALLS,
+  inboxTurn,
+  isWithinInboxAge,
+  pickOlderPosts,
+} from '@gitroom/nestjs-libraries/integrations/social/inbox.older';
 
 // The inbox reads the replies of the newest posts, a few pages of each
 const INBOX_POSTS = 25;
@@ -214,33 +222,62 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     integration: Integration,
     options: InboxReadOptions
   ): Promise<InboxComment[]> {
-    const { data: posts } = await this.inboxCall(
-      `${integration.internalId}/threads`,
-      {
-        fields: 'id,text,permalink,has_replies',
-        limit: String(INBOX_POSTS),
-        access_token: integration.token,
-      }
-    );
+    const posts = await this.inboxPosts(integration);
+    const hasReplies = (p: any) => p.has_replies !== false;
 
     const comments: InboxComment[] = [];
-    for (const post of (posts || []).filter(
-      (p: any) => p.has_replies !== false
-    )) {
-      comments.push(
-        ...(await this.inboxConversation(integration, post, options))
-      );
+    for (const post of posts.slice(0, INBOX_POSTS).filter(hasReplies)) {
+      const read = await this.inboxConversation(integration, post, options);
+      comments.push(...read.comments);
+    }
+
+    const older = posts
+      .slice(INBOX_POSTS)
+      .filter((p) => isWithinInboxAge(p.timestamp) && hasReplies(p));
+    const waiting = await options.waitingPosts(older.map((p) => p.id));
+    let calls = 0;
+    for (const post of pickOlderPosts(older, waiting, inboxTurn())) {
+      if (calls >= INBOX_OLDER_CALLS) {
+        break;
+      }
+      const read = await this.inboxConversation(integration, post, options);
+      calls += read.calls;
+      comments.push(...read.comments);
     }
     return comments;
+  }
+
+  // newest first, back to the oldest post that is still read
+  private async inboxPosts(integration: Integration) {
+    const posts: any[] = [];
+    let after = '';
+    for (let page = 0; page < INBOX_LIST_PAGES; page++) {
+      const { data, paging } = await this.inboxCall(
+        `${integration.internalId}/threads`,
+        {
+          fields: 'id,text,permalink,has_replies,timestamp',
+          limit: String(INBOX_LIST_SIZE),
+          ...(after ? { after } : {}),
+          access_token: integration.token,
+        }
+      );
+      posts.push(...(data || []));
+      after = paging?.cursors?.after || '';
+      if (!after || !isWithinInboxAge(data?.[data.length - 1]?.timestamp)) {
+        break;
+      }
+    }
+    return posts;
   }
 
   private async inboxConversation(
     integration: Integration,
     post: { id: string; text?: string; permalink?: string },
     options: InboxReadOptions
-  ): Promise<InboxComment[]> {
+  ): Promise<{ comments: InboxComment[]; calls: number }> {
     const raw: any[] = [];
     let after = '';
+    let calls = 0;
 
     for (let page = 0; page < INBOX_PAGES; page++) {
       const { data, paging } = await this.inboxCall(`${post.id}/conversation`, {
@@ -251,6 +288,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
         ...(after ? { after } : {}),
         access_token: integration.token,
       });
+      calls++;
       const replies: any[] = data || [];
       const known = await options.known(replies.map((r) => r.id));
       raw.push(...replies);
@@ -278,7 +316,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
         : threadOf(parent, depth + 1);
     };
 
-    return raw
+    const comments = raw
       .filter((r) => !INBOX_HIDDEN.includes(r.hide_status))
       .map((r) => {
         const isOwn =
@@ -301,6 +339,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
           ...(isOwn && parentId !== post.id ? { answers: [parentId] } : {}),
         };
       });
+    return { comments, calls };
   }
 
   async inboxReply(

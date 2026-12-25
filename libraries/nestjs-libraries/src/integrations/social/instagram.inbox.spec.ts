@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InstagramProvider } from './instagram.provider';
 import { InstagramStandaloneProvider } from './instagram.standalone.provider';
+import { INBOX_OLDER_CALLS } from './inbox.older';
 
 const facebookLogin = {
   internalId: '100',
@@ -33,6 +34,7 @@ const options = (stored: Record<string, { threadId: string }> = {}) => ({
     Object.fromEntries(ids.filter((i) => stored[i]).map((i) => [i, stored[i]])),
   threadSizes: async (): Promise<Record<string, number>> => ({}),
   knownPosts: async (): Promise<Record<string, { title?: string }>> => ({}),
+  waitingPosts: async (ids: string[]): Promise<string[]> => [],
 });
 
 const media = () =>
@@ -269,5 +271,31 @@ describe('Instagram inbox', () => {
 
   it('is not offered with Instagram Login', () => {
     expect((new InstagramStandaloneProvider() as any).inboxLike).toBeUndefined();
+  });
+
+  it('re-reads media that fell out of the newest ones, within a budget', async () => {
+    const day = 24 * 3600_000;
+    const item = (i: number) => ({
+      id: `m${i}`,
+      comments_count: 1,
+      timestamp: new Date(Date.now() - (i / 10) * day).toISOString(),
+    });
+    fetchMock.mockImplementation(async (input: string) =>
+      new URL(input).pathname.endsWith('/media')
+        ? json({ data: Array.from({ length: 60 }, (_, i) => item(i)) })
+        : json({ data: [] })
+    );
+
+    await provider.inboxComments(facebookLogin, {
+      ...options(),
+      waitingPosts: async (ids) => ids.filter((id) => id === 'm50'),
+    });
+
+    const read = fetchMock.mock.calls
+      .map(([input]) => new URL(input).pathname.split('/'))
+      .filter((path) => path.at(-1) === 'comments')
+      .map((path) => path.at(-2));
+    expect(read).toHaveLength(25 + INBOX_OLDER_CALLS);
+    expect(read).toContain('m50');
   });
 });

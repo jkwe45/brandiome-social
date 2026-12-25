@@ -382,6 +382,8 @@ export interface InboxReadOptions {
   knownPosts(
     postIds: string[]
   ): Promise<Record<string, { title?: string; url?: string }>>;
+  // Which of these posts have comments waiting for an answer
+  waitingPosts(postIds: string[]): Promise<string[]>;
 }
 
 export interface InboxComment {

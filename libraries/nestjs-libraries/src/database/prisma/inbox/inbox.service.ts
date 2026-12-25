@@ -473,6 +473,8 @@ export class InboxService {
             this._inboxRepository.getThreadSizes(integrationId, ids),
           knownPosts: (ids) =>
             this._inboxRepository.getKnownPosts(integrationId, ids),
+          waitingPosts: (ids) =>
+            this._inboxRepository.getWaitingPosts(integrationId, ids),
         });
 
       const comments = await read().catch(async (err) => {
