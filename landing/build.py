@@ -348,7 +348,22 @@ def load(lang):
 def load_legal(lang):
     """Legal texts kept with the landing page; the English originals live on brandiome.com."""
     path = ROOT / "content" / f"legal.{lang}.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if not path.exists():
+        return {}
+    # name and tax number come from the file that is not in git; a build without it is only good for a preview
+    seller = ", ".join(line.strip() for line in requisites(lang) if line.strip()) or "Brandiome"
+    texts = json.loads(path.read_text(encoding="utf-8").replace("{seller}", seller))
+    for section in texts["terms"]["sections"]:
+        if section.get("l") == "{plans}":
+            section["l"] = [plan_line(load(lang), plan) for plan in load(lang)["plans"]]
+    return texts
+
+
+def plan_line(c, plan):
+    """One tariff of the offer, from the same data as the price cards, so the two cannot differ."""
+    price = f'{plan["m"]} {c["per_month"]} {c["or_year"].format(y=plan["y"])}' if "y" in plan else c["free"]
+    contents = ", ".join([plan["l"][0], *(i if i.isupper() else i[0].lower() + i[1:] for i in plan["l"][1:])])
+    return f'{plan["name"]}: {price}. {contents[0].upper() + contents[1:]}.'
 
 
 def legal_docs(lang):
