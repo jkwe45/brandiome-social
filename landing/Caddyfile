@@ -1,0 +1,99 @@
+# Shared by both landing pages: static files with long caching (their URLs carry a version).
+(landing_assets) {
+	handle_path /landing-assets/* {
+		root * /srv/landing/assets
+		header Cache-Control "public, max-age=31536000, immutable"
+		encode zstd gzip
+		file_server
+	}
+}
+
+# Headers of a landing page. It must not be cached: at the same address signed-in people get the app.
+(landing_headers) {
+	header {
+		Cache-Control "no-cache, private"
+		Vary Cookie
+		X-Frame-Options SAMEORIGIN
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+	}
+}
+
+social.brandiome.com {
+	header -Server
+
+	import landing_assets
+
+	# The start page for people who are not signed in. Invitation links (/?org=...) go to the app.
+	@landing {
+		method GET HEAD
+		path /
+		not header_regexp Cookie (^|;\s*)auth=
+		not query org=*
+	}
+	handle @landing {
+		import landing_headers
+		root * /srv/landing
+		rewrite * /en.html
+		encode zstd gzip
+		file_server
+	}
+	handle /robots.txt {
+		root * /srv/landing
+		rewrite * /robots-en.txt
+		file_server
+	}
+	handle /sitemap.xml {
+		root * /srv/landing
+		rewrite * /sitemap-en.xml
+		file_server
+	}
+
+	# Entrances from the landing pages: remember the language, then open the sign-in page.
+	@start path_regexp lang ^/start/(ru|en)$
+	handle @start {
+		header Set-Cookie "i18next={re.lang.1}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		header Cache-Control no-store
+		redir * /auth/login 302
+	}
+
+	handle {
+		# The bundled image serves the backend under /api, but the MCP endpoint and its OAuth
+		# discovery documents are advertised at the root.
+		@mcp path /mcp /mcp/* /mcp-oauth-dynamic /mcp-oauth-dynamic/* /.well-known/oauth-*
+		rewrite @mcp /api{uri}
+
+		reverse_proxy postiz:5000 {
+			flush_interval -1
+		}
+	}
+}
+
+# The Russian start page. The app itself lives on one address (sign-ins and the networks' redirects are tied to it).
+social.brandiome.ru {
+	header -Server
+
+	import landing_assets
+
+	handle / {
+		import landing_headers
+		root * /srv/landing
+		rewrite * /ru.html
+		encode zstd gzip
+		file_server
+	}
+	handle /robots.txt {
+		root * /srv/landing
+		rewrite * /robots-ru.txt
+		file_server
+	}
+	handle /sitemap.xml {
+		root * /srv/landing
+		rewrite * /sitemap-ru.xml
+		file_server
+	}
+	handle {
+		redir https://social.brandiome.com{uri} 302
+	}
+}

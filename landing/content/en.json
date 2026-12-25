@@ -1,0 +1,50 @@
+{
+ "lang": "en", "host": "https://social.brandiome.com",
+ "title": "Brandiome Social: all your social media in one calendar",
+ "description": "Plan posts for Instagram, Facebook, Threads, YouTube, TikTok and Pinterest in one calendar, answer comments and get enquiries by email.",
+ "nav": [["Features", "#features"], ["Networks", "#networks"], ["Pricing", "#pricing"], ["FAQ", "#faq"]],
+ "login": "Log in", "login_url": "https://social.brandiome.com/start/en",
+ "cta": "Request access", "cta_url": "https://brandiome.com/contact/?utm_source=social&utm_medium=landing",
+ "other_lang": "Русский", "other_url": "https://social.brandiome.ru/",
+ "h1": "All your social media in one calendar",
+ "lead": "Write a post once, adjust it for each network and pick a time. Comments and enquiries land in one place.",
+ "hero_note": "Early access: we open accounts on request.",
+ "steps_h": "How it works",
+ "steps": [["Connect your accounts", "You sign in on the network's own page, so we never see your password."], ["Plan your posts", "Write posts and place them on the days you want. You can change the time whenever you like."], ["Answer people", "Posts go out on schedule, and comments arrive in one shared inbox."]],
+ "features_h": "What Brandiome Social does",
+ "features": [
+  {"id": "calendar", "h": "Publishing calendar", "p": "See what goes out this week and where. Drag a post to move it."},
+  {"id": "adapt", "h": "One post, several versions", "p": "Write the shared text once, then change only what each network needs: length, cover or caption."},
+  {"id": "inbox", "h": "Comments in one place", "p": "Comments from YouTube, Instagram and Threads come into one list. You reply from there, and you send every reply yourself."},
+  {"id": "leads", "h": "Enquiries by email", "p": "The app spots questions like “How much is it?” and emails them to you, so a customer isn't left waiting."},
+  {"id": "stats", "h": "Statistics", "p": "Post results sit next to the calendar when the network provides them."},
+  {"id": "team", "h": "Teamwork", "p": "On Pro and Agency you can invite colleagues and keep clients separate."}
+ ],
+ "networks_h": "Networks you can connect",
+ "networks_now_h": "Open in early access",
+ "networks_own_h": "With your own account or site",
+ "networks_soon_h": "Coming soon",
+ "networks_note": "The networks review our app. Until a review is finished, limits can apply: for example, only the author can see posts sent to TikTok and Pinterest. We'll tell you what is available to you before you connect.",
+ "pricing_h": "Pricing",
+ "pricing_p": "The price depends on how many channels you connect, not how much you post. A channel is one connected profile or page.",
+ "pricing_note": "Payments are not open yet. Prices are shown so you can plan your costs.",
+ "per_month": "per month", "or_year": "or {y} a year", "free": "free", "popular": "For business",
+ "plans": [
+  {"name": "Free", "m": "$0", "for": "To try it out", "l": ["1 channel", "30 posts a month", "Calendar and inbox"]},
+  {"name": "Start", "m": "$9", "y": "$90", "for": "For one brand", "l": ["5 channels", "Unlimited posts", "Auto-posting from RSS", "API"]},
+  {"name": "Pro", "m": "$19", "y": "$190", "for": "For a business with a team", "featured": true, "l": ["15 channels", "Unlimited posts", "Access for colleagues", "Auto-posting from RSS", "API"]},
+  {"name": "Agency", "m": "$39", "y": "$390", "for": "For agencies", "l": ["40 channels", "Unlimited posts", "Access for colleagues", "Auto-posting from RSS", "API"]}
+ ],
+ "faq_h": "Questions",
+ "faq": [
+  ["Will you see my social media password?", "No. You sign in on the network's own page and allow access there. You can remove it at any time, in the app or in the network's settings."],
+  ["What does early access mean?", "The app is running, but sign-up is closed. We open accounts on request and help you connect your first channels."],
+  ["Will the app write for me?", "No. Only posts you have written and scheduled are published. You send replies to comments yourself, too."],
+  ["Where is my data stored?", "On a server in Finland. The privacy policy has the details."],
+  ["What is it built on?", "Brandiome Social is based on the open-source project Postiz and is distributed under the AGPL-3.0 licence. Brandiome is not affiliated with Postiz. The source code of our version is public."]
+ ],
+ "final_h": "Try it with your own accounts", "final_p": "Tell us which accounts you run. We'll say what can be connected right away and open access for you.",
+ "foot": [["Brandiome", "https://brandiome.com/"], ["Terms", "https://brandiome.com/social/terms/"], ["Privacy", "https://brandiome.com/social/privacy/"], ["Source code", "https://github.com/jkwe45/brandiome-social/tree/brandiome"]],
+ "legal": "", "meta_star": false, "skip": "Skip to content",
+ "mock": {"month": "January", "days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "posts": ["New weekend menu", "How we bake bread", "A guest review", "Holiday opening hours", "Saturday workshop"], "inbox": "Inbox", "comment": "How much is a cake for 10 people?", "lead": "Enquiry", "reply": "Reply", "alt": "Example screen: publishing calendar and incoming comments"}
+}
