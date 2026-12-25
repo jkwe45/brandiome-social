@@ -8,28 +8,37 @@ import {
   MaxLength,
 } from 'class-validator';
 
-export class InboxListDto {
+export class InboxPostsDto {
   @IsOptional()
   @IsString()
   @MaxLength(64)
   integrationId?: string;
 
   @IsOptional()
-  @IsIn(['true', 'false'])
-  unread?: string;
+  @IsIn(['all', 'waiting', 'answered', 'done', 'leads'])
+  state?: string;
 
   @IsOptional()
-  @IsIn(['true', 'false'])
-  unanswered?: string;
-
-  @IsOptional()
-  @IsIn(['true', 'false'])
-  lead?: string;
+  @IsIn(['waiting', 'newest', 'oldest'])
+  sort?: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(64)
+  @MaxLength(300)
   cursor?: string;
+}
+
+export class InboxPostDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  integrationId: string;
+
+  // the platform's id of the post
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  postId: string;
 }
 
 export const INBOX_BRAND_VOICE_MAX = 500;

@@ -22,7 +22,18 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     canReply: true,
     ...extra,
   });
-  const items = (org = orgs[0]) => repository.list(org, {}, 50);
+  // what others wrote, as the organization may see it
+  const items = (org = orgs[0]) =>
+    prisma.inboxItem.findMany({
+      where: {
+        organizationId: org,
+        isOwn: false,
+        integration: { deletedAt: null },
+      },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+    });
+  const waiting = async (org = orgs[0]) =>
+    (await repository.getWaitingCounts(org))[channels[orgs.indexOf(org)]] || 0;
 
   beforeAll(async () => {
     prisma = new PrismaClient({ datasourceUrl: url });
@@ -70,7 +81,13 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
   it('never returns the channel tokens', async () => {
     const channelList = await repository.getChannels(orgs[0], ['youtube']);
     const [mine] = await items();
-    expect(JSON.stringify([channelList, mine])).not.toContain('fixture-token');
+    const headers = await repository.getPostHeaders(orgs[0], [
+      { integrationId: channels[0], postId: 'p1' },
+    ]);
+    expect(headers[0].integration.name).toBe('channel');
+    expect(JSON.stringify([channelList, mine, headers])).not.toContain(
+      'fixture-token'
+    );
   });
 
   it('lets one of concurrent sends through', async () => {
@@ -131,14 +148,12 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
       (await items()).find((i) => i.commentId === id)!;
 
     await repository.saveComments(orgs[0], channels[0], [question, other]);
-    const before = (await repository.getUnreadCounts(orgs[0]))[channels[0]];
+    const before = (await repository.getWaitingCounts(orgs[0]))[channels[0]];
     await repository.saveComments(orgs[0], channels[0], [question, other, own]);
 
     expect((await stored('phone-1')).readAt).toEqual(own.publishedAt);
     expect((await stored('phone-2')).readAt).toBeNull();
-    expect((await repository.getUnreadCounts(orgs[0]))[channels[0]]).toBe(
-      before - 1
-    );
+    expect(await waiting()).toBe(before - 1);
 
     // answers found before this rule existed are put right by the next sync
     await prisma.inboxItem.updateMany({
@@ -164,7 +179,7 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     expect(await repository.getKnownPosts(channels[1], ['p9', 'p1'])).toEqual({
       p9: { title: 'Mugs' },
     });
-    expect(await repository.getUnreadCounts(orgs[1])).toEqual({
+    expect(await repository.getWaitingCounts(orgs[1])).toEqual({
       [channels[1]]: 2,
     });
     await prisma.inboxItem.deleteMany({
@@ -172,21 +187,121 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     });
   });
 
-  it('filters the list by channel, unread and unanswered', async () => {
-    const filtered = async (filters: Parameters<InboxRepository['list']>[1]) =>
-      (await repository.list(orgs[0], filters, 50)).map((i) => i.commentId);
+  it('groups the comments of each post with what waits', async () => {
+    const at = (hour: number) => new Date(Date.UTC(2026, 0, 2, hour));
+    const post = { postId: 'g1', threadId: 'g1', postTitle: 'Mugs' };
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('g-wait', { ...post, publishedAt: at(1), lead: true }),
+      comment('g-done', { ...post, publishedAt: at(2) }),
+      comment('g-answered', { ...post, publishedAt: at(3) }),
+      comment('g-mute', { ...post, publishedAt: at(4), canReply: false }),
+      comment('g-own', {
+        ...post,
+        publishedAt: at(5),
+        isOwn: true,
+        answers: ['g-answered'],
+      }),
+    ]);
+    const done = (await items()).find((i) => i.commentId === 'g-done')!;
+    await repository.setResolved(orgs[0], done.id, new Date());
 
-    expect(await filtered({ integrationId: channels[1] })).toEqual([]);
-    expect(await filtered({ integrationId: channels[0] })).toHaveLength(2);
-    expect(await filtered({ unread: true })).toEqual([]);
-    expect(await filtered({ unanswered: true })).toEqual([]);
+    const groups = await repository.getPostGroups(orgs[0]);
+    expect(groups.find((g) => g.postId === 'g1')).toEqual({
+      integrationId: channels[0],
+      postId: 'g1',
+      total: 4,
+      waiting: 1,
+      answered: 1,
+      resolved: 1,
+      handled: 2,
+      leads: 1,
+      lastAt: at(4),
+    });
+    expect(
+      (await repository.getPostGroups(orgs[1])).map((g) => g.postId)
+    ).toEqual(['p1']);
+    expect(
+      await repository.getPostGroups(orgs[0], channels[0], 'g1')
+    ).toHaveLength(1);
+    expect(await repository.getPostGroups(orgs[0], channels[1])).toEqual([]);
+
+    const rows = await repository.getPostComments(
+      orgs[0],
+      channels[0],
+      'g1',
+      2
+    );
+    // the waiting one stays visible past the cap
+    expect(rows.map((r) => r.commentId).sort()).toEqual([
+      'g-mute',
+      'g-own',
+      'g-wait',
+    ]);
+    expect(
+      await repository.getPostComments(orgs[1], channels[0], 'g1', 10)
+    ).toEqual([]);
+    const [header] = await repository.getPostHeaders(orgs[0], [
+      { integrationId: channels[0], postId: 'g1' },
+    ]);
+    expect(header.postTitle).toBe('Mugs');
+    expect(
+      await repository.getPostHeaders(orgs[1], [
+        { integrationId: channels[0], postId: 'g1' },
+      ])
+    ).toEqual([]);
+
+    await repository.markPostRead(orgs[1], channels[0], 'g1');
+    expect((await items()).find((i) => i.commentId === 'g-wait')!.readAt).toBe(
+      null
+    );
+    await repository.markPostRead(orgs[0], channels[0], 'g1');
+    expect(
+      (await items()).filter((i) => i.postId === 'g1' && !i.readAt)
+    ).toEqual([]);
+    await prisma.inboxItem.deleteMany({
+      where: { integrationId: channels[0], postId: 'g1' },
+    });
   });
 
-  it('pages by date without repeating', async () => {
-    const [first] = await repository.list(orgs[0], {}, 1);
-    const rest = await repository.list(orgs[0], { cursor: first.id }, 10);
-    expect(rest.map((i) => i.id)).not.toContain(first.id);
-    expect(rest).toHaveLength(1);
+  it('closes, reopens and likes without a sync undoing it', async () => {
+    const thread = { threadId: 'r', postId: 'r' };
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('r1', thread),
+    ]);
+    const stored = async () =>
+      (await items()).find((i) => i.commentId === 'r1')!;
+    const { id } = await stored();
+    const before = await waiting();
+    const when = new Date();
+
+    await repository.setResolved(orgs[1], id, when);
+    await repository.setLiked(orgs[1], id, when);
+    expect((await stored()).resolvedAt).toBeNull();
+    expect((await stored()).likedAt).toBeNull();
+
+    await repository.setResolved(orgs[0], id, when);
+    await repository.setLiked(orgs[0], id, when);
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('r1', { ...thread, commentUrl: 'https://example.com/r1' }),
+      comment('r2', thread),
+    ]);
+    expect(await stored()).toMatchObject({
+      resolvedAt: when,
+      likedAt: when,
+      readAt: when,
+      // filled for a row stored before the link was read
+      commentUrl: 'https://example.com/r1',
+    });
+    // the closed one does not wait, a new comment of the thread does
+    expect(await waiting()).toBe(before);
+
+    await repository.setResolved(orgs[0], id, null);
+    await repository.setLiked(orgs[0], id, null);
+    expect(await waiting()).toBe(before + 1);
+    expect((await stored()).likedAt).toBeNull();
+    await prisma.inboxItem.deleteMany({
+      where: { integrationId: channels[0], threadId: 'r' },
+    });
   });
 
   it('claims each new buying question once', async () => {
@@ -222,12 +337,32 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     ]);
     expect(await repository.getLeadOrganizations(since, orgs[0])).toEqual([]);
 
-    const leads = await repository.list(orgs[0], { lead: true }, 50);
+    const leads = (await items()).filter((i) => i.lead);
     expect(leads.map((i) => i.commentId).sort()).toEqual([
       'history',
       'new',
       'old',
     ]);
+  });
+
+  it('sends no email about a closed comment', async () => {
+    const lead = { lead: true, publishedAt: new Date(), threadId: 'q' };
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('closed', lead),
+      comment('mute', { ...lead, canReply: false }),
+    ]);
+    const closed = (await items()).find((i) => i.commentId === 'closed')!;
+    await repository.setResolved(orgs[0], closed.id, new Date());
+
+    expect(
+      await repository.getLeadOrganizations(
+        new Date(Date.now() - 3600_000),
+        orgs[0]
+      )
+    ).toEqual([]);
+    await prisma.inboxItem.deleteMany({
+      where: { integrationId: channels[0], threadId: 'q' },
+    });
   });
 
   it('knows whether a channel was read before', async () => {

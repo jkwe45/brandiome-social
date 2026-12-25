@@ -2094,7 +2094,7 @@ export class InstagramProvider
     type: string,
     path: string,
     params: Record<string, string>,
-    method: 'GET' | 'POST' = 'GET'
+    method: 'GET' | 'POST' | 'DELETE' = 'GET'
   ): Promise<any> {
     const unknown = () =>
       method === 'POST'
@@ -2281,6 +2281,38 @@ export class InstagramProvider
       );
     }
     return { commentId: id };
+  }
+
+  // Facebook Login only: Instagram Login has no likes
+  async inboxLike(
+    integration: Integration,
+    comment: InboxReplyTarget,
+    liked: boolean
+  ) {
+    const [accessToken] = integration.token.split('___');
+    try {
+      await this.inboxCall(
+        'graph.facebook.com',
+        `${integration.internalId}/likes`,
+        { comment_id: comment.commentId, access_token: accessToken },
+        liked ? 'POST' : 'DELETE'
+      );
+    } catch (err) {
+      if (!(err instanceof InboxError)) {
+        throw err;
+      }
+      if (err.code === 'permission') {
+        throw new InboxError(
+          'permission',
+          'Instagram likes need the engagement permission, reconnect this channel and allow it'
+        );
+      }
+      // a like is safe to repeat, an unknown outcome is only a failure
+      if (err.code === 'uncertain') {
+        throw new InboxError('failed', 'Instagram did not confirm the like');
+      }
+      throw err;
+    }
   }
 
   mentionFormat(idOrHandle: string, name: string) {

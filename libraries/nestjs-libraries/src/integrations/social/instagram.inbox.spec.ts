@@ -232,4 +232,42 @@ describe('Instagram inbox', () => {
     ).rejects.toMatchObject({ code: 'uncertain' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    [true, 'POST'],
+    [false, 'DELETE'],
+  ])('likes a comment (%s) with %s', async (liked, method) => {
+    fetchMock.mockResolvedValueOnce(json({ success: true }));
+
+    await provider.inboxLike(
+      facebookLogin,
+      { commentId: 'c1', threadId: 'c1', postId: 'm1' },
+      liked
+    );
+
+    expect(url(0).host).toBe('graph.facebook.com');
+    expect(url(0).pathname).toMatch(/\/100\/likes$/);
+    expect(url(0).searchParams.get('comment_id')).toBe('c1');
+    expect(url(0).searchParams.get('access_token')).toBe('page-token');
+    expect(fetchMock.mock.calls[0][1].method).toBe(method);
+  });
+
+  it('names the missing permission of a refused like', async () => {
+    fetchMock.mockResolvedValueOnce(json({ error: { code: 200 } }, 400));
+
+    await expect(
+      provider.inboxLike(
+        facebookLogin,
+        { commentId: 'c1', threadId: 'c1', postId: 'm1' },
+        true
+      )
+    ).rejects.toMatchObject({
+      code: 'permission',
+      message: expect.stringContaining('like'),
+    });
+  });
+
+  it('is not offered with Instagram Login', () => {
+    expect((new InstagramStandaloneProvider() as any).inboxLike).toBeUndefined();
+  });
 });

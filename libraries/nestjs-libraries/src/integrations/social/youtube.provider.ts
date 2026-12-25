@@ -211,7 +211,8 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       threadId,
       parentId: comment.snippet?.parentId || undefined,
       postId: videoId,
-      postUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(
+      postUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+      commentUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(
         videoId
       )}&lc=${encodeURIComponent(comment.id)}`,
       authorId: comment.snippet?.authorChannelId?.value || undefined,

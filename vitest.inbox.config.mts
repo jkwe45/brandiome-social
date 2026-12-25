@@ -11,6 +11,7 @@ export default defineConfig({
     include: [
       'libraries/nestjs-libraries/src/**/*inbox*.spec.ts',
       'apps/backend/src/**/*inbox*.spec.ts',
+      'apps/frontend/src/components/inbox/*.spec.ts',
     ],
   },
 });

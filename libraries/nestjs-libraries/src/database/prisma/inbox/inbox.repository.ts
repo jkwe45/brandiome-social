@@ -25,6 +25,27 @@ const ofOrganization = (organizationId: string) => ({
   integration: { deletedAt: null as Date | null },
 });
 
+// A comment that waits for an answer. The one definition: counters, the state
+// filter and the lead emails all use it
+export const INBOX_WAITING = {
+  isOwn: false,
+  answeredAt: null as Date | null,
+  resolvedAt: null as Date | null,
+  canReply: true,
+};
+
+export const isInboxWaiting = (item: {
+  isOwn: boolean;
+  answeredAt?: Date | null;
+  resolvedAt?: Date | null;
+  canReply: boolean;
+}) => !item.isOwn && !item.answeredAt && !item.resolvedAt && item.canReply;
+
+export interface InboxPostKey {
+  integrationId: string;
+  postId: string;
+}
+
 @Injectable()
 export class InboxRepository {
   constructor(
@@ -180,6 +201,8 @@ export class InboxRepository {
           authorPicture: comment.authorPicture,
           canReply: comment.canReply,
           postTitle: comment.postTitle,
+          postUrl: comment.postUrl,
+          commentUrl: comment.commentUrl,
           isOwn: comment.isOwn,
           lead: comment.lead,
           syncedAt: new Date(),
@@ -265,32 +288,131 @@ export class InboxRepository {
     });
   }
 
-  list(
+  // The posts with comments of others, with what became of them. One query per
+  // count: the rows are kept for a month only, so the groups stay few
+  async getPostGroups(
     organizationId: string,
-    filters: {
-      integrationId?: string;
-      unread?: boolean;
-      unanswered?: boolean;
-      lead?: boolean;
-      cursor?: string;
-    },
-    take: number
+    integrationId?: string,
+    postId?: string
   ) {
+    const scope = {
+      ...ofOrganization(organizationId),
+      isOwn: false,
+      ...(integrationId ? { integrationId } : {}),
+      ...(postId ? { postId } : {}),
+    };
+    const count = async (where: Prisma.InboxItemWhereInput) => {
+      const groups = await this._items.model.inboxItem.groupBy({
+        by: ['integrationId', 'postId'],
+        where: { AND: [scope, where] },
+        _count: { _all: true },
+      });
+      return new Map(
+        groups.map((g) => [`${g.integrationId}:${g.postId}`, g._count._all])
+      );
+    };
+
+    const [all, waiting, answered, resolved, handled, leads] =
+      await Promise.all([
+        this._items.model.inboxItem.groupBy({
+          by: ['integrationId', 'postId'],
+          where: scope,
+          _count: { _all: true },
+          _max: { publishedAt: true },
+        }),
+        count(INBOX_WAITING),
+        count({ answeredAt: { not: null } }),
+        count({ resolvedAt: { not: null } }),
+        count({
+          OR: [{ answeredAt: { not: null } }, { resolvedAt: { not: null } }],
+        }),
+        count({ lead: true }),
+      ]);
+
+    return all.map((group) => {
+      const key = `${group.integrationId}:${group.postId}`;
+      return {
+        integrationId: group.integrationId,
+        postId: group.postId,
+        total: group._count._all,
+        waiting: waiting.get(key) || 0,
+        answered: answered.get(key) || 0,
+        resolved: resolved.get(key) || 0,
+        handled: handled.get(key) || 0,
+        leads: leads.get(key) || 0,
+        lastAt: group._max.publishedAt!,
+      };
+    });
+  }
+
+  // Title, link and channel of the given posts, one row each
+  getPostHeaders(organizationId: string, keys: InboxPostKey[]) {
     return this._items.model.inboxItem.findMany({
       where: {
         ...ofOrganization(organizationId),
-        isOwn: false,
-        ...(filters.integrationId
-          ? { integrationId: filters.integrationId }
-          : {}),
-        ...(filters.unread ? { readAt: null } : {}),
-        ...(filters.unanswered ? { answeredAt: null } : {}),
-        ...(filters.lead ? { lead: true } : {}),
+        OR: keys.map(({ integrationId, postId }) => ({
+          integrationId,
+          postId,
+        })),
       },
-      include: { integration: { select: channelSelect } },
-      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-      take,
-      ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
+      distinct: ['integrationId', 'postId'],
+      // a row that knows the title first
+      orderBy: [
+        { postTitle: { sort: 'desc', nulls: 'last' } },
+        { publishedAt: 'asc' },
+      ],
+      select: {
+        integrationId: true,
+        postId: true,
+        postTitle: true,
+        postUrl: true,
+        integration: { select: channelSelect },
+      },
+    });
+  }
+
+  // The newest comments of a post, and the waiting ones however old they are
+  async getPostComments(
+    organizationId: string,
+    integrationId: string,
+    postId: string,
+    take: number
+  ) {
+    const where = {
+      ...ofOrganization(organizationId),
+      integrationId,
+      postId,
+    };
+    const orderBy = [{ publishedAt: 'desc' as const }, { id: 'desc' as const }];
+    const [newest, waiting] = await Promise.all([
+      this._items.model.inboxItem.findMany({ where, orderBy, take }),
+      this._items.model.inboxItem.findMany({
+        where: { ...where, ...INBOX_WAITING },
+        orderBy,
+        take,
+      }),
+    ]);
+    return [...new Map([...newest, ...waiting].map((r) => [r.id, r])).values()];
+  }
+
+  markPostRead(organizationId: string, integrationId: string, postId: string) {
+    return this._items.model.inboxItem.updateMany({
+      where: { organizationId, integrationId, postId, readAt: null },
+      data: { readAt: new Date() },
+    });
+  }
+
+  setResolved(organizationId: string, id: string, resolvedAt: Date | null) {
+    return this._items.model.inboxItem.updateMany({
+      where: { id, organizationId, isOwn: false },
+      data: { resolvedAt, ...(resolvedAt ? { readAt: resolvedAt } : {}) },
+    });
+  }
+
+  setLiked(organizationId: string, id: string, likedAt: Date | null) {
+    return this._items.model.inboxItem.updateMany({
+      where: { id, organizationId, isOwn: false },
+      data: { likedAt },
     });
   }
 
@@ -301,8 +423,7 @@ export class InboxRepository {
       integration: { deletedAt: null as Date | null },
       lead: true,
       leadHandledAt: null as Date | null,
-      isOwn: false,
-      answeredAt: null as Date | null,
+      ...INBOX_WAITING,
       publishedAt: { gte: since },
     };
   }
@@ -344,10 +465,10 @@ export class InboxRepository {
     return claimed;
   }
 
-  async getUnreadCounts(organizationId: string) {
+  async getWaitingCounts(organizationId: string) {
     const groups = await this._items.model.inboxItem.groupBy({
       by: ['integrationId'],
-      where: { organizationId, isOwn: false, readAt: null },
+      where: { ...ofOrganization(organizationId), ...INBOX_WAITING },
       _count: { _all: true },
     });
     return Object.fromEntries(

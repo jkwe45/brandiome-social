@@ -1978,6 +1978,12 @@ model InboxItem {
   publishedAt    DateTime
   readAt         DateTime?
   answeredAt     DateTime?
+  // marked as done without a reply
+  resolvedAt     DateTime?
+  // liked from here, set only after the platform confirmed
+  likedAt        DateTime?
+  // the comment's own page on the platform
+  commentUrl     String?
   // SENDING, SENT, FAILED or UNKNOWN (the platform may or may not have it)
   replyState     String?
   replyRequestId String?
@@ -1996,6 +2002,7 @@ model InboxItem {
   @@index([organizationId, isOwn, publishedAt])
   @@index([organizationId, integrationId, publishedAt])
   @@index([integrationId, threadId])
+  @@index([integrationId, postId])
   @@index([lead, leadHandledAt, publishedAt])
   @@index([syncedAt])
 }

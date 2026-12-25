@@ -292,6 +292,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
           postId: post.id,
           postTitle: (post.text || '').slice(0, 200),
           postUrl: post.permalink,
+          commentUrl: r.permalink,
           authorName: r.username || '',
           text: r.text || '',
           publishedAt: new Date(r.timestamp),

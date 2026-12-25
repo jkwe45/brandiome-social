@@ -4,16 +4,21 @@ import { useCallback } from 'react';
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+import { PostKey } from '@gitroom/frontend/components/inbox/inbox.utils';
 
-export interface InboxChannel {
+export interface InboxChannelRef {
   id: string;
   name: string;
   picture?: string;
   identifier: string;
+  canLike: boolean;
+  replyMaxLength?: number;
+}
+
+export interface InboxChannel extends InboxChannelRef {
   disabled: boolean;
   needsReconnect: boolean;
-  unread: number;
-  replyMaxLength?: number;
+  waiting: number;
   lastSyncAt?: string;
   lastSuccessAt?: string;
   errorCode?: string;
@@ -22,32 +27,51 @@ export interface InboxChannel {
 
 export interface InboxComment {
   id: string;
-  integrationId: string;
-  postTitle?: string;
-  postUrl?: string;
+  threadId: string;
   authorName: string;
   authorPicture?: string;
   text: string;
   isOwn: boolean;
   canReply: boolean;
+  waiting: boolean;
   publishedAt: string;
   readAt?: string;
   answeredAt?: string;
+  resolvedAt?: string;
+  likedAt?: string;
+  commentUrl?: string;
   lead?: boolean;
   replyState?: 'SENDING' | 'SENT' | 'FAILED' | 'UNKNOWN';
-  channel?: {
-    id: string;
-    name: string;
-    picture?: string;
-    identifier: string;
-  };
 }
+
+export interface InboxPostCard extends PostKey {
+  total: number;
+  waiting: number;
+  handled: number;
+  lastAt: string;
+  postTitle?: string;
+  postUrl?: string;
+  channel: InboxChannelRef;
+}
+
+export interface InboxThread {
+  threadId: string;
+  comments: InboxComment[];
+}
+
+export interface InboxPost extends InboxPostCard {
+  firstAt: string;
+  truncated: boolean;
+  threads: InboxThread[];
+}
+
+export type InboxState = 'all' | 'waiting' | 'answered' | 'done' | 'leads';
+export type InboxSort = 'waiting' | 'newest' | 'oldest';
 
 export interface InboxFilters {
   integrationId?: string;
-  unread: boolean;
-  unanswered: boolean;
-  lead: boolean;
+  state: InboxState;
+  sort: InboxSort;
 }
 
 const useLoad = () => {
@@ -66,7 +90,7 @@ export const useInboxChannels = (refreshInterval: number) => {
   return useSWR<InboxChannel[]>('/inbox/channels', load, { refreshInterval });
 };
 
-export const useInboxList = (
+export const useInboxPosts = (
   filters: InboxFilters,
   refreshInterval: number
 ) => {
@@ -83,29 +107,30 @@ export const useInboxList = (
         ...(filters.integrationId
           ? { integrationId: filters.integrationId }
           : {}),
-        ...(filters.unread ? { unread: 'true' } : {}),
-        ...(filters.unanswered ? { unanswered: 'true' } : {}),
-        ...(filters.lead ? { lead: 'true' } : {}),
+        state: filters.state,
+        sort: filters.sort,
         ...(index ? { cursor: previous!.nextCursor! } : {}),
       });
-      return `/inbox?${query}`;
+      return `/inbox/posts?${query}`;
     },
-    [filters.integrationId, filters.unread, filters.unanswered, filters.lead]
+    [filters.integrationId, filters.state, filters.sort]
   );
 
   return useSWRInfinite<{
-    items: InboxComment[];
+    items: InboxPostCard[];
     nextCursor: string | null;
-  }>(getKey, load, { refreshInterval, revalidateAll: false });
+  }>(getKey, load, { refreshInterval, revalidateAll: true });
 };
 
-export const useInboxConversation = (
-  id: string | undefined,
-  refreshInterval: number
-) => {
+export const useInboxPost = (post: PostKey | null, refreshInterval: number) => {
   const load = useLoad();
-  return useSWR<{ item: InboxComment; thread: InboxComment[] }>(
-    id ? `/inbox/${id}` : null,
+  return useSWR<InboxPost>(
+    post
+      ? `/inbox/posts/comments?${new URLSearchParams({
+          integrationId: post.integrationId,
+          postId: post.postId,
+        })}`
+      : null,
     load,
     { refreshInterval }
   );

@@ -55,7 +55,7 @@ describe('Threads inbox', () => {
             is_reply_owned_by_me: true,
           }),
           reply('r2', 'r1'),
-          reply('r1', 'p1'),
+          reply('r1', 'p1', { permalink: 'https://threads.net/r1' }),
           reply('spam', 'p1', { hide_status: 'HIDDEN' }),
         ],
       })
@@ -75,6 +75,7 @@ describe('Threads inbox', () => {
       postId: 'p1',
       postTitle: 'Post one',
       postUrl: 'https://threads.net/p1',
+      commentUrl: 'https://threads.net/r1',
       authorName: 'alice',
     });
   });

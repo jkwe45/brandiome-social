@@ -334,6 +334,13 @@ export interface SocialProvider
     text: string
   ): Promise<{ commentId: string }>; // One attempt, never retried. Throws InboxError, 'uncertain' when the reply may have been published
   inboxReplyMaxLength?: number;
+  // Only where the platform has a like for comments. Liking twice must be
+  // harmless. Throws InboxError
+  inboxLike?(
+    integration: Integration,
+    comment: InboxReplyTarget,
+    liked: boolean
+  ): Promise<void>;
 }
 
 export interface AutomationWebhookRequest {
@@ -384,6 +391,7 @@ export interface InboxComment {
   postId: string;
   postTitle?: string;
   postUrl?: string;
+  commentUrl?: string; // The comment's own page, where the platform has one
   authorId?: string;
   authorName: string;
   authorPicture?: string;

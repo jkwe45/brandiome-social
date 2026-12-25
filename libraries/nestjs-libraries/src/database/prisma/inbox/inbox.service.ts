@@ -4,6 +4,7 @@ import { TemporalService } from 'nestjs-temporal-core';
 import {
   InboxRepository,
   INBOX_SENDING_TIMEOUT,
+  isInboxWaiting,
 } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.repository';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
@@ -13,7 +14,7 @@ import {
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import {
-  InboxListDto,
+  InboxPostsDto,
   InboxReplyDto,
   InboxSettingsDto,
 } from '@gitroom/nestjs-libraries/dtos/inbox/inbox.dto';
@@ -40,6 +41,39 @@ const LEADS_PER_EMAIL = 100;
 export const INBOX_RETENTION = 29 * 24 * 3600_000;
 export const INBOX_PURGE_BATCH = 1000;
 const PURGE_BATCHES = 200;
+
+// what one post view shows of the newest and of the waiting comments
+export const INBOX_POST_COMMENTS = 500;
+// one like per account in this time: Instagram locks an account for an hour
+// past 50 requests in 5 seconds
+export const INBOX_LIKE_SPACING = 250;
+const LIKE_TRIES = 8;
+
+type PostGroup = Awaited<ReturnType<InboxRepository['getPostGroups']>>[number];
+
+const STATE_FILTERS: Record<string, (post: PostGroup) => boolean> = {
+  all: () => true,
+  waiting: (post) => post.waiting > 0,
+  answered: (post) => post.answered > 0,
+  done: (post) => post.resolved > 0,
+  leads: (post) => post.leads > 0,
+};
+
+// The place of a post in a sort order. The cursor is the place of the last post
+// of a page, so comments arriving between two pages do not shift the next one
+type Place = [number, number, string];
+const placeOf = (post: PostGroup, sort: string): Place => [
+  sort === 'waiting' && !post.waiting ? 1 : 0,
+  (sort === 'oldest' ? 1 : -1) * post.lastAt.getTime(),
+  `${post.integrationId}:${post.postId}`,
+];
+const comparePlaces = (a: Place, b: Place) =>
+  a[0] - b[0] || a[1] - b[1] || a[2].localeCompare(b[2]);
+const toCursor = (place: Place) => place.join('|');
+const fromCursor = (cursor: string): Place => {
+  const [rank, time, ...key] = cursor.split('|');
+  return [Number(rank), Number(time), key.join('|')];
+};
 
 const reconnect = 'This channel needs to be reconnected';
 
@@ -68,9 +102,9 @@ export class InboxService {
   }
 
   async getChannels(organizationId: string) {
-    const [channels, unread] = await Promise.all([
+    const [channels, waiting] = await Promise.all([
       this._inboxRepository.getChannels(organizationId, this.providers()),
-      this._inboxRepository.getUnreadCounts(organizationId),
+      this._inboxRepository.getWaitingCounts(organizationId),
     ]);
 
     return channels.map(({ inboxSync, providerIdentifier, ...channel }) => ({
@@ -80,10 +114,8 @@ export class InboxService {
       identifier: providerIdentifier,
       disabled: channel.disabled,
       needsReconnect: channel.refreshNeeded || channel.inBetweenSteps,
-      unread: unread[channel.id] || 0,
-      replyMaxLength:
-        this._integrationManager.getSocialIntegration(providerIdentifier)
-          .inboxReplyMaxLength,
+      waiting: waiting[channel.id] || 0,
+      ...this.abilities(providerIdentifier),
       lastSyncAt: inboxSync?.lastSyncAt || null,
       lastSuccessAt: inboxSync?.lastSuccessAt || null,
       errorCode: inboxSync?.errorCode || null,
@@ -91,55 +123,172 @@ export class InboxService {
     }));
   }
 
+  // what the channel's provider can do
+  private abilities(identifier: string) {
+    const provider = this._integrationManager.getSocialIntegration(identifier);
+    return {
+      replyMaxLength: provider?.inboxReplyMaxLength,
+      canLike: !!provider?.inboxLike,
+    };
+  }
+
   private present(item: any) {
     const {
       organizationId,
       replyRequestId,
       replyStartedAt,
-      integration,
       replyState,
       ...rest
     } = item;
 
     return {
       ...rest,
+      waiting: isInboxWaiting(item),
       replyState:
         replyState === 'SENDING' &&
         Date.now() - new Date(replyStartedAt).getTime() > INBOX_SENDING_TIMEOUT
           ? 'UNKNOWN'
           : replyState,
-      ...(integration
-        ? {
-            channel: {
-              id: integration.id,
-              name: integration.name,
-              picture: integration.picture,
-              identifier: integration.providerIdentifier,
-            },
-          }
-        : {}),
     };
   }
 
-  async list(organizationId: string, query: InboxListDto) {
-    const items = await this._inboxRepository.list(
-      organizationId,
-      {
-        integrationId: query.integrationId,
-        unread: query.unread === 'true',
-        unanswered: query.unanswered === 'true',
-        lead: query.lead === 'true',
-        cursor: query.cursor,
-      },
-      INBOX_PAGE_SIZE + 1
+  private presentChannel(integration: {
+    id: string;
+    name: string;
+    picture?: string | null;
+    providerIdentifier: string;
+  }) {
+    return {
+      id: integration.id,
+      name: integration.name,
+      picture: integration.picture,
+      identifier: integration.providerIdentifier,
+      ...this.abilities(integration.providerIdentifier),
+    };
+  }
+
+  async listPosts(organizationId: string, query: InboxPostsDto) {
+    const sort = query.sort || 'waiting';
+    const after = query.cursor ? fromCursor(query.cursor) : null;
+    const posts = (
+      await this._inboxRepository.getPostGroups(
+        organizationId,
+        query.integrationId
+      )
+    )
+      .filter(STATE_FILTERS[query.state || 'all'])
+      .map((post) => ({ post, place: placeOf(post, sort) }))
+      .filter(({ place }) => !after || comparePlaces(place, after) > 0)
+      .sort((a, b) => comparePlaces(a.place, b.place));
+    const page = posts.slice(0, INBOX_PAGE_SIZE);
+
+    const headers = page.length
+      ? await this._inboxRepository.getPostHeaders(
+          organizationId,
+          page.map(({ post: { integrationId, postId } }) => ({
+            integrationId,
+            postId,
+          }))
+        )
+      : [];
+    const headerOf = new Map(
+      headers.map((h) => [`${h.integrationId}:${h.postId}`, h])
     );
-    const page = items.slice(0, INBOX_PAGE_SIZE);
 
     return {
-      items: page.map((item) => this.present(item)),
+      items: page.flatMap(({ post }) => {
+        const header = headerOf.get(`${post.integrationId}:${post.postId}`);
+        return header
+          ? [
+              {
+                ...post,
+                postTitle: header.postTitle,
+                postUrl: header.postUrl,
+                channel: this.presentChannel(header.integration),
+              },
+            ]
+          : [];
+      }),
       nextCursor:
-        items.length > INBOX_PAGE_SIZE ? page[page.length - 1].id : null,
+        posts.length > INBOX_PAGE_SIZE
+          ? toCursor(page[page.length - 1].place)
+          : null,
     };
+  }
+
+  // The waiting threads first, by their newest waiting comment
+  private threadsOf(
+    comments: ReturnType<InboxService['present']>[]
+  ): { threadId: string; comments: any[] }[] {
+    const threads = new Map<string, any[]>();
+    for (const comment of [...comments].sort(
+      (a, b) => a.publishedAt.getTime() - b.publishedAt.getTime()
+    )) {
+      threads.set(comment.threadId, [
+        ...(threads.get(comment.threadId) || []),
+        comment,
+      ]);
+    }
+    const newest = (list: any[]) =>
+      Math.max(0, ...list.map((c) => c.publishedAt.getTime()));
+
+    return [...threads]
+      .map(([threadId, list]) => ({ threadId, comments: list }))
+      .sort(
+        (a, b) =>
+          newest(b.comments.filter((c) => c.waiting)) -
+            newest(a.comments.filter((c) => c.waiting)) ||
+          newest(b.comments) - newest(a.comments)
+      );
+  }
+
+  async getPost(organizationId: string, integrationId: string, postId: string) {
+    const [post] = await this._inboxRepository.getPostGroups(
+      organizationId,
+      integrationId,
+      postId
+    );
+    if (!post) {
+      throw new HttpException('Post not found', HttpStatus.NOT_FOUND);
+    }
+    const [[header], rows] = await Promise.all([
+      this._inboxRepository.getPostHeaders(organizationId, [
+        { integrationId, postId },
+      ]),
+      this._inboxRepository.getPostComments(
+        organizationId,
+        integrationId,
+        postId,
+        INBOX_POST_COMMENTS
+      ),
+    ]);
+    const comments = rows.map((row) => this.present(row));
+
+    return {
+      ...post,
+      postTitle: header.postTitle,
+      postUrl: header.postUrl,
+      channel: this.presentChannel(header.integration),
+      // the date of the post itself is not stored
+      firstAt: new Date(
+        Math.min(...rows.map((row) => row.publishedAt.getTime()))
+      ),
+      truncated: comments.filter((c) => !c.isOwn).length < post.total,
+      threads: this.threadsOf(comments),
+    };
+  }
+
+  async markPostRead(
+    organizationId: string,
+    integrationId: string,
+    postId: string
+  ) {
+    await this._inboxRepository.markPostRead(
+      organizationId,
+      integrationId,
+      postId
+    );
+    return { success: true };
   }
 
   private async getItemOrFail(organizationId: string, id: string) {
@@ -150,26 +299,100 @@ export class InboxService {
     return item;
   }
 
-  async getConversation(organizationId: string, id: string) {
+  private async getCommentOfOthers(organizationId: string, id: string) {
     const item = await this.getItemOrFail(organizationId, id);
-    const thread = await this._inboxRepository.getThread(
-      organizationId,
-      item.integrationId,
-      item.threadId
-    );
-
-    return {
-      item: this.present(item),
-      thread: thread.map((comment) => this.present(comment)),
-    };
+    if (item.isOwn) {
+      throw new HttpException(
+        'This is a reply of the channel',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+    return item;
   }
 
-  async markRead(organizationId: string, id: string) {
-    const item = await this.getItemOrFail(organizationId, id);
-    await this._inboxRepository.markThreadRead(
+  // Done without a reply, or back to waiting
+  async resolve(organizationId: string, id: string, resolved: boolean) {
+    await this.getCommentOfOthers(organizationId, id);
+    await this._inboxRepository.setResolved(
       organizationId,
-      item.integrationId,
-      item.threadId
+      id,
+      resolved ? new Date() : null
+    );
+    return { success: true };
+  }
+
+  // waits for the account's next free slot
+  private async spaceLikes(integration: Integration) {
+    const key = `inbox:like:${integration.providerIdentifier}:${integration.internalId}`;
+    for (let attempt = 0; attempt < LIKE_TRIES; attempt++) {
+      if (await ioRedis.set(key, '1', 'PX', INBOX_LIKE_SPACING, 'NX')) {
+        return;
+      }
+      await timer(INBOX_LIKE_SPACING);
+    }
+    throw new HttpException(
+      'Too many likes at once, try again',
+      HttpStatus.TOO_MANY_REQUESTS
+    );
+  }
+
+  async like(organizationId: string, id: string, liked: boolean) {
+    const item = await this.getCommentOfOthers(organizationId, id);
+    const stored = await this._integrationService.getIntegrationById(
+      organizationId,
+      item.integrationId
+    );
+    if (!this.usable(stored)) {
+      throw new HttpException(reconnect, HttpStatus.BAD_REQUEST);
+    }
+    const provider = this._integrationManager.getSocialIntegration(
+      stored!.providerIdentifier
+    );
+    if (!provider.inboxLike) {
+      throw new HttpException(
+        'This network does not allow likes from other apps',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+    const integration = await this.withCurrentToken(stored!, provider).catch(
+      () => {
+        throw new HttpException(reconnect, HttpStatus.BAD_REQUEST);
+      }
+    );
+    await this.spaceLikes(integration);
+
+    try {
+      await provider.inboxLike(
+        integration,
+        {
+          commentId: item.commentId,
+          threadId: item.threadId,
+          postId: item.postId,
+        },
+        liked
+      );
+    } catch (err: any) {
+      const code = err instanceof InboxError ? err.code : 'failed';
+      this._logger.warn(`Inbox like of ${id} failed: ${err?.message}`);
+      if (code === 'auth') {
+        await this.refreshToken(integration).catch((): null => null);
+      }
+      throw new HttpException(
+        {
+          code,
+          message:
+            err instanceof InboxError
+              ? err.message
+              : 'Could not change the like, try again',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY
+      );
+    }
+
+    await this._inboxRepository.setLiked(
+      organizationId,
+      id,
+      liked ? new Date() : null
     );
     return { success: true };
   }
@@ -383,9 +606,7 @@ export class InboxService {
       ...(body.brandVoice === undefined
         ? {}
         : { brandVoice: body.brandVoice.trim() || null }),
-      ...(body.leadEmails === undefined
-        ? {}
-        : { leadEmails: body.leadEmails }),
+      ...(body.leadEmails === undefined ? {} : { leadEmails: body.leadEmails }),
     });
     return { success: true };
   }
@@ -551,7 +772,7 @@ export class InboxService {
       ))
     ) {
       throw new HttpException(
-        'This comment is already answered or a reply is being sent, reload the conversation',
+        'This comment is already answered or a reply is being sent, reload the page',
         HttpStatus.CONFLICT
       );
     }

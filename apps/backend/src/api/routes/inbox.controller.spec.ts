@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TemporalService } from 'nestjs-temporal-core';
@@ -18,7 +26,9 @@ describe('Inbox API', () => {
   let app: INestApplication;
   let url: string;
   const repository = {
-    list: vi.fn().mockResolvedValue([]),
+    getPostGroups: vi.fn().mockResolvedValue([]),
+    getPostHeaders: vi.fn().mockResolvedValue([]),
+    markPostRead: vi.fn().mockResolvedValue({}),
     getItem: vi.fn().mockResolvedValue(null),
     getSettings: vi.fn().mockResolvedValue(null),
     saveSettings: vi.fn().mockResolvedValue({}),
@@ -31,7 +41,10 @@ describe('Inbox API', () => {
         InboxService,
         { provide: InboxRepository, useValue: repository },
         { provide: IntegrationService, useValue: {} },
-        { provide: IntegrationManager, useValue: {} },
+        {
+          provide: IntegrationManager,
+          useValue: { getSocialIntegration: () => ({}) },
+        },
         { provide: RefreshIntegrationService, useValue: {} },
         { provide: TemporalService, useValue: {} },
         { provide: OpenaiService, useValue: {} },
@@ -64,25 +77,35 @@ describe('Inbox API', () => {
       body: JSON.stringify(body),
     });
 
-  it('lists with the filters of the query, for the caller', async () => {
-    const response = await fetch(`${url}/inbox?lead=true&unread=true`);
+  it('lists the posts of the caller', async () => {
+    const response = await fetch(`${url}/inbox/posts?state=done&sort=oldest`);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ items: [], nextCursor: null });
-    expect(repository.list).toHaveBeenCalledWith(
-      'org1',
-      expect.objectContaining({ lead: true, unread: true, unanswered: false }),
-      31
-    );
+    expect(repository.getPostGroups).toHaveBeenCalledWith('org1', undefined);
   });
 
-  it.each(['lead=yes', 'unread=1', `cursor=${'x'.repeat(65)}`])(
+  it.each(['state=unread', 'sort=random', `cursor=${'x'.repeat(301)}`])(
     'refuses the query %s',
     async (query) => {
-      expect((await fetch(`${url}/inbox?${query}`)).status).toBe(400);
-      expect(repository.list).not.toHaveBeenCalled();
+      expect((await fetch(`${url}/inbox/posts?${query}`)).status).toBe(400);
+      expect(repository.getPostGroups).not.toHaveBeenCalled();
     }
   );
+
+  it('needs the channel and the post of one post', async () => {
+    expect((await fetch(`${url}/inbox/posts/comments`)).status).toBe(400);
+    expect(
+      (await fetch(`${url}/inbox/posts/comments?integrationId=c1&postId=p1`))
+        .status
+    ).toBe(404);
+    expect((await post('/inbox/posts/read', { postId: 'p1' })).status).toBe(
+      400
+    );
+    const read = { integrationId: 'c1', postId: 'p1' };
+    expect((await post('/inbox/posts/read', read)).status).toBe(201);
+    expect(repository.markPostRead).toHaveBeenCalledWith('org1', 'c1', 'p1');
+  });
 
   it('reads the settings, not a comment called "settings"', async () => {
     const response = await fetch(`${url}/inbox/settings`);
@@ -104,9 +127,9 @@ describe('Inbox API', () => {
     }
     expect(repository.saveSettings).not.toHaveBeenCalled();
 
-    expect(
-      (await post('/inbox/settings', { leadEmails: false })).status
-    ).toBe(201);
+    expect((await post('/inbox/settings', { leadEmails: false })).status).toBe(
+      201
+    );
     expect(repository.saveSettings).toHaveBeenCalledWith('org1', {
       leadEmails: false,
     });
@@ -126,7 +149,9 @@ describe('Inbox API', () => {
     const reply = { message: 'Hi', requestId: 'request-1' };
 
     expect((await post('/inbox/i1/reply', reply)).status).toBe(404);
-    expect((await fetch(`${url}/inbox/i1`)).status).toBe(404);
+    for (const action of ['resolve', 'unresolve', 'like', 'unlike']) {
+      expect((await post(`/inbox/i1/${action}`, {})).status).toBe(404);
+    }
     expect(repository.getItem).toHaveBeenCalledWith('org1', 'i1');
   });
 

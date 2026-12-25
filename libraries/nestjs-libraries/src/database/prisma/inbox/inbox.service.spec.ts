@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   InboxService,
   INBOX_DRAFTS_PER_HOUR,
+  INBOX_LIKE_SPACING,
   INBOX_PAGE_SIZE,
   INBOX_PURGE_BATCH,
 } from './inbox.service';
@@ -36,6 +37,7 @@ const setup = () => {
     inboxComments: vi.fn().mockResolvedValue([]),
     inboxReply: vi.fn().mockResolvedValue({ commentId: 'sent' }),
     inboxReplyMaxLength: 10,
+    inboxLike: vi.fn().mockResolvedValue(undefined) as any,
   };
   const repository = {
     getItem: vi.fn(async (org: string) => (org === 'org1' ? item : null)),
@@ -43,15 +45,21 @@ const setup = () => {
     setReplyState: vi.fn().mockResolvedValue({}),
     saveComments: vi.fn().mockResolvedValue(undefined),
     markSync: vi.fn().mockResolvedValue({}),
-    list: vi.fn(),
     purge: vi.fn(),
     getChannels: vi.fn(),
-    getUnreadCounts: vi.fn(),
-    markThreadRead: vi.fn().mockResolvedValue({}),
+    getWaitingCounts: vi.fn(),
+    getPostGroups: vi.fn().mockResolvedValue([]),
+    getPostHeaders: vi.fn().mockResolvedValue([]),
+    getPostComments: vi.fn().mockResolvedValue([]),
+    markPostRead: vi.fn().mockResolvedValue({}),
+    setResolved: vi.fn().mockResolvedValue({}),
+    setLiked: vi.fn().mockResolvedValue({}),
     getSyncChannels: vi.fn(),
-    getThread: vi.fn().mockResolvedValue([
-      { authorName: 'alice', isOwn: false, text: 'x'.repeat(900) },
-    ]),
+    getThread: vi
+      .fn()
+      .mockResolvedValue([
+        { authorName: 'alice', isOwn: false, text: 'x'.repeat(900) },
+      ]),
     getSettings: vi.fn().mockResolvedValue({ brandVoice: 'Warm' }),
     saveSettings: vi.fn().mockResolvedValue({}),
     hasSynced: vi.fn().mockResolvedValue(true),
@@ -66,7 +74,9 @@ const setup = () => {
       },
     ]),
   };
-  const notifications = { sendEmailsToOrg: vi.fn().mockResolvedValue(undefined) };
+  const notifications = {
+    sendEmailsToOrg: vi.fn().mockResolvedValue(undefined),
+  };
   const openai = { draftInboxReply: vi.fn().mockResolvedValue(' Sure ') };
   const integrations = {
     getIntegrationById: vi.fn(async (_org: string, id: string) => ({
@@ -165,23 +175,6 @@ describe('InboxService', () => {
       undefined,
       undefined
     );
-  });
-
-  it('pages the list with a cursor', async () => {
-    t.repository.list.mockResolvedValue(
-      Array.from({ length: INBOX_PAGE_SIZE + 1 }, (_, i) => ({
-        id: `i${i}`,
-        organizationId: 'org1',
-        replyRequestId: 'secret',
-      }))
-    );
-
-    const page = await t.service.list('org1', { unread: 'true' });
-
-    expect(page.items).toHaveLength(INBOX_PAGE_SIZE);
-    expect(page.nextCursor).toBe(`i${INBOX_PAGE_SIZE - 1}`);
-    expect(page.items[0]).not.toHaveProperty('replyRequestId');
-    expect(page.items[0]).not.toHaveProperty('organizationId');
   });
 
   it('cannot reply to a comment of another organization', async () => {
@@ -378,7 +371,9 @@ describe('InboxService', () => {
       expect(html).not.toContain('<img');
       expect(html).toContain('/inbox"');
       const since = t.repository.getLeadOrganizations.mock.calls[0] as any;
-      expect(Date.now() - since[0].getTime()).toBeLessThan(24 * 3600_000 + 5000);
+      expect(Date.now() - since[0].getTime()).toBeLessThan(
+        24 * 3600_000 + 5000
+      );
     });
 
     it('sends nothing when turned off, and keeps going after a failure', async () => {
@@ -437,50 +432,270 @@ describe('InboxService', () => {
       },
       { ...channel, id: 'c2', inboxSync: null },
     ] as any);
-    t.repository.getUnreadCounts.mockResolvedValue({ c1: 3 });
+    t.repository.getWaitingCounts.mockResolvedValue({ c1: 3 });
 
     const [first, second] = await t.service.getChannels('org1');
 
     expect(first).toMatchObject({
-      unread: 3,
+      waiting: 3,
+      canLike: true,
       needsReconnect: true,
       errorCode: 'quota',
     });
-    expect(second).toMatchObject({ unread: 0, errorCode: null });
+    expect(second).toMatchObject({ waiting: 0, errorCode: null });
     expect(JSON.stringify([first, second])).not.toContain('token');
   });
 
-  it('returns a conversation and calls a stuck send unknown', async () => {
-    t.repository.getThread.mockResolvedValue([
-      {
-        id: 'old',
-        replyState: 'SENDING',
-        replyStartedAt: new Date(Date.now() - 3600_000),
-      },
-      { id: 'now', replyState: 'SENDING', replyStartedAt: new Date() },
-    ] as any);
+  const group = (postId: string, extra: any = {}) => ({
+    integrationId: 'c1',
+    postId,
+    total: 2,
+    waiting: 0,
+    answered: 0,
+    resolved: 0,
+    handled: 0,
+    leads: 0,
+    lastAt: new Date('2026-01-01T00:00:00Z'),
+    ...extra,
+  });
+  const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+  const groups = [
+    group('old-waiting', { waiting: 1, lastAt: day(1) }),
+    group('new-answered', { answered: 1, handled: 1, lastAt: day(5) }),
+    group('mid-done', { resolved: 1, handled: 1, lastAt: day(3) }),
+    group('new-waiting', { waiting: 2, leads: 1, lastAt: day(4) }),
+  ];
+  const headersFor = async (_org: string, keys: any[]) =>
+    keys.map((key) => ({
+      ...key,
+      postTitle: `Title ${key.postId}`,
+      postUrl: null,
+      integration: { id: 'c1', name: 'Brand', providerIdentifier: 'fake' },
+    }));
+  const listed = async (query: any) => {
+    t.repository.getPostHeaders.mockImplementation(headersFor);
+    return (await t.service.listPosts('org1', query)).items.map(
+      (p) => p.postId
+    );
+  };
 
-    const conversation = await t.service.getConversation('org1', 'i1');
+  it.each([
+    [{}, ['new-waiting', 'old-waiting', 'new-answered', 'mid-done']],
+    [
+      { sort: 'newest' },
+      ['new-answered', 'new-waiting', 'mid-done', 'old-waiting'],
+    ],
+    [
+      { sort: 'oldest' },
+      ['old-waiting', 'mid-done', 'new-waiting', 'new-answered'],
+    ],
+    [{ state: 'waiting' }, ['new-waiting', 'old-waiting']],
+    [{ state: 'answered' }, ['new-answered']],
+    [{ state: 'done' }, ['mid-done']],
+    [{ state: 'leads' }, ['new-waiting']],
+  ])('lists the posts for %j', async (query, expected) => {
+    t.repository.getPostGroups.mockResolvedValue(groups);
 
-    expect(conversation.thread.map((c: any) => c.replyState)).toEqual([
-      'UNKNOWN',
-      'SENDING',
-    ]);
-    expect(conversation.item).toMatchObject({
-      channel: { identifier: 'fake' },
-    });
+    expect(await listed(query)).toEqual(expected);
+    expect(t.repository.getPostGroups).toHaveBeenCalledWith('org1', undefined);
   });
 
-  it('marks the thread of the caller as read', async () => {
-    await t.service.markRead('org1', 'i1');
-
-    expect(t.repository.markThreadRead).toHaveBeenCalledWith(
-      'org1',
-      'c1',
-      'k1'
+  it('pages the posts by their place, not by their number', async () => {
+    const many = Array.from({ length: INBOX_PAGE_SIZE + 2 }, (_, i) =>
+      group(`p${String(i).padStart(2, '0')}`, {
+        lastAt: new Date(Date.UTC(2026, 0, 1, 0, 60 - i)),
+      })
     );
-    await expect(t.service.markRead('org2', 'i1')).rejects.toMatchObject({
+    t.repository.getPostGroups.mockResolvedValue(many);
+    t.repository.getPostHeaders.mockImplementation(headersFor);
+
+    const first = await t.service.listPosts('org1', {});
+    expect(first.items).toHaveLength(INBOX_PAGE_SIZE);
+    expect(first.items[0]).toMatchObject({
+      postId: 'p00',
+      postTitle: 'Title p00',
+      channel: { id: 'c1', identifier: 'fake', canLike: true },
+    });
+
+    // a new comment arrives on top between the two requests
+    t.repository.getPostGroups.mockResolvedValue([
+      group('fresh', { lastAt: day(9) }),
+      ...many,
+    ]);
+    const next = await t.service.listPosts('org1', {
+      cursor: first.nextCursor!,
+    });
+    expect(next.items.map((p) => p.postId)).toEqual(['p30', 'p31']);
+    expect(next.nextCursor).toBeNull();
+  });
+
+  it('returns a post with the threads that wait first', async () => {
+    const row = (id: string, extra: any) => ({
+      ...item,
+      id,
+      commentId: id,
+      threadId: id,
+      readAt: null,
+      answeredAt: null,
+      resolvedAt: null,
+      publishedAt: day(1),
+      ...extra,
+    });
+    t.repository.getPostGroups.mockResolvedValue([
+      group('p1', { total: 2, waiting: 1 }),
+    ]);
+    t.repository.getPostComments.mockResolvedValue([
+      row('done', { resolvedAt: day(2), publishedAt: day(6) }),
+      row('open', {
+        publishedAt: day(2),
+        replyState: 'SENDING',
+        replyStartedAt: new Date(0),
+        replyRequestId: 'secret',
+      }),
+      row('reply', { threadId: 'done', isOwn: true, publishedAt: day(7) }),
+    ]);
+    t.repository.getPostHeaders.mockResolvedValue([
+      {
+        integrationId: 'c1',
+        postId: 'p1',
+        postTitle: 'Mugs',
+        postUrl: 'https://example.com',
+        integration: { id: 'c1', name: 'Brand', providerIdentifier: 'fake' },
+      },
+    ]);
+
+    const post = await t.service.getPost('org1', 'c1', 'p1');
+
+    expect(post).toMatchObject({
+      postTitle: 'Mugs',
+      total: 2,
+      waiting: 1,
+      truncated: false,
+      channel: { canLike: true, replyMaxLength: 10 },
+    });
+    expect(post.threads.map((thread) => thread.threadId)).toEqual([
+      'open',
+      'done',
+    ]);
+    expect(post.threads[0].comments[0]).toMatchObject({
+      replyState: 'UNKNOWN',
+      waiting: true,
+    });
+    expect(post.threads[1].comments.map((c: any) => c.waiting)).toEqual([
+      false,
+      false,
+    ]);
+    expect(JSON.stringify(post)).not.toContain('secret');
+  });
+
+  it('answers 404 for a post without comments of the caller', async () => {
+    await expect(t.service.getPost('org2', 'c1', 'p1')).rejects.toMatchObject({
       status: 404,
+    });
+    expect(t.repository.getPostComments).not.toHaveBeenCalled();
+  });
+
+  it('marks a post of the caller as read', async () => {
+    await t.service.markPostRead('org1', 'c1', 'p1');
+    expect(t.repository.markPostRead).toHaveBeenCalledWith('org1', 'c1', 'p1');
+  });
+
+  it('closes and reopens a comment of the caller only', async () => {
+    await t.service.resolve('org1', 'i1', true);
+    await t.service.resolve('org1', 'i1', false);
+    expect(t.repository.setResolved.mock.calls).toEqual([
+      ['org1', 'i1', expect.any(Date)],
+      ['org1', 'i1', null],
+    ]);
+    await expect(t.service.resolve('org2', 'i1', true)).rejects.toMatchObject({
+      status: 404,
+    });
+    t.repository.getItem.mockResolvedValue({ ...item, isOwn: true });
+    await expect(t.service.resolve('org1', 'i1', true)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(t.repository.setResolved).toHaveBeenCalledTimes(2);
+  });
+
+  describe('likes', () => {
+    beforeEach(() => {
+      vi.spyOn(ioRedis, 'set').mockResolvedValue('OK' as any);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('marks a like only after the platform confirmed it', async () => {
+      let confirm = () => {};
+      t.provider.inboxLike.mockImplementation(
+        () => new Promise<void>((resolve) => (confirm = resolve))
+      );
+      const liking = t.service.like('org1', 'i1', true);
+      await vi.waitFor(() => expect(t.provider.inboxLike).toHaveBeenCalled());
+      expect(t.repository.setLiked).not.toHaveBeenCalled();
+      confirm();
+      await liking;
+
+      expect(t.provider.inboxLike).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'c1' }),
+        { commentId: 'k1', threadId: 'k1', postId: 'p1' },
+        true
+      );
+      expect(t.repository.setLiked).toHaveBeenCalledWith(
+        'org1',
+        'i1',
+        expect.any(Date)
+      );
+    });
+
+    it('removes a like', async () => {
+      await t.service.like('org1', 'i1', false);
+      expect(t.repository.setLiked).toHaveBeenCalledWith('org1', 'i1', null);
+    });
+
+    it('keeps the state when the platform refuses', async () => {
+      t.provider.inboxLike.mockRejectedValue(
+        new InboxError('permission', 'No permission')
+      );
+      await expect(t.service.like('org1', 'i1', true)).rejects.toMatchObject({
+        status: 422,
+        response: { code: 'permission', message: 'No permission' },
+      });
+      expect(t.repository.setLiked).not.toHaveBeenCalled();
+    });
+
+    it('refuses where the provider cannot like', async () => {
+      t.provider.inboxLike = undefined;
+      await expect(t.service.like('org1', 'i1', true)).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(t.repository.setLiked).not.toHaveBeenCalled();
+    });
+
+    it('does not like for another organization or an own reply', async () => {
+      await expect(t.service.like('org2', 'i1', true)).rejects.toMatchObject({
+        status: 404,
+      });
+      t.repository.getItem.mockResolvedValue({ ...item, isOwn: true });
+      await expect(t.service.like('org1', 'i1', true)).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(t.provider.inboxLike).not.toHaveBeenCalled();
+    });
+
+    it('spaces the likes of one account', async () => {
+      vi.mocked(ioRedis.set).mockResolvedValue(null as any);
+      await expect(t.service.like('org1', 'i1', true)).rejects.toMatchObject({
+        status: 429,
+      });
+      expect(t.provider.inboxLike).not.toHaveBeenCalled();
+      // one slot per account, far under 50 requests in 5 seconds
+      expect(vi.mocked(ioRedis.set)).toHaveBeenCalledWith(
+        expect.stringContaining('inbox:like:fake:'),
+        '1',
+        'PX',
+        INBOX_LIKE_SPACING,
+        'NX'
+      );
+      expect(5000 / INBOX_LIKE_SPACING).toBeLessThan(50);
     });
   });
 
@@ -534,7 +749,10 @@ describe('InboxService', () => {
 
   it.each([
     ['a disconnected channel', { refreshNeeded: true }],
-    ['a channel whose token cannot be renewed', { tokenExpiration: new Date(0) }],
+    [
+      'a channel whose token cannot be renewed',
+      { tokenExpiration: new Date(0) },
+    ],
   ])('sends nothing on %s', async (_name, state) => {
     t.integrations.getIntegrationById.mockResolvedValue({
       ...channel,

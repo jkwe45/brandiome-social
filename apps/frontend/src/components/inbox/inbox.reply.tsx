@@ -1,0 +1,312 @@
+'use client';
+
+import {
+  FC,
+  MutableRefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import clsx from 'clsx';
+import EmojiPicker, { EmojiStyle, Theme } from 'emoji-picker-react';
+import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+import { Button } from '@gitroom/react/form/button';
+import { useToaster } from '@gitroom/react/toaster/toaster';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import {
+  InboxComment,
+  useInboxSettings,
+} from '@gitroom/frontend/components/inbox/use.inbox';
+
+// What was written for a comment, kept while the inbox is open. The request id
+// stays the same until the server answers, so a repeat is not sent twice
+export interface Draft {
+  message: string;
+  requestId: string;
+  sending: boolean;
+}
+export type Drafts = MutableRefObject<Map<string, Draft>>;
+
+export const ReplyBox: FC<{
+  target: InboxComment;
+  drafts: Drafts;
+  maxLength?: number;
+  blocked: string;
+  focus: boolean;
+  sent: (ok: boolean) => void;
+}> = ({ target, drafts, maxLength, blocked, focus, sent }) => {
+  const fetch = useFetch();
+  const toaster = useToaster();
+  const t = useT();
+  const user = useUser();
+  const { data: settings } = useInboxSettings();
+  const canDraft = !!settings?.aiDrafts && !!user?.tier?.ai;
+  const stored = () => {
+    const draft = drafts.current.get(target.id) || {
+      message: '',
+      requestId: makeId(16),
+      sending: false,
+    };
+    drafts.current.set(target.id, draft);
+    return draft;
+  };
+  const [message, setText] = useState(() => stored().message);
+  const [sending, setSending] = useState(() => stored().sending);
+  const [drafting, setDrafting] = useState(false);
+  const [picker, setPicker] = useState(false);
+  // the suggestion in the box: only an empty or untouched box is replaced
+  const lastDraft = useRef('');
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  const setMessage = useCallback(
+    (next: string | ((current: string) => string)) =>
+      setText((current) => {
+        const value = typeof next === 'function' ? next(current) : next;
+        stored().message = value;
+        return value;
+      }),
+    []
+  );
+
+  // only a box the user opened takes the focus: it would scroll the page
+  useEffect(() => {
+    if (focus) {
+      input.current?.focus({ preventScroll: true });
+    }
+  }, []);
+
+  const unknown = target.replyState === 'UNKNOWN';
+  const again = unknown || !!target.answeredAt;
+  const inFlight = sending || target.replyState === 'SENDING';
+  const tooLong = !!maxLength && message.trim().length > maxLength;
+
+  // what the platform or the server said, in the user's language
+  const failure = (status: number, body: any): string => {
+    const known: Record<string, string> = {
+      auth: t(
+        'inbox_reconnect_channel',
+        'This channel needs to be reconnected'
+      ),
+      permission: t('inbox_error_permission', String(body?.message)),
+      quota: t('inbox_error_quota', String(body?.message)),
+      rejected: t('inbox_reply_rejected', 'The platform refused the reply'),
+      failed: t('inbox_reply_failed', 'The reply was not sent, try again'),
+    };
+    if (status === 409) {
+      return t(
+        'inbox_reply_conflict',
+        'This comment is already answered or a reply is being sent, check the conversation'
+      );
+    }
+    if (known[body?.code]) {
+      return known[body.code];
+    }
+    // a gateway answer says nothing about the reply itself
+    return status < 500 && typeof body?.message === 'string'
+      ? body.message
+      : t(
+          'inbox_reply_unknown',
+          'The reply may or may not have been sent, check the post before sending it again'
+        );
+  };
+
+  const send = async () => {
+    const draft = stored();
+    // state updates come too late for a second click, the draft does not
+    if (draft.sending || inFlight || tooLong || !message.trim()) {
+      return;
+    }
+    draft.sending = true;
+    setSending(true);
+    let ok = false;
+    try {
+      const response = await fetch(`/inbox/${target.id}/reply`, {
+        method: 'POST',
+        body: JSON.stringify({
+          message: message.trim(),
+          requestId: draft.requestId,
+          again,
+        }),
+      });
+      draft.requestId = makeId(16);
+      ok = response.ok;
+      if (ok) {
+        setMessage('');
+        draft.message = '';
+        toaster.show(t('inbox_reply_sent', 'Reply sent'), 'success');
+      } else {
+        const body = await response.json().catch((): null => null);
+        toaster.show(failure(response.status, body), 'warning');
+      }
+    } catch (err) {
+      toaster.show(
+        t(
+          'inbox_reply_unknown',
+          'The reply may or may not have been sent, check the post before sending it again'
+        ),
+        'warning'
+      );
+    } finally {
+      draft.sending = false;
+      setSending(false);
+      sent(ok);
+    }
+  };
+
+  // fills the box, sending stays the user's own click
+  const suggest = async () => {
+    setDrafting(true);
+    try {
+      const response = await fetch(`/inbox/${target.id}/draft`, {
+        method: 'POST',
+      });
+      if (!response.ok) {
+        throw new Error(String(response.status));
+      }
+      const { draft: text } = await response.json();
+      const replaced = lastDraft.current;
+      lastDraft.current = text;
+      // what was typed meanwhile stays
+      setMessage((current) =>
+        !current.trim() || current === replaced ? text : current
+      );
+    } catch (err: any) {
+      toaster.show(
+        err?.message === '429'
+          ? t('inbox_draft_limit', 'Too many drafts, try again later')
+          : t('inbox_draft_failed', 'Could not write a draft, try again'),
+        'warning'
+      );
+    } finally {
+      setDrafting(false);
+    }
+  };
+
+  const insert = (emoji: string) => {
+    const at = input.current?.selectionStart ?? message.length;
+    setMessage(message.slice(0, at) + emoji + message.slice(at));
+    setPicker(false);
+    input.current?.focus({ preventScroll: true });
+  };
+
+  if (blocked) {
+    return <div className="text-[13px] text-red-700">{blocked}</div>;
+  }
+
+  return (
+    <div data-testid="inbox-reply-box" className="flex flex-col gap-[8px]">
+      <div className="text-[12px] text-textItemBlur">
+        {t('inbox_reply_for', 'Reply to {{name}}', {
+          name: target.authorName,
+          interpolation: { escapeValue: false },
+        })}
+      </div>
+      {unknown && (
+        <div role="alert" className="text-[13px] text-amber-800">
+          {t(
+            'inbox_reply_unknown',
+            'The reply may or may not have been sent, check the post before sending it again'
+          )}
+        </div>
+      )}
+      {target.replyState === 'FAILED' && (
+        <div role="alert" className="text-[13px] text-red-700">
+          {t('inbox_reply_failed', 'The reply was not sent, try again')}
+        </div>
+      )}
+      {!unknown && !!target.answeredAt && (
+        <div className="text-[13px] text-textItemBlur">
+          {t('inbox_already_answered', 'This comment is already answered')}
+        </div>
+      )}
+      <textarea
+        ref={input}
+        value={message}
+        onChange={(event) => setMessage(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            send();
+          }
+        }}
+        rows={2}
+        maxLength={maxLength}
+        disabled={inFlight}
+        aria-label={t('inbox_your_reply', 'Your reply')}
+        placeholder={t('inbox_your_reply', 'Your reply')}
+        className="w-full rounded-[12px] border border-newTableBorder focus:border-btnPrimary bg-newBgColorInner px-[12px] py-[10px] text-[14px] outline-none resize-y min-h-[68px]"
+      />
+      <div className="flex flex-wrap items-center gap-[8px]">
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setPicker(!picker)}
+            disabled={inFlight}
+            aria-expanded={picker}
+            aria-label={t('insert_emoji', 'Insert Emoji')}
+            title={t('insert_emoji', 'Insert Emoji')}
+            className="w-[36px] h-[36px] rounded-full border border-newTableBorder hover:bg-boxHover"
+          >
+            <span aria-hidden>🙂</span>
+          </button>
+          {picker && (
+            <>
+              <div
+                className="fixed inset-0 z-[499]"
+                onClick={() => setPicker(false)}
+              />
+              {/* fixed: the scrolling column would cut a picker inside it */}
+              <div className="fixed z-[500] bottom-[16px] inset-x-[8px] mx-auto max-w-[350px]">
+                <EmojiPicker
+                  height={360}
+                  width="100%"
+                  theme={Theme.LIGHT}
+                  // the system's own emoji: no images from a CDN
+                  emojiStyle={EmojiStyle.NATIVE}
+                  onEmojiClick={(e) => insert(e.emoji)}
+                />
+              </div>
+            </>
+          )}
+        </div>
+        {canDraft && (
+          <button
+            type="button"
+            onClick={suggest}
+            disabled={
+              drafting ||
+              inFlight ||
+              (!!message.trim() && message !== lastDraft.current)
+            }
+            className="h-[36px] px-[14px] rounded-full border border-newTableBorder text-[13px] hover:bg-boxHover disabled:opacity-50 disabled:cursor-default"
+          >
+            {drafting
+              ? t('inbox_drafting', 'Writing…')
+              : t('inbox_draft_reply', 'Draft reply')}
+          </button>
+        )}
+        <div
+          className={clsx(
+            'flex-1 text-end text-[12px] font-mono',
+            tooLong ? 'text-red-700' : 'text-textItemBlur'
+          )}
+        >
+          {!!maxLength && `${message.length}/${maxLength}`}
+        </div>
+        <Button
+          onClick={send}
+          loading={inFlight}
+          disabled={inFlight || tooLong || !message.trim()}
+          className="!h-[36px] rounded-full"
+        >
+          {again
+            ? t('inbox_send_again', 'Send another reply')
+            : t('inbox_send_reply', 'Send reply')}
+        </Button>
+      </div>
+    </div>
+  );
+};

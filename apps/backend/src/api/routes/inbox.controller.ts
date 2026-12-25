@@ -4,7 +4,8 @@ import { Organization } from '@prisma/client';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { InboxService } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.service';
 import {
-  InboxListDto,
+  InboxPostDto,
+  InboxPostsDto,
   InboxReplyDto,
   InboxSettingsDto,
 } from '@gitroom/nestjs-libraries/dtos/inbox/inbox.dto';
@@ -19,12 +20,36 @@ import {
 export class InboxController {
   constructor(private _inboxService: InboxService) {}
 
-  @Get('/')
-  async list(
+  @Get('/posts')
+  async posts(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: InboxListDto
+    @Query() query: InboxPostsDto
   ) {
-    return this._inboxService.list(org.id, query);
+    return this._inboxService.listPosts(org.id, query);
+  }
+
+  @Get('/posts/comments')
+  async post(
+    @GetOrgFromRequest() org: Organization,
+    @Query() query: InboxPostDto
+  ) {
+    return this._inboxService.getPost(
+      org.id,
+      query.integrationId,
+      query.postId
+    );
+  }
+
+  @Post('/posts/read')
+  async markRead(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: InboxPostDto
+  ) {
+    return this._inboxService.markPostRead(
+      org.id,
+      body.integrationId,
+      body.postId
+    );
   }
 
   @Get('/channels')
@@ -51,20 +76,33 @@ export class InboxController {
     return this._inboxService.saveSettings(org.id, body);
   }
 
-  @Get('/:id')
-  async conversation(
+  @Post('/:id/resolve')
+  async resolve(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string
   ) {
-    return this._inboxService.getConversation(org.id, id);
+    return this._inboxService.resolve(org.id, id, true);
   }
 
-  @Post('/:id/read')
-  async markRead(
+  @Post('/:id/unresolve')
+  async unresolve(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string
   ) {
-    return this._inboxService.markRead(org.id, id);
+    return this._inboxService.resolve(org.id, id, false);
+  }
+
+  @Post('/:id/like')
+  async like(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
+    return this._inboxService.like(org.id, id, true);
+  }
+
+  @Post('/:id/unlike')
+  async unlike(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    return this._inboxService.like(org.id, id, false);
   }
 
   @Post('/:id/reply')
@@ -78,10 +116,7 @@ export class InboxController {
 
   @Post('/:id/draft')
   @CheckPolicies([AuthorizationActions.Create, Sections.AI])
-  async draft(
-    @GetOrgFromRequest() org: Organization,
-    @Param('id') id: string
-  ) {
+  async draft(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
     return this._inboxService.draft(org.id, id);
   }
 }

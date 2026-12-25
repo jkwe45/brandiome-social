@@ -8,30 +8,40 @@ import React, {
   useState,
 } from 'react';
 import clsx from 'clsx';
-import dayjs from 'dayjs';
+import { useSearchParams } from 'next/navigation';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-import { Button } from '@gitroom/react/form/button';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
-import {
-  InboxChannels,
-  useInboxProblem,
-} from '@gitroom/frontend/components/inbox/inbox.channels';
-import { InboxConversation } from '@gitroom/frontend/components/inbox/inbox.conversation';
-import { InboxLeadLabel } from '@gitroom/frontend/components/inbox/inbox.lead.label';
-import { InboxSettingsForm } from '@gitroom/frontend/components/inbox/inbox.settings';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
+import { PostCard } from '@gitroom/frontend/components/inbox/inbox.post.card';
+import { InboxPostView } from '@gitroom/frontend/components/inbox/inbox.post';
+import { useInboxProblem } from '@gitroom/frontend/components/inbox/inbox.problem';
+import { Draft } from '@gitroom/frontend/components/inbox/inbox.reply';
+import { InboxSettingsForm } from '@gitroom/frontend/components/inbox/inbox.settings';
+import { InboxToolbar } from '@gitroom/frontend/components/inbox/inbox.toolbar';
 import {
-  InboxChannel,
+  postKey,
+  splitPostKey,
+} from '@gitroom/frontend/components/inbox/inbox.utils';
+import {
+  InboxFilters,
   useInboxChannels,
-  useInboxList,
+  useInboxPosts,
 } from '@gitroom/frontend/components/inbox/use.inbox';
 
 // the screen reads the database, so it only polls fast right after a refresh
 const POLL = 60_000;
 const POLL_AFTER_REFRESH = 3_000;
 const AFTER_REFRESH = 30_000;
+// the same width as the `mobile` screens of the styles
+const PHONE = '(max-width: 1025px)';
+
+// the chosen post lives in the address, so reload and back keep it
+const showPost = (key: string | null, replace = false) => {
+  const url = key ? `/inbox?post=${encodeURIComponent(key)}` : '/inbox';
+  window.history[replace ? 'replaceState' : 'pushState'](null, '', url);
+};
 
 export const Inbox = () => {
   const fetch = useFetch();
@@ -39,13 +49,14 @@ export const Inbox = () => {
   const t = useT();
   const problemOf = useInboxProblem();
   const modals = useModals();
-  const [integrationId, setIntegrationId] = useState<string | undefined>();
-  const [unread, setUnread] = useState(false);
-  const [unanswered, setUnanswered] = useState(false);
-  const [lead, setLead] = useState(false);
-  const [selected, setSelected] = useState<string | undefined>();
+  const selected = useSearchParams().get('post');
+  const [filters, setFilters] = useState<InboxFilters>({
+    state: 'all',
+    sort: 'waiting',
+  });
   const [refreshing, setRefreshing] = useState(false);
-  // phones hide the list behind a conversation, which loses its scroll position
+  const drafts = useRef(new Map<string, Draft>());
+  // phones hide the list behind a post, which loses its scroll position
   const listRef = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
   const interval = refreshing ? POLL_AFTER_REFRESH : POLL;
@@ -62,7 +73,22 @@ export const Inbox = () => {
     setSize,
     mutate: reloadList,
     isLoading,
-  } = useInboxList({ integrationId, unread, unanswered, lead }, interval);
+  } = useInboxPosts(filters, interval);
+
+  // a post can come with a new comment while the first one was on the page
+  const posts = [
+    ...new Map(
+      (pages?.flatMap((page) => page.items) || []).map((p) => [postKey(p), p])
+    ).values(),
+  ];
+  const first = posts[0] && postKey(posts[0]);
+
+  // beside the list there is room: the first post opens by itself
+  useEffect(() => {
+    if (!selected && first && !window.matchMedia(PHONE).matches) {
+      showPost(first, true);
+    }
+  }, [selected, first]);
 
   useEffect(() => {
     if (!refreshing) {
@@ -72,16 +98,23 @@ export const Inbox = () => {
     return () => clearTimeout(timeout);
   }, [refreshing]);
 
-  const open = useCallback((id: string) => {
-    listScroll.current = listRef.current?.scrollTop || 0;
-    setSelected(id);
-  }, []);
-
   useLayoutEffect(() => {
     if (!selected && listRef.current) {
       listRef.current.scrollTop = listScroll.current;
     }
   }, [selected]);
+
+  const open = (key: string) => {
+    listScroll.current = listRef.current?.scrollTop || 0;
+    showPost(key);
+  };
+
+  const change = (next: Partial<InboxFilters>) => {
+    setFilters((current) => ({ ...current, ...next }));
+    listScroll.current = 0;
+    listRef.current?.scrollTo(0, 0);
+    showPost(null, true);
+  };
 
   const changed = useCallback(() => {
     reloadList();
@@ -113,18 +146,9 @@ export const Inbox = () => {
     });
   }, [t]);
 
-  // only the problems that stop a reply: a read limit does not
-  const blockedReason = useCallback(
-    (channel: InboxChannel) =>
-      channel.needsReconnect || channel.disabled || channel.errorCode === 'auth'
-        ? problemOf(channel)
-        : '',
-    [problemOf]
-  );
-
   if (channelsError) {
     return (
-      <div className="bg-newBgColorInner flex-1 p-[20px] text-red-600">
+      <div className="bg-newBgColorInner flex-1 p-[20px] text-red-700">
         {t('inbox_could_not_load', 'Could not load, try again')}
       </div>
     );
@@ -147,143 +171,87 @@ export const Inbox = () => {
     );
   }
 
-  const items = pages?.flatMap((page) => page.items) || [];
+  const current = splitPostKey(selected);
   const hasMore = !!pages?.[pages.length - 1]?.nextCursor;
   const shown = channels.filter(
-    (c) => !integrationId || c.id === integrationId
+    (c) => !filters.integrationId || c.id === filters.integrationId
   );
   const problems = shown.filter((c) => !!problemOf(c));
+  const channel = channels.find((c) => c.id === current?.integrationId);
+  // only the problems that stop a reply: a read limit does not
+  const blocked =
+    channel &&
+    (channel.needsReconnect || channel.disabled || channel.errorCode === 'auth')
+      ? problemOf(channel)
+      : '';
+  const allAnswered =
+    filters.state === 'all' && !!posts.length && shown.every((c) => !c.waiting);
 
-  const toggle = (label: string, value: boolean, set: (v: boolean) => void) => (
-    <button
-      type="button"
-      aria-pressed={value}
-      onClick={() => set(!value)}
-      className={clsx(
-        'h-[32px] px-[12px] rounded-[8px] border border-newTableBorder text-[13px]',
-        value ? 'bg-boxFocused text-textItemFocused' : 'text-textItemBlur'
-      )}
-    >
-      {label}
-    </button>
-  );
+  const emptyList =
+    filters.state === 'all'
+      ? t('inbox_no_comments_yet', 'No comments yet')
+      : filters.state === 'waiting'
+      ? t('inbox_all_done', 'Nothing left to answer')
+      : t('inbox_empty', 'No comments here');
 
   return (
-    <>
-      <div
-        data-fill-screen
-        className="bg-newBgColorInner w-[240px] compact:w-[200px] shrink-0 mobile:w-full min-h-0 overflow-y-auto p-[12px]"
-      >
-        <InboxChannels
-          channels={channels}
-          selected={integrationId}
-          select={(id) => {
-            setIntegrationId(id);
-            setSelected(undefined);
-            listScroll.current = 0;
-            listRef.current?.scrollTo(0, 0);
-          }}
-        />
-      </div>
+    <div
+      data-fill-screen
+      className="bg-newBgColorInner flex-1 min-w-0 min-h-0 flex flex-col"
+    >
       <div
         className={clsx(
-          'bg-newBgColorInner w-[340px] compact:w-[300px] shrink-0 mobile:w-full mobile:flex-1 min-h-0 p-[12px] flex flex-col gap-[10px]',
-          selected && 'mobile:hidden'
+          'shrink-0 flex flex-col gap-[8px] p-[12px] border-b border-newTableBorder',
+          current && 'mobile:hidden'
         )}
       >
-        <div className="flex flex-wrap gap-[8px]">
-          {toggle(t('inbox_unread', 'Unread'), unread, setUnread)}
-          {toggle(
-            t('inbox_unanswered', 'Unanswered'),
-            unanswered,
-            setUnanswered
-          )}
-          {toggle(t('inbox_leads', 'Leads'), lead, setLead)}
-          <button
-            type="button"
-            onClick={openSettings}
-            className="h-[32px] px-[12px] rounded-[8px] border border-newTableBorder text-[13px] text-textItemBlur"
-          >
-            {t('inbox_settings', 'Inbox settings')}
-          </button>
-          <Button
-            onClick={refresh}
-            loading={refreshing}
-            className="!h-[32px] !px-[12px] rounded-[8px] text-[13px] ms-auto"
-          >
-            {t('inbox_refresh', 'Refresh')}
-          </Button>
-        </div>
-        {problems.map((channel) => (
-          <div
-            key={channel.id}
-            role="alert"
-            className="text-[13px] text-red-600"
-          >
-            {channel.name}: {problemOf(channel)}
+        <InboxToolbar
+          channels={channels}
+          filters={filters}
+          change={change}
+          refresh={refresh}
+          refreshing={refreshing}
+          openSettings={openSettings}
+        />
+        {problems.map((c) => (
+          <div key={c.id} role="alert" className="text-[13px] text-red-700">
+            {c.name}: {problemOf(c)}
           </div>
         ))}
+      </div>
+      <div className="flex-1 min-h-0 flex">
         <div
           ref={listRef}
           data-testid="inbox-list"
-          className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-[10px]"
+          className={clsx(
+            'w-[300px] shrink-0 mobile:w-full min-h-0 overflow-y-auto p-[12px] flex flex-col gap-[8px] border-e border-newTableBorder mobile:border-e-0',
+            current && 'mobile:hidden'
+          )}
         >
+          {allAnswered && (
+            <div className="text-[13px] text-textItemBlur text-center py-[4px]">
+              {t('inbox_all_done', 'Nothing left to answer')}
+            </div>
+          )}
           {listError ? (
-            <div className="text-[14px] text-red-600">
+            <div className="text-[14px] text-red-700">
               {t('inbox_could_not_load', 'Could not load, try again')}
             </div>
           ) : isLoading ? (
             <LoadingComponent width={40} height={40} />
-          ) : !items.length ? (
+          ) : !posts.length ? (
             <div className="text-[14px] text-textItemBlur py-[20px] text-center">
-              {t('inbox_empty', 'No comments here')}
+              {emptyList}
             </div>
           ) : (
-            <ul className="flex flex-col gap-[4px]">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => open(item.id)}
-                    aria-current={selected === item.id}
-                    className={clsx(
-                      'w-full text-start flex flex-col gap-[2px] p-[10px] rounded-[8px] hover:bg-boxHover',
-                      selected === item.id && 'bg-boxHover'
-                    )}
-                  >
-                    <span className="flex items-center gap-[6px] text-[13px]">
-                      {!item.readAt && (
-                        <span
-                          className="w-[8px] h-[8px] shrink-0 rounded-full bg-forth"
-                          aria-label={t('inbox_unread', 'Unread')}
-                        />
-                      )}
-                      <span
-                        className={clsx(
-                          'truncate flex-1',
-                          !item.readAt && 'font-[700]'
-                        )}
-                      >
-                        {item.authorName}
-                      </span>
-                      {item.lead && <InboxLeadLabel />}
-                      <span className="text-[11px] text-textItemBlur">
-                        {dayjs(item.publishedAt).format(
-                          t('inbox_date_format', 'MMM D')
-                        )}
-                      </span>
-                    </span>
-                    <span className="text-[13px] line-clamp-2 break-words">
-                      {item.text}
-                    </span>
-                    <span className="text-[11px] text-textItemBlur truncate">
-                      {[item.channel?.name, item.postTitle]
-                        .filter(Boolean)
-                        .join(' · ')}
-                      {!!item.answeredAt &&
-                        ` · ${t('inbox_answered', 'Answered')}`}
-                    </span>
-                  </button>
+            <ul className="flex flex-col gap-[8px]">
+              {posts.map((post) => (
+                <li key={postKey(post)}>
+                  <PostCard
+                    post={post}
+                    selected={selected === postKey(post)}
+                    open={() => open(postKey(post))}
+                  />
                 </li>
               ))}
             </ul>
@@ -292,46 +260,47 @@ export const Inbox = () => {
             <button
               type="button"
               onClick={() => setSize(size + 1)}
-              className="text-[13px] underline text-textItemBlur hover:text-newTextColor"
+              className="shrink-0 h-[36px] rounded-full border border-newTableBorder text-[13px] hover:bg-boxHover"
             >
               {t('inbox_load_more', 'Load more')}
             </button>
           )}
         </div>
+        <div
+          key={selected || 'none'}
+          data-testid="inbox-post"
+          className={clsx(
+            'flex-1 min-w-0 min-h-0 overflow-y-auto p-[20px] mobile:p-[12px] bg-newBgColor flex flex-col gap-[12px]',
+            !current && 'mobile:hidden'
+          )}
+        >
+          {current ? (
+            <>
+              <button
+                type="button"
+                onClick={() => showPost(null)}
+                className="hidden mobile:block self-start text-[14px] text-textItemFocused"
+              >
+                ← {t('inbox_back', 'Back to the list')}
+              </button>
+              <InboxPostView
+                post={current}
+                drafts={drafts}
+                refreshInterval={interval}
+                blocked={blocked}
+                changed={changed}
+              />
+            </>
+          ) : (
+            !isLoading &&
+            !!posts.length && (
+              <div className="flex-1 flex items-center justify-center text-textItemBlur text-[14px]">
+                {t('inbox_select_post', 'Choose a post to see its comments')}
+              </div>
+            )
+          )}
+        </div>
       </div>
-      <div
-        className={clsx(
-          'bg-newBgColorInner flex-1 min-w-0 min-h-0 p-[20px] mobile:p-[12px] flex flex-col gap-[12px]',
-          !selected && 'mobile:hidden'
-        )}
-      >
-        {selected ? (
-          <>
-            <button
-              type="button"
-              onClick={() => setSelected(undefined)}
-              className="hidden mobile:block self-start text-[14px] underline"
-            >
-              {t('inbox_back', 'Back to the list')}
-            </button>
-            <InboxConversation
-              key={selected}
-              id={selected}
-              channels={channels}
-              refreshInterval={interval}
-              blockedReason={blockedReason}
-              changed={changed}
-            />
-          </>
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-textItemBlur text-[14px]">
-            {t(
-              'inbox_select_comment',
-              'Choose a comment to see the conversation'
-            )}
-          </div>
-        )}
-      </div>
-    </>
+    </div>
   );
 };
