@@ -278,6 +278,19 @@ section[id] { scroll-margin-top: 16px; }
 .legal { margin-top: 24px; max-width: 80ch; color: var(--muted); font-size: 0.875rem; }
 .copy { margin-top: 16px; color: var(--muted); font-size: 0.875rem; }
 
+/* legal pages */
+.doc { padding-top: 40px; padding-bottom: 88px; }
+.doc > * { max-width: 760px; }
+.doc h1 { font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.08; overflow-wrap: break-word; }
+.doc-note { margin-top: 20px; padding: 14px 18px; border-radius: 14px; background: var(--halo); }
+.doc h2 { margin-top: 40px; font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.01em; }
+.doc section p, .doc section ul { margin-top: 12px; }
+.doc section ul { padding-left: 22px; list-style: disc; }
+.doc section li + li { margin-top: 8px; }
+.doc section .doc-links { padding-left: 0; list-style: none; }
+.doc-links a { display: inline-block; padding: 8px 0; }
+.doc-links li + li { margin-top: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }

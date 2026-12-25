@@ -6,10 +6,13 @@ import sys
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
-from build import ASSET_PREFIX, DIST, LANGS, NETWORKS, ROBOTS_DISALLOW, load, network_label
+from build import ASSET_PREFIX, DIST, LANGS, NETWORKS, ROBOTS_DISALLOW, legal_docs, load, network_label
 
 # Hosts the page may link to; anything else is treated as a typo or an unwanted external link.
-ALLOWED_HOSTS = {"social.brandiome.com", "social.brandiome.ru", "brandiome.com", "brandiome.ru", "github.com"}
+ALLOWED_HOSTS = {"social.brandiome.com", "social.brandiome.ru", "brandiome.com", "brandiome.ru", "github.com",
+                 # linked from the legal pages
+                 "www.youtube.com", "policies.google.com", "security.google.com", "developers.google.com"}
+INTERNAL = {"/terms/", "/privacy/", "/#features", "/#networks", "/#pricing", "/#faq"}
 VOID = {"meta", "link", "img", "br", "input", "path", "circle"}
 
 
@@ -94,7 +97,7 @@ def check_links(page, raw, fail):
             if url.startswith("#"):
                 if url[1:] not in ids:
                     fail(f"missing anchor {url}")
-            elif url == "/" or url.startswith(ASSET_PREFIX):
+            elif url == "/" or url.startswith((ASSET_PREFIX, "mailto:")) or url in INTERNAL:
                 continue
             else:
                 parts = urlsplit(url)
@@ -129,6 +132,26 @@ def check_content(page, c, fail):
         fail("unexpected script")
 
 
+def check_legal(lang, c, doc, errors):
+    def fail(message):
+        errors.append(f"{lang}/{doc['slug']}: {message}")
+
+    raw = (DIST / f"{lang}-{doc['slug']}.html").read_text(encoding="utf-8")
+    page = Page(raw)
+    text = "".join(page.text)
+    if len(page.all("h1")) != 1 or page.title != doc["title"]:
+        fail("h1 or title mismatch")
+    if [a.get("href") for a in page.all("link", rel="canonical")] != [f"{c['host']}/{doc['slug']}/"]:
+        fail("canonical mismatch")
+    for section in doc["sections"]:
+        for value in [section["h"], *section.get("p", ()), *section.get("l", ())]:
+            if any(part not in text for part in value.split("{email}")):
+                fail(f"text not rendered: {value}")
+    if "{" in text:
+        fail("unresolved placeholder")
+    check_links(page, raw, fail)
+
+
 def check_lang(lang, errors):
     def fail(message):
         errors.append(f"{lang}: {message}")
@@ -146,8 +169,11 @@ def check_lang(lang, errors):
         if line not in robots:
             fail(f"robots missing line: {line}")
     sitemap = (DIST / f"sitemap-{lang}.xml").read_text(encoding="utf-8")
-    if re.findall(r"<loc>(.*?)</loc>", sitemap) != [c["host"] + "/"]:
-        fail("sitemap must list only /")
+    slugs = [doc["slug"] for doc in legal_docs(lang)]
+    if re.findall(r"<loc>(.*?)</loc>", sitemap) != [f"{c['host']}/"] + [f"{c['host']}/{slug}/" for slug in slugs]:
+        fail("sitemap must list / and the legal pages")
+    for doc in legal_docs(lang):
+        check_legal(lang, c, doc, errors)
 
 
 def main():

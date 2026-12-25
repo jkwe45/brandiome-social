@@ -83,6 +83,14 @@ social.brandiome.ru {
 		encode zstd gzip
 		file_server
 	}
+	@legal path_regexp doc ^/(terms|privacy)/?$
+	handle @legal {
+		import landing_headers
+		root * /srv/landing
+		rewrite * /ru-{re.doc.1}.html
+		encode zstd gzip
+		file_server
+	}
 	handle /robots.txt {
 		root * /srv/landing
 		rewrite * /robots-ru.txt

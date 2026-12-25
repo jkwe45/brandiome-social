@@ -14,6 +14,7 @@ ASSET_PREFIX = "/landing-assets/"
 LANGS = ("ru", "en")
 OG_LOCALE = {"ru": "ru_RU", "en": "en_US"}
 YEAR = 2026
+CONTACT_EMAIL = "hello@brandiome.com"
 ROBOTS_DISALLOW = ("/auth", "/api/", "/launches")
 
 # Network ids match icon file names. Meta networks carry an asterisk when meta_star is set.
@@ -92,8 +93,10 @@ def icon_img(assets, key, size, lazy=True):
             f'width="{size}" height="{size}"{loading} decoding="async">')
 
 
-def head(c, assets):
-    url = c["host"] + "/"
+def head(c, assets, doc=None):
+    """Head of the landing page, or of a legal page when doc is given."""
+    url = c["host"] + (f"/{doc['slug']}/" if doc else "/")
+    title, description = (doc or c)["title"], (doc or c)["description"]
     other_host = {lang: load(lang)["host"] + "/" for lang in LANGS}
     subsets = ("latin", "cyrillic") if c["lang"] == "ru" else ("latin",)
     preloads = "".join(
@@ -105,19 +108,23 @@ def head(c, assets):
         f'<link rel="alternate" hreflang="{code}" href="{esc(other_host[lang])}">\n'
         for code, lang in (("ru", "ru"), ("en", "en"), ("x-default", "en"))
     )
+    if doc:
+        alternates = "".join(
+            f'<link rel="alternate" hreflang="{code}" href="{esc(href)}">\n'
+            for code, href in ((c["lang"], url), ("en", doc["original"]), ("x-default", doc["original"])))
     og_image = c["host"] + assets.urls[f"og-{c['lang']}.png"]
     meta = (
         ("og:type", "website"), ("og:site_name", "Brandiome Social"),
-        ("og:locale", OG_LOCALE[c["lang"]]), ("og:title", c["title"]),
-        ("og:description", c["description"]), ("og:url", url),
+        ("og:locale", OG_LOCALE[c["lang"]]), ("og:title", title),
+        ("og:description", description), ("og:url", url),
         ("og:image", og_image), ("og:image:width", "1200"), ("og:image:height", "630"),
     )
     og = "".join(f'<meta property="{k}" content="{esc(v)}">\n' for k, v in meta)
     return f"""<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(c["title"])}</title>
-<meta name="description" content="{esc(c["description"])}">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{esc(url)}">
 {alternates}{og}<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f5f6f8">
@@ -126,13 +133,15 @@ def head(c, assets):
 </head>"""
 
 
-def header(c, logo):
+def header(c, logo, doc=None):
+    # on a legal page the sections of the landing page are one level up
+    home, other_url = ("/", doc["original"]) if doc else ("", c["other_url"])
     other = "en" if c["lang"] == "ru" else "ru"
-    nav = "".join(f'<li><a href="{esc(href)}">{esc(label)}</a></li>' for label, href in c["nav"])
+    nav = "".join(f'<li><a href="{esc(home + href)}">{esc(label)}</a></li>' for label, href in c["nav"])
     return f"""<a class="skip" href="#main">{esc(c["skip"])}</a>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/">{logo}<span class="brand-word">Social</span></a>
-<nav class="top-nav"><ul>{nav}<li><a class="lang" href="{esc(c["other_url"])}" hreflang="{other}" lang="{other}">{esc(c["other_lang"])}</a></li></ul></nav>
+<nav class="top-nav"><ul>{nav}<li><a class="lang" href="{esc(other_url)}" hreflang="{other}" lang="{other}">{esc(c["other_lang"])}</a></li></ul></nav>
 <div class="top-actions"><a class="btn btn-ghost btn-sm" href="{esc(c["login_url"])}">{esc(c["login"])}</a><a class="btn btn-primary btn-sm top-cta" href="{esc(c["cta_url"])}">{esc(c["cta"])}</a></div>
 </div></header>"""
 
@@ -286,19 +295,52 @@ def page(c, assets, logo):
             f'{header(c, logo)}\n<main id="main">\n{body}\n</main>\n{footer(c, logo)}\n</body>\n</html>\n')
 
 
+def legal_section(section):
+    email = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
+    text = lambda value: esc(value).replace("{email}", email)
+    paragraphs = "".join(f"<p>{text(p)}</p>" for p in section.get("p", ()))
+    items = "".join(f"<li>{text(i)}</li>" for i in section.get("l", ()))
+    links = "".join(f'<li><a href="{esc(href)}">{esc(label)}</a></li>' for label, href in section.get("links", ()))
+    return (f'<section><h2>{esc(section["h"])}</h2>{paragraphs}'
+            + (f"<ul>{items}</ul>" if items else "")
+            + (f'<ul class="doc-links">{links}</ul>' if links else "") + "</section>")
+
+
+def legal_page(c, assets, logo, doc, texts):
+    body = "".join(legal_section(s) for s in doc["sections"])
+    note = (f'<p class="doc-note">{esc(texts["note"])} '
+            f'<a href="{esc(doc["original"])}" hreflang="en">{esc(texts["note_link"])}</a></p>')
+    return (f'<!doctype html>\n<html lang="{c["lang"]}">\n{head(c, assets, doc)}\n<body>\n{header(c, logo, doc)}\n'
+            f'<main id="main"><article class="wrap doc"><h1>{esc(doc["h1"])}</h1>{note}{body}</article></main>\n'
+            f'{footer(c, logo)}\n</body>\n</html>\n')
+
+
 def robots(c):
     rules = "".join(f"Disallow: {path}\n" for path in ROBOTS_DISALLOW)
     return f"User-agent: *\nAllow: /\n{rules}\nSitemap: {c['host']}/sitemap.xml\n"
 
 
 def sitemap(c):
+    slugs = [doc["slug"] + "/" for doc in legal_docs(c["lang"])]
+    urls = "".join(f'  <url><loc>{esc(c["host"])}/{slug}</loc></url>\n' for slug in ["", *slugs])
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-            f'  <url><loc>{esc(c["host"])}/</loc></url>\n</urlset>\n')
+            f"{urls}</urlset>\n")
 
 
 def load(lang):
     return json.loads((ROOT / "content" / f"{lang}.json").read_text(encoding="utf-8"))
+
+
+def load_legal(lang):
+    """Legal texts kept with the landing page; the English originals live on brandiome.com."""
+    path = ROOT / "content" / f"legal.{lang}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def legal_docs(lang):
+    texts = load_legal(lang)
+    return [texts[key] for key in ("terms", "privacy")] if texts else []
 
 
 def build():
@@ -313,6 +355,8 @@ def build():
             f"robots-{lang}.txt": robots(c),
             f"sitemap-{lang}.xml": sitemap(c),
         }
+        for doc in legal_docs(lang):
+            outputs[f"{lang}-{doc['slug']}.html"] = legal_page(c, assets, logo, doc, load_legal(lang))
         for name, text in outputs.items():
             (DIST / name).write_text(text, encoding="utf-8")
 
