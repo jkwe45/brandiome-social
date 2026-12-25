@@ -1,3 +1,4 @@
+import { metaDay } from '@gitroom/nestjs-libraries/integrations/social/meta.day';
 import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsData,
@@ -1562,7 +1563,7 @@ export class InstagramProvider
         aggregation: d.name === 'reach' ? 'average' : 'sum',
         data: d.values.map((v: any) => ({
           total: v.value,
-          date: dayjs(v.end_time).format('YYYY-MM-DD'),
+          date: metaDay(v.end_time),
         })),
       })) || [])
     );

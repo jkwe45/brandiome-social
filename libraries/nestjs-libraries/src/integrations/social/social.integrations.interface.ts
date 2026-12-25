@@ -88,6 +88,7 @@ export interface AnalyticsData {
   percentageChange: number;
   average?: boolean; // averaged instead of summed, and shown with a %
   ratio?: boolean; // The values are 0-1 ratios, shown as percentages
+  unit?: 'seconds'; // A duration, never shown as a percentage
   notDaily?: boolean; // The points are not one per day (e.g. a start and an end value): the period total is shown, never charted
   aggregation?: 'sum' | 'average' | 'latest'; // How the daily points make the period value: sum (default), average (daily unique counts like reach) or latest (levels like total followers)
   breakdowns?: AnalyticsBreakdown[]; // The metric split by a dimension (content type, reaction...), shown inside its card

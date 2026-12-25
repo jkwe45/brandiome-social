@@ -12,6 +12,8 @@ export default defineConfig({
       'libraries/helpers/src/analytics/*.spec.ts',
       'libraries/nestjs-libraries/src/database/prisma/analytics/*.spec.ts',
       'libraries/nestjs-libraries/src/integrations/social/*.followers.spec.ts',
+      'libraries/nestjs-libraries/src/integrations/social/meta.day.spec.ts',
+      'apps/frontend/src/components/launches/calendar.scroll.spec.ts',
       'apps/frontend/src/components/platform-analytics/*.spec.ts',
     ],
     fileParallelism: false,

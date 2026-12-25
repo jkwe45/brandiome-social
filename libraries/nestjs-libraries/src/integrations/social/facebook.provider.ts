@@ -1,3 +1,4 @@
+import { metaDay } from '@gitroom/nestjs-libraries/integrations/social/meta.day';
 import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsBreakdown,
@@ -1316,7 +1317,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           d.name === 'page_total_media_view_unique' ? 'average' : 'sum',
         data: d?.values?.map((v: any) => ({
           total: sumValue(v.value),
-          date: dayjs(v.end_time).format('YYYY-MM-DD'),
+          date: metaDay(v.end_time),
         })),
       })) || []
     );

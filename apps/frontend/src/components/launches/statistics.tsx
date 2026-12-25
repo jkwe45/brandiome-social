@@ -1,6 +1,7 @@
 import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import clsx from 'clsx';
+import { useMetricLabel } from '@gitroom/frontend/components/platform-analytics/metric.label';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Select } from '@gitroom/react/form/select';
@@ -24,6 +25,7 @@ export const StatisticsModal: FC<{
 }> = (props) => {
   const { postId } = props;
   const t = useT();
+  const name = useMetricLabel();
   const fetch = useFetch();
   const [dateRange, setDateRange] = useState(7);
 
@@ -130,7 +132,9 @@ export const StatisticsModal: FC<{
                 <div className="flex flex-wrap gap-x-[20px] gap-y-[6px] text-[14px]">
                   {metrics.slice(MAX_TILES).map((metric) => (
                     <div key={metric.label} className="flex gap-[6px]">
-                      <span className="text-textItemBlur">{metric.label}</span>
+                      <span className="text-textItemBlur">
+                        {name(metric.label)}
+                      </span>
                       <span className="font-[500] tabular-nums">
                         {formatMetric(metricTotal(metric), metric)}
                       </span>

@@ -1,3 +1,4 @@
+import { metaDay } from '@gitroom/nestjs-libraries/integrations/social/meta.day';
 import { followerCount } from '@gitroom/nestjs-libraries/integrations/social/follower.count';
 import {
   AnalyticsData,
@@ -1083,7 +1084,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
           ? [{ total: d.total_value.value, date: end.format('YYYY-MM-DD') }]
           : d.values.map((v: any) => ({
               total: v.value,
-              date: dayjs(v.end_time).format('YYYY-MM-DD'),
+              date: metaDay(v.end_time),
             })),
       })) || []
     );

@@ -1,6 +1,12 @@
 import { FC } from 'react';
 import clsx from 'clsx';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import i18next from '@gitroom/react/translation/i18next';
+import {
+  formatNumber,
+  formatPercent,
+  formatSeconds,
+} from '@gitroom/frontend/components/platform-analytics/number.format';
 import { useMetricLabel } from '@gitroom/frontend/components/platform-analytics/metric.label';
 
 export interface AnalyticsBreakdownItem {
@@ -15,6 +21,7 @@ export interface AnalyticsMetric {
   percentageChange?: number;
   average?: boolean;
   ratio?: boolean;
+  unit?: 'seconds';
   notDaily?: boolean;
   aggregation?: 'sum' | 'average' | 'latest';
   breakdowns?: AnalyticsBreakdownItem[];
@@ -50,26 +57,26 @@ export const metricTotal = (metric: AnalyticsMetric): number => {
     : sum;
 };
 
-// 284K in tiles and lists, the exact value in titles and tooltips
+// 284K in tiles and lists, the exact value in titles and tooltips, written
+// the way the interface language writes numbers
 export const formatMetric = (
   value: number,
-  metric: Pick<AnalyticsMetric, 'average' | 'ratio'>,
+  metric: Pick<AnalyticsMetric, 'average' | 'ratio' | 'unit'>,
   compact = true
 ) => {
+  const language = i18next.resolvedLanguage;
+  if (metric.unit === 'seconds') {
+    return formatSeconds(Number(value), language);
+  }
   // a 0-1 ratio is shown as a percentage
   if (metric.ratio) {
-    return `${(Number(value || 0) * 100).toFixed(2)}%`;
+    return formatPercent(Number(value) * 100, language, 2);
   }
   if (metric.average) {
-    return `${Number(value || 0).toFixed(2)}%`;
+    return formatPercent(Number(value), language, 2);
   }
 
-  return new Intl.NumberFormat(
-    undefined,
-    compact
-      ? { notation: 'compact', maximumFractionDigits: 1 }
-      : { maximumFractionDigits: 2 }
-  ).format(value || 0);
+  return formatNumber(Number(value), language, compact);
 };
 
 // The line under a tile's value: the change against the previous period
@@ -95,15 +102,23 @@ const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
           )}
         >
           {change >= 0 ? '▲' : '▼'}{' '}
-          {Math.abs(change) >= 1000 ? '>999' : Math.abs(change).toFixed(1)}%
+          {Math.abs(change) >= 1000
+            ? `>${formatPercent(999, i18next.resolvedLanguage)}`
+            : formatPercent(Math.abs(change), i18next.resolvedLanguage)}
         </span>
         <span
           className="truncate"
           title={`${metric.previous.from} - ${metric.previous.to}`}
         >
-          {t('analytics_vs_previous', 'vs. {{value}}', {
-            value: formatMetric(previous, metric),
-          })}
+          {metric.aggregation === 'average'
+            ? t(
+                'analytics_average_vs_previous',
+                'a day, was {{value}}',
+                { value: formatMetric(previous, metric) }
+              )
+            : t('analytics_vs_previous', 'vs. {{value}}', {
+                value: formatMetric(previous, metric),
+              })}
         </span>
       </>
     );

@@ -7,7 +7,10 @@ import React, {
   useCallback,
   useMemo,
   useState,
+  useRef,
+  useEffect,
 } from 'react';
+import { openingMinutes } from '@gitroom/frontend/components/launches/calendar.scroll';
 import {
   CalendarContext,
   Integrations,
@@ -405,6 +408,53 @@ const DaySlotColumn: FC<{ option: any[]; startDate: string }> = memo(
   }
 );
 
+// Puts the hour before now (or the first post, if earlier) at the top, once
+// for each day or week shown
+const useOpeningScroll = (view: string, posts: number[], ready: boolean) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const done = useRef('');
+  const firstPost = posts.length ? Math.min(...posts) : undefined;
+  useEffect(() => {
+    if (!ready || done.current === view) {
+      return;
+    }
+    // the posts reach the view a moment after loading ends: wait for them,
+    // a change of the first post restarts the wait
+    const timer = setTimeout(() => {
+      const box = ref.current;
+      if (!box) {
+        return;
+      }
+      const now = newDayjs();
+      const minutes = openingMinutes(
+        now.hour() * 60 + now.minute(),
+        firstPost === undefined ? [] : [firstPost]
+      );
+      const rows = Array.from(
+        box.querySelectorAll<HTMLElement>('[data-minutes]')
+      );
+      const row =
+        rows
+          .slice()
+          .reverse()
+          .find((r) => Number(r.dataset.minutes) <= minutes) || rows[0];
+      if (!row) {
+        return;
+      }
+      done.current = view;
+      const header = box.querySelector<HTMLElement>('[data-calendar-header]');
+      box.scrollTop +=
+        row.getBoundingClientRect().top -
+        box.getBoundingClientRect().top -
+        (header?.offsetHeight || 0);
+    }, OPENING_SCROLL_DELAY);
+    return () => clearTimeout(timer);
+  }, [view, firstPost, ready]);
+  return ref;
+};
+
+const OPENING_SCROLL_DELAY = 200;
+
 export const DayView = () => {
   const calendar = useCalendar();
   const { integrations, posts, postDates, startDate } = calendar;
@@ -472,9 +522,22 @@ export const DayView = () => {
     return upcoming === -1 ? options.length : upcoming;
   }, [options, startDate, now]);
 
+  const postMinutes = posts
+    .map((post) => postDates.get(post))
+    .filter((date) => date.format('YYYY-MM-DD') === startDate.slice(0, 10))
+    .map((date) => date.hour() * 60 + date.minute());
+  const scroller = useOpeningScroll(
+    startDate,
+    postMinutes,
+    !calendar.loading && options.length > 0
+  );
+
   return (
     <div className="flex flex-col gap-[10px] flex-1 relative">
-      <div className="absolute start-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+      <div
+        ref={scroller}
+        className="absolute start-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor"
+      >
         {options.map((option, index) => (
           <Fragment key={option[0].time}>
             {/* sits in the 20px gap under the previous slot */}
@@ -484,7 +547,10 @@ export const DayView = () => {
                 className={clsx(index > 0 && '-mt-[20px]')}
               />
             )}
-            <div className="text-center text-[14px] min-h-[21px] shrink-0">
+            <div
+              data-minutes={option[0].time}
+              className="text-center text-[14px] min-h-[21px] shrink-0"
+            >
               {slotDate(startDate, option[0].time).format(
                 isUSCitizen() ? 'hh:mm A' : 'LT'
               )}
@@ -505,8 +571,18 @@ export const DayView = () => {
   );
 };
 export const WeekView = () => {
-  const { startDate, endDate } = useCalendar();
+  const { startDate, endDate, posts, postDates, loading } = useCalendar();
   const t = useT();
+  const weekStartKey = newDayjs(startDate).format('YYYY-MM-DD');
+  const weekEndKey = newDayjs(startDate).add(6, 'day').format('YYYY-MM-DD');
+  const postMinutes = posts
+    .map((post) => postDates.get(post))
+    .filter((date) => {
+      const day = date.format('YYYY-MM-DD');
+      return day >= weekStartKey && day <= weekEndKey;
+    })
+    .map((date) => date.hour() * 60 + date.minute());
+  const scroller = useOpeningScroll(weekStartKey, postMinutes, !loading);
 
   // Use dayjs to get localized day names
   const localizedDays = useMemo(() => {
@@ -529,8 +605,13 @@ export const WeekView = () => {
   return (
     <div className="flex flex-col text-textColor flex-1">
       <div className="flex-1 relative">
-        <div className="grid [grid-template-columns:136px_repeat(7,_minmax(0,_1fr))] tablet:[grid-template-columns:72px_repeat(7,_minmax(100px,_1fr))] gap-[4px] rounded-[10px] absolute h-full start-0 top-0 w-full overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-          <div className="z-10 bg-newTableHeader flex justify-center items-center flex-col h-[62px] rounded-[8px] sticky top-0"></div>
+        <div
+          ref={scroller}
+          className="grid [grid-template-columns:136px_repeat(7,_minmax(0,_1fr))] tablet:[grid-template-columns:72px_repeat(7,_minmax(100px,_1fr))] gap-[4px] rounded-[10px] absolute h-full start-0 top-0 w-full overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+          <div
+            data-calendar-header
+            className="z-10 bg-newTableHeader flex justify-center items-center flex-col h-[62px] rounded-[8px] sticky top-0"
+          ></div>
           {localizedDays.map((day, index) => (
             <div
               key={day.name}
@@ -555,7 +636,10 @@ export const WeekView = () => {
           ))}
           {hours.map((hour) => (
             <Fragment key={hour}>
-              <div className="p-2 pe-4 tablet:px-[4px] text-center items-center justify-center flex text-[14px] tablet:text-[12px] tablet:whitespace-nowrap text-newTableText">
+              <div
+                data-minutes={hour * 60}
+                className="p-2 pe-4 tablet:px-[4px] text-center items-center justify-center flex text-[14px] tablet:text-[12px] tablet:whitespace-nowrap text-newTableText"
+              >
                 {convertTimeFormatBasedOnLocality(hour)}
               </div>
               {localizedDays.map((day, indexDay) => (

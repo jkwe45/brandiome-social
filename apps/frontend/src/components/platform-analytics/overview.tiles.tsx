@@ -11,6 +11,11 @@ import {
   percentChange,
   Tile,
 } from '@gitroom/frontend/components/platform-analytics/overview.data';
+import i18next from '@gitroom/react/translation/i18next';
+import {
+  formatNumber,
+  formatPercent,
+} from '@gitroom/frontend/components/platform-analytics/number.format';
 import { Card } from '@gitroom/frontend/components/platform-analytics/analytics.periods';
 
 export const formatCount = (value?: number) =>
@@ -19,9 +24,7 @@ export const formatCount = (value?: number) =>
 export const formatRate = (value?: number) =>
   value === undefined
     ? '–'
-    : `${new Intl.NumberFormat(undefined, {
-        maximumFractionDigits: 1,
-      }).format(value)}%`;
+    : formatPercent(value, i18next.resolvedLanguage);
 
 export const Info: FC<{ text: string }> = ({ text }) => (
   <button
@@ -48,10 +51,16 @@ const Change: FC<{ value?: number; unit: 'percent' | 'count' | 'points' }> = ({
     unit === 'count'
       ? formatMetric(size, {})
       : unit === 'points'
-      ? t('analytics_points', '{{value}} pts', { value: size.toFixed(1) })
+      ? t('analytics_points', '{{value}} pts', {
+          value: formatNumber(
+            Math.round(size * 10) / 10,
+            i18next.resolvedLanguage,
+            false
+          ),
+        })
       : size >= 1000
-      ? '>999%'
-      : `${size.toFixed(1)}%`;
+      ? `>${formatPercent(999, i18next.resolvedLanguage)}`
+      : formatPercent(size, i18next.resolvedLanguage);
   return (
     <span
       className={clsx(

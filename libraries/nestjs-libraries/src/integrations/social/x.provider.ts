@@ -75,6 +75,15 @@ type XPendingData = {
   confirmed?: boolean;
 };
 
+const X_METRIC_LABELS: Record<string, string> = {
+  impression_count: 'Impressions',
+  bookmark_count: 'Bookmarks',
+  like_count: 'Likes',
+  quote_count: 'Quotes',
+  reply_count: 'Replies',
+  retweet_count: 'Retweets',
+};
+
 @Rules(
   `X can have maximum 4 pictures, or maximum one video, it can also be without attachments, it can also be published as a long-form article (draft or published) when post_type is set to article, in an article pictures go inside the content as <img src="..."> where they should appear (the src must be a picture from the media library, upload it with uploadFromUrlTool first) ${
     process.env.STRIP_LINKS_FROM_X_POSTS
@@ -1688,7 +1697,7 @@ export class XProvider extends SocialAbstract implements SocialProvider {
       );
 
       return Object.entries(metrics).map(([key, value]) => ({
-        label: key.replace('_count', '').replace('_', ' ').toUpperCase(),
+        label: X_METRIC_LABELS[key],
         percentageChange: 5,
         // a start and an end value, the window's total: not a daily series
         notDaily: true,
