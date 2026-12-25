@@ -244,7 +244,9 @@ section[id] { scroll-margin-top: 16px; }
 .plan h3 { font: 600 1.375rem/1.2 var(--f-display); }
 .plan-for { margin-top: 6px; color: var(--muted); font-size: 0.9375rem; min-height: 3.1em; }
 .price { margin-top: 14px; }
-.price .num { font-size: 2.6rem; line-height: 1; letter-spacing: -0.03em; }
+.price .num, .year .num { word-spacing: -0.32em; white-space: nowrap; }
+.cur { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: .86em; }
+.price .num { margin-right: 4px; font-size: 2.4rem; line-height: 1; letter-spacing: -0.03em; }
 .period { color: var(--muted); font-size: 0.9375rem; white-space: nowrap; }
 .year { min-height: 1.55em; margin-top: 6px; color: var(--muted); font-size: 0.9375rem; }
 .plan-list { display: grid; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.4; }

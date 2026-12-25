@@ -239,13 +239,18 @@ def networks(c, assets):
             f'<p class="note">{esc(c["networks_note"])}</p></div></section>')
 
 
+def money(value):
+    # the brand mono font has no rouble sign, so it is set in the system sans
+    return esc(value).replace("₽", '<span class="cur">₽</span>')
+
+
 def plan_card(c, plan):
     featured = plan.get("featured", False)
     badge = f'<span class="badge">{esc(c["popular"])}</span>' if featured else ""
     if "y" in plan:
         before, after = c["or_year"].split("{y}")
         period = esc(c["per_month"])
-        year = f'<p class="year">{esc(before)}<span class="num">{esc(plan["y"])}</span>{esc(after)}</p>'
+        year = f'<p class="year">{esc(before)}<span class="num">{money(plan["y"])}</span>{esc(after)}</p>'
     else:
         period = esc(c["free"])
         year = '<p class="year"></p>'
@@ -253,7 +258,7 @@ def plan_card(c, plan):
     return f"""<li class="plan{" plan-featured" if featured else ""}">
 <div class="plan-head"><h3>{esc(plan["name"])}</h3>{badge}</div>
 <p class="plan-for">{esc(plan["for"])}</p>
-<p class="price"><span class="num">{esc(plan["m"])}</span> <span class="period">{period}</span></p>
+<p class="price"><span class="num">{money(plan["m"])}</span> <span class="period">{period}</span></p>
 {year}
 <ul class="plan-list">{items}</ul>
 </li>"""
