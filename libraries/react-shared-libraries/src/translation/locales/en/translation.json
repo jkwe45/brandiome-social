@@ -2224,5 +2224,6 @@
   "billing_history_status": "Status",
   "billing_one_month": "1 month",
   "billing_one_year": "1 year",
-  "billing_receipt": "Receipt"
+  "billing_receipt": "Receipt",
+  "calendar_date_passed": "Date passed"
 }

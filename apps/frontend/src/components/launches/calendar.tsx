@@ -1111,6 +1111,7 @@ export const CalendarColumn: FC<{
         )}
       >
         <div
+          data-hint={t('calendar_date_passed', 'Date passed')}
           className={clsx(
             'flex-col text-[12px] pointer w-full flex scrollbar scrollbar-thumb-tableBorder scrollbar-track-secondary',
             isBeforeNow ? 'flex-1' : 'cursor-pointer',

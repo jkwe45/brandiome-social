@@ -2232,5 +2232,6 @@
   "billing_history_status": "Статус",
   "billing_one_month": "1 месяц",
   "billing_one_year": "1 год",
-  "billing_receipt": "Чек"
+  "billing_receipt": "Чек",
+  "calendar_date_passed": "Дата прошла"
 }

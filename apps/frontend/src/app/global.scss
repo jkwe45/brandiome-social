@@ -482,14 +482,14 @@ div div .set-font-family {
 }
 
 .col-calendar:hover:before {
-  content: 'Date passed';
+  content: attr(data-hint);
   color: var(--color-text);
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   white-space: nowrap;
-  opacity: 30%;
+  opacity: 60%;
   font-size: 14px;
 }
 
