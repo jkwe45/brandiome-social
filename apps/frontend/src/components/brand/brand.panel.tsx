@@ -4,7 +4,7 @@ const RINGS = [180, 300, 420, 540];
 
 // Neutral right side of the sign-in pages: the brand's rings and what it does
 export const BrandPanel = () => (
-  <div className="relative hidden lg:flex flex-1 flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#e6e6ff] text-[#0c1018] text-center px-[40px]">
+  <div className="relative hidden lg:flex flex-1 flex-col items-center justify-center overflow-hidden rounded-[16px] bg-[#e6e6ff] text-[#0c1018] text-center px-[40px]">
     {RINGS.map((size) => (
       <div
         key={size}
@@ -13,7 +13,7 @@ export const BrandPanel = () => (
         style={{ width: size, height: size }}
       />
     ))}
-    <div className="relative text-[36px] font-[600]">{BRAND_NAME}</div>
+    <div className="relative font-display text-[36px] font-[600]">{BRAND_NAME}</div>
     <p className="relative mt-[12px] max-w-[320px] text-[16px]">
       Plan and publish your social media posts from one calendar.
     </p>

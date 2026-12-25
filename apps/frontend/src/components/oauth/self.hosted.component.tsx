@@ -95,11 +95,11 @@ export const OAuthSelfHosted: FC<{
   return (
     <form
       onSubmit={connect}
-      className="border-t border-[#2A2929] pt-[16px] flex flex-col gap-[16px]"
+      className="border-t border-newBorder pt-[16px] flex flex-col gap-[16px]"
     >
       <div className="flex flex-col gap-[4px]">
         <div className="text-[16px] font-semibold">Use self-hosted</div>
-        <div className="text-[14px] text-gray-400">
+        <div className="text-[14px] text-textItemBlur">
           {appName} will work with your own Postiz instance. Postiz Cloud
           relays its requests, and your API key is stored encrypted.
         </div>
@@ -132,7 +132,7 @@ export const OAuthSelfHosted: FC<{
           autoComplete="off"
           spellCheck={false}
         />
-        <div className="text-[12px] text-gray-400">
+        <div className="text-[12px] text-textItemBlur">
           You can also paste the MCP URL from Settings &gt; Agents (Developers or
           Public API on older versions) in the Instance URL, it includes the key.
         </div>
@@ -151,13 +151,13 @@ export const OAuthSelfHosted: FC<{
             placeholder="you@example.com"
             autoComplete="email"
           />
-          <div className="text-[12px] text-gray-400">
+          <div className="text-[12px] text-textItemBlur">
             {appName} uses it to identify your account.
           </div>
         </div>
       )}
 
-      {!!error && <div className="text-[14px] text-red-400">{error}</div>}
+      {!!error && <div className="text-[14px] text-red-600">{error}</div>}
 
       <div className="flex gap-[12px]">
         <button
@@ -165,7 +165,7 @@ export const OAuthSelfHosted: FC<{
           disabled={
             submitting || !instanceUrl.trim() || (askEmail && !email.trim())
           }
-          className="flex-1 bg-[#3a36f0] hover:bg-[#524ff5] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
+          className="flex-1 bg-[#3a36f0] hover:bg-[#2b27d6] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
         >
           {submitting ? 'Connecting...' : 'Connect'}
         </button>
@@ -173,13 +173,13 @@ export const OAuthSelfHosted: FC<{
           type="button"
           onClick={onBack}
           disabled={submitting}
-          className="flex-1 bg-[#2A2929] hover:bg-[#3A3939] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
+          className="flex-1 bg-btnSimple hover:bg-boxHover disabled:opacity-50 text-newTextColor rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
         >
           Back
         </button>
       </div>
 
-      <div className="text-[12px] text-gray-400 text-center">
+      <div className="text-[12px] text-textItemBlur text-center">
         Your instance has to be reachable from the internet over https.
       </div>
     </form>

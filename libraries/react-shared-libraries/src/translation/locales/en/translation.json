@@ -1297,5 +1297,7 @@
   "invite_access_until": "Free access until {{date}}",
   "invite_accept": "Accept for my organization",
   "invite_register": "Create an account",
-  "invite_login": "I already have an account"
+  "invite_login": "I already have an account",
+  "inbox_date_format": "MMM D",
+  "inbox_date_time_format": "MMM D, HH:mm"
 }

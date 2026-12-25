@@ -71,7 +71,7 @@ const Section: FC<{
       </div>
       {children}
       {!!error && (
-        <div role="alert" className="text-red-400 text-[13px]">
+        <div role="alert" className="text-red-600 text-[13px]">
           {error}
         </div>
       )}
@@ -297,7 +297,7 @@ const Messages: FC<{
               )}
             />
             <div className="flex gap-[8px] text-[12px]">
-              <div className="flex-1 text-red-400">{error}</div>
+              <div className="flex-1 text-red-600">{error}</div>
               <div
                 className={clsx(
                   'tabular-nums',

@@ -178,7 +178,7 @@ export const TelegramProvider: FC<Web3ProviderInterface> = (props) => {
                 )}
               </div>
               <div
-                className="cursor-pointer bg-[#2EA6DD] h-[44px] px-[16px] rounded-[4px] flex justify-center items-center text-white gap-[4px]"
+                className="cursor-pointer bg-btnPrimary h-[44px] px-[16px] rounded-[4px] flex justify-center items-center text-white gap-[4px]"
                 onClick={() => window.open(links[tab].url, '_blank')}
               >
                 <TelegramIcon />
@@ -261,7 +261,7 @@ export const TelegramProvider: FC<Web3ProviderInterface> = (props) => {
             onClick={loadAll}
           >
             <div
-              className={`cursor-pointer bg-[#2EA6DD] h-[44px] rounded-[4px] flex justify-center items-center text-white gap-[4px]`}
+              className={`cursor-pointer bg-btnPrimary h-[44px] rounded-[4px] flex justify-center items-center text-white gap-[4px]`}
             >
               <TelegramIcon />
               <div>{t('connect_telegram', 'Connect Telegram')}</div>

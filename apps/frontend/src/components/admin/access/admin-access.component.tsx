@@ -61,7 +61,7 @@ const OrganizationList: FC = () => {
         className={inputClass}
       />
       {error ? (
-        <div className="text-red-500">
+        <div className="text-red-600">
           {t('access_load_failed', 'Could not load the list')}
         </div>
       ) : !data ? (

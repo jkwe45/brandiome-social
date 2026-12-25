@@ -1295,5 +1295,7 @@
   "invite_access_until": "Бесплатный доступ до {{date}}",
   "invite_accept": "Принять для моей организации",
   "invite_register": "Создать аккаунт",
-  "invite_login": "У меня уже есть аккаунт"
+  "invite_login": "У меня уже есть аккаунт",
+  "inbox_date_format": "D MMM",
+  "inbox_date_time_format": "D MMM, HH:mm"
 }

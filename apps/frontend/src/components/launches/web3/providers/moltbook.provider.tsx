@@ -163,7 +163,7 @@ export const MoltbookProvider: FC<Web3ProviderInterface> = (props) => {
 
       {step === 'error' && (
         <div className="w-full text-center">
-          <div className="text-red-500 mb-[16px]">{error}</div>
+          <div className="text-red-600 mb-[16px]">{error}</div>
           <Button onClick={() => setStep('init')}>
             {t('try_again', 'Try Again')}
           </Button>

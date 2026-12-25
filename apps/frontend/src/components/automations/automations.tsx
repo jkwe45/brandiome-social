@@ -86,7 +86,7 @@ const RowMenu: FC<{
       }}
       className={clsx(
         'w-full text-start px-[12px] h-[36px] rounded-[6px] text-[14px] hover:bg-boxHover',
-        danger && 'text-red-400'
+        danger && 'text-red-600'
       )}
     >
       {label}
@@ -150,7 +150,7 @@ const Stat: FC<{ label: string; value: number; danger?: boolean }> = (
       <div
         className={clsx(
           'text-[18px] font-[600] tabular-nums',
-          danger && !!value && 'text-red-400'
+          danger && !!value && 'text-red-600'
         )}
       >
         {value}

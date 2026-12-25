@@ -141,7 +141,7 @@ export const InvitesPanel: FC = () => {
           {!row.redeemedAt && !row.revokedAt && (
             <button
               type="button"
-              className="text-red-500 underline cursor-pointer"
+              className="text-red-600 underline cursor-pointer"
               onClick={async () => {
                 if (
                   await action(`/admin/access/invites/${row.id}`, 'DELETE')

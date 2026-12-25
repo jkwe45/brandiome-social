@@ -514,7 +514,7 @@ export const MediaBox: FC<{
           {!!selected.length && (
             <div
               onClick={deleteSelected}
-              className="hidden mobile:flex basis-full justify-center items-center gap-[8px] h-[24px] text-[15px] font-[600] text-[#FF3F3F] cursor-pointer select-none"
+              className="hidden mobile:flex basis-full justify-center items-center gap-[8px] h-[24px] text-[15px] font-[600] text-[#c4241a] cursor-pointer select-none"
             >
               <TrashIcon size={18} />
               {t('delete_selected', 'Delete Selected')} ({selected.length})
@@ -1029,7 +1029,7 @@ export const MultiMediaComponent: FC<{
           )}
         </div>
       </div>
-      <div className="text-[12px] text-red-400">{error}</div>
+      <div className="text-[12px] text-red-600">{error}</div>
     </>
   );
 };

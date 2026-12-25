@@ -33,11 +33,11 @@ export const CreationMethodBadge: FC<Props> = ({
       className={clsx(
         'inline-flex items-center justify-center rounded-full text-white font-bold uppercase tracking-wide leading-none cursor-default',
         sizeClasses,
-        creationMethod === 'WEB' && 'bg-[#6b7280]',
-        creationMethod === 'API' && 'bg-[#2563eb]',
-        creationMethod === 'MCP' && 'bg-[#9333ea]',
-        creationMethod === 'AUTOPOST' && 'bg-[#d97706]',
-        creationMethod === 'CLI' && 'bg-[#0f766e]',
+        creationMethod === 'WEB' && 'bg-[#5a6272]',
+        creationMethod === 'API' && 'bg-[#5a6272]',
+        creationMethod === 'MCP' && 'bg-[#5a6272]',
+        creationMethod === 'AUTOPOST' && 'bg-[#5a6272]',
+        creationMethod === 'CLI' && 'bg-[#5a6272]',
         className
       )}
       style={ringColor ? { boxShadow: `0 0 0 2px ${ringColor}` } : undefined}

@@ -191,7 +191,7 @@ export const OrganizationAccess: FC<{
               {!row.revokedAt && (
                 <button
                   type="button"
-                  className="text-red-500 underline cursor-pointer"
+                  className="text-red-600 underline cursor-pointer"
                   onClick={() => revoke(row.id)}
                 >
                   {t('access_revoke', 'Revoke')}

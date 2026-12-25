@@ -1,5 +1,6 @@
 'use client';
 
+import { useThemeMode } from '@gitroom/frontend/components/layout/theme';
 import {
   AddProviderButton,
   CustomVariables,
@@ -503,7 +504,7 @@ export const LaunchesComponent = () => {
   const [reload, setReload] = useState(false);
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
   const [channelsOpen, setChannelsOpen] = useState(false);
-  const [mode] = useCookie('mode', 'dark');
+  const mode = useThemeMode();
   const { isLoading, data: integrations, mutate } = useIntegrationList();
 
   const totalNonDisabledChannels = useMemo(() => {

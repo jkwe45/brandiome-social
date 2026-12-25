@@ -89,7 +89,7 @@ export const DelayComponent: FC<{
         }
         className={clsx(
           'cursor-pointer flex items-center gap-[4px]',
-          currentDelay > 0 && 'bg-[#D82D7E] text-white rounded-full'
+          currentDelay > 0 && 'bg-btnPrimary text-white rounded-full'
         )}
       >
         <DelayIcon />
@@ -142,7 +142,7 @@ export const DelayComponent: FC<{
           {currentDelay > 0 && (
             <button
               onClick={() => handleSelectDelay(0)}
-              className="mt-[8px] h-[32px] w-full rounded-[4px] text-[13px] text-red-400 hover:bg-red-400/10"
+              className="mt-[8px] h-[32px] w-full rounded-[4px] text-[13px] text-red-600 hover:bg-red-400/10"
             >
               Remove delay
             </button>

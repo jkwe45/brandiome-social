@@ -118,8 +118,8 @@ export const SelectCurrent: FC = () => {
               className={clsx(
                 'cursor-pointer flex gap-[8px] rounded-[8px] w-[40px] h-[40px] mobile:w-[44px] mobile:h-[44px] mobile:shrink-0 justify-center items-center bg-newBgLineColor mobile:bg-newSettings',
                 current !== 'global'
-                  ? 'text-[#A3A3A3]'
-                  : 'border mobile:border-[1.5px] border-[#8b89ff] text-[#8b89ff]',
+                  ? 'text-textItemBlur'
+                  : 'border mobile:border-[1.5px] border-[#3a36f0] text-[#3a36f0]',
                 locked && 'opacity-50'
               )}
             >
@@ -145,7 +145,7 @@ export const SelectCurrent: FC = () => {
                   : 'w-[40px] mobile:w-[44px]',
                 !isBrandMark(integration.identifier) && locked && 'opacity-50',
                 current === integration.id
-                  ? 'border-[#8b89ff] text-[#8b89ff]'
+                  ? 'border-[#3a36f0] text-[#3a36f0]'
                   : 'border-transparent'
               )}
             >
@@ -229,7 +229,7 @@ export const IsGlobal: FC<{ id: string }> = ({ id }) => {
         'no_longer_global_mode',
         'No longer in global mode'
       )}
-      className="w-[8px] h-[8px] bg-[#8b89ff] -top-[1px] -end-[3px] absolute rounded-full"
+      className="w-[8px] h-[8px] bg-[#3a36f0] -top-[1px] -end-[3px] absolute rounded-full"
     />
   );
 };

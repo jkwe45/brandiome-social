@@ -43,12 +43,6 @@ import { DeveloperIconComponent } from '@gitroom/frontend/components/developer/d
 import { InvoicesComponent } from '@gitroom/frontend/components/layout/invoices.component';
 import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
 
-const ModeComponent = dynamic(
-  () => import('@gitroom/frontend/components/layout/mode.component'),
-  {
-    ssr: false,
-  }
-);
 
 const EmbeddedBilling = dynamic(
   () =>
@@ -194,10 +188,6 @@ export const FirstBillingComponent = () => {
           <div className="flex gap-[20px] text-textItemBlur">
             <OrganizationSelector />
             <InvoicesComponent />
-            <div className="hover:text-newTextColor">
-              <ModeComponent />
-            </div>
-            <div className="w-[1px] h-[20px] bg-blockSeparator" />
             <LanguageComponent />
             <div className="w-[1px] h-[20px] bg-blockSeparator" />
             <AttachToFeedbackIcon />
@@ -276,7 +266,7 @@ export const FirstBillingComponent = () => {
                   onClick={() => setPeriod('YEARLY')}
                 >
                   <div>{t('billing_yearly', 'Yearly')}</div>
-                  <div className="bg-[#AA0FA4] text-[white] px-[8px] rounded-[4px] mobile:hidden">
+                  <div className="bg-btnPrimary text-[white] px-[8px] rounded-[4px] mobile:hidden">
                     {t('billing_20_percent_off', '20% Off')}
                   </div>
                 </div>

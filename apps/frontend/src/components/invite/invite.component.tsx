@@ -148,7 +148,7 @@ export const InviteComponent: FC<{ logged: boolean }> = ({ logged }) => {
           </Link>
         </div>
       )}
-      {!!error && <div className="text-red-500 text-[14px]">{error}</div>}
+      {!!error && <div className="text-red-600 text-[14px]">{error}</div>}
     </Card>
   );
 };

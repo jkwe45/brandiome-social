@@ -1,9 +1,9 @@
 'use client';
 
+import { useThemeMode } from '@gitroom/frontend/components/layout/theme';
 import { FC, useEffect, useMemo, useRef } from 'react';
 import DrawChart from 'chart.js/auto';
 import dayjs from 'dayjs';
-import useCookie from 'react-use-cookie';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
   AnalyticsMetric,
@@ -17,7 +17,7 @@ export const AnalyticsChart: FC<{
   className?: string;
 }> = ({ metric, className }) => {
   const t = useT();
-  const [mode] = useCookie('mode', 'dark');
+  const mode = useThemeMode();
   const ref = useRef<HTMLCanvasElement>(null);
 
   const points = useMemo(

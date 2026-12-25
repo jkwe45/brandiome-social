@@ -90,15 +90,15 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
       ({
         paid: {
           label: t('billing_status_paid', 'Paid'),
-          color: 'text-[#32D583]',
+          color: 'text-[#067647]',
         },
         pending: {
           label: t('billing_status_open', 'Pending'),
-          color: 'text-[#FFAC30]',
+          color: 'text-amber-700',
         },
         failed: {
           label: t('billing_status_failed', 'Failed'),
-          color: 'text-[#F97066]',
+          color: 'text-[#c4241a]',
         },
         void: {
           label: t('billing_status_void', 'Void'),

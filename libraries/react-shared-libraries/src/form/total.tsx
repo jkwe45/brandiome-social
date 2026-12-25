@@ -31,7 +31,7 @@ export const Total: FC<{
       <div className={`text-[14px]`}>{t('total', 'Total')}</div>
       <div
         className={clsx(
-          'bg-input h-[44px] border-fifth border rounded-[4px] text-inputText placeholder-inputText items-center justify-center flex'
+          'bg-input h-[44px] border-newTableBorder border rounded-[12px] text-textColor placeholder-inputText items-center justify-center flex'
         )}
       >
         <div className="flex-1 px-[16px] text-[14px] select-none flex gap-[8px] items-center">
@@ -49,7 +49,7 @@ export const Total: FC<{
               />
             </svg>
           </div>
-          <div className="flex-1 text-white text-[14px] text-center">
+          <div className="flex-1 text-textColor text-[14px] text-center">
             {value}
           </div>
           <div onClick={changeNumber(value + 1)}>

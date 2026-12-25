@@ -38,7 +38,7 @@ export const LogoutComponent: FC<{ isShort?: boolean }> = ({ isShort }) => {
         {isShort ? (
           'Logout'
         ) : (
-          <span className="text-red-400">
+          <span className="text-red-600">
             {t('logout_from', 'Logout from')}
             {` ${BRAND_NAME}`}
           </span>

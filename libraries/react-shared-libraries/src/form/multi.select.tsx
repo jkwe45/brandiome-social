@@ -85,7 +85,7 @@ export const MultiSelect: FC<{
         ))}
       </div>
       {!hideErrors && (
-        <div className="text-red-400 text-[12px]">{err || <>&nbsp;</>}</div>
+        <div className="text-red-600 text-[12px]">{err || <>&nbsp;</>}</div>
       )}
     </div>
   );

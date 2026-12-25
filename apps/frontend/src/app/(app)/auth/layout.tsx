@@ -20,12 +20,12 @@ export default async function AuthLayout({
   return (
     <MantineWrapper>
       <Toaster />
-      <div className="bg-[#0C1018] flex flex-1 p-[12px] gap-[12px] min-h-screen w-screen text-white">
+      <div className="bg-newBgColor flex flex-1 p-[12px] mobile:p-[8px] gap-[12px] mobile:gap-[8px] min-h-screen w-screen text-newTextColor">
         {/*<style>{`html, body {overflow-x: hidden;}`}</style>*/}
         <ReturnUrlComponent />
         <AttributionComponent />
-        <div className="flex flex-col py-[40px] px-[20px] flex-1 lg:w-[600px] lg:flex-none rounded-[12px] text-white p-[12px] bg-[#151A24]">
-          <div className="w-full max-w-[440px] mx-auto justify-center gap-[20px] h-full flex flex-col text-white">
+        <div className="flex flex-col min-w-0 py-[40px] px-[20px] flex-1 lg:w-[600px] lg:flex-none rounded-[16px] p-[12px] bg-newBgColorInner border border-newBorder">
+          <div className="w-full max-w-[440px] mx-auto justify-center gap-[20px] h-full flex flex-col">
             <LogoTextComponent />
             <div className="flex">{children}</div>
             <SourceCodeNotice />

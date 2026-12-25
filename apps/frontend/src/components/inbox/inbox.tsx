@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -39,6 +45,9 @@ export const Inbox = () => {
   const [lead, setLead] = useState(false);
   const [selected, setSelected] = useState<string | undefined>();
   const [refreshing, setRefreshing] = useState(false);
+  // phones hide the list behind a conversation, which loses its scroll position
+  const listRef = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
   const interval = refreshing ? POLL_AFTER_REFRESH : POLL;
 
   const {
@@ -62,6 +71,17 @@ export const Inbox = () => {
     const timeout = setTimeout(() => setRefreshing(false), AFTER_REFRESH);
     return () => clearTimeout(timeout);
   }, [refreshing]);
+
+  const open = useCallback((id: string) => {
+    listScroll.current = listRef.current?.scrollTop || 0;
+    setSelected(id);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!selected && listRef.current) {
+      listRef.current.scrollTop = listScroll.current;
+    }
+  }, [selected]);
 
   const changed = useCallback(() => {
     reloadList();
@@ -104,7 +124,7 @@ export const Inbox = () => {
 
   if (channelsError) {
     return (
-      <div className="bg-newBgColorInner flex-1 p-[20px] text-red-400">
+      <div className="bg-newBgColorInner flex-1 p-[20px] text-red-600">
         {t('inbox_could_not_load', 'Could not load, try again')}
       </div>
     );
@@ -150,19 +170,24 @@ export const Inbox = () => {
 
   return (
     <>
-      <div className="bg-newBgColorInner w-[240px] shrink-0 mobile:w-full p-[12px]">
+      <div
+        data-fill-screen
+        className="bg-newBgColorInner w-[240px] compact:w-[200px] shrink-0 mobile:w-full min-h-0 overflow-y-auto p-[12px]"
+      >
         <InboxChannels
           channels={channels}
           selected={integrationId}
           select={(id) => {
             setIntegrationId(id);
             setSelected(undefined);
+            listScroll.current = 0;
+            listRef.current?.scrollTo(0, 0);
           }}
         />
       </div>
       <div
         className={clsx(
-          'bg-newBgColorInner w-[340px] shrink-0 mobile:w-full mobile:flex-1 p-[12px] flex flex-col gap-[10px]',
+          'bg-newBgColorInner w-[340px] compact:w-[300px] shrink-0 mobile:w-full mobile:flex-1 min-h-0 p-[12px] flex flex-col gap-[10px]',
           selected && 'mobile:hidden'
         )}
       >
@@ -193,82 +218,90 @@ export const Inbox = () => {
           <div
             key={channel.id}
             role="alert"
-            className="text-[13px] text-red-400"
+            className="text-[13px] text-red-600"
           >
             {channel.name}: {problemOf(channel)}
           </div>
         ))}
-        {listError ? (
-          <div className="text-[14px] text-red-400">
-            {t('inbox_could_not_load', 'Could not load, try again')}
-          </div>
-        ) : isLoading ? (
-          <LoadingComponent width={40} height={40} />
-        ) : !items.length ? (
-          <div className="text-[14px] text-textItemBlur py-[20px] text-center">
-            {t('inbox_empty', 'No comments here')}
-          </div>
-        ) : (
-          <ul className="flex flex-col gap-[4px]">
-            {items.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(item.id)}
-                  aria-current={selected === item.id}
-                  className={clsx(
-                    'w-full text-start flex flex-col gap-[2px] p-[10px] rounded-[8px] hover:bg-boxHover',
-                    selected === item.id && 'bg-boxHover'
-                  )}
-                >
-                  <span className="flex items-center gap-[6px] text-[13px]">
-                    {!item.readAt && (
-                      <span
-                        className="w-[8px] h-[8px] shrink-0 rounded-full bg-forth"
-                        aria-label={t('inbox_unread', 'Unread')}
-                      />
+        <div
+          ref={listRef}
+          data-testid="inbox-list"
+          className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-[10px]"
+        >
+          {listError ? (
+            <div className="text-[14px] text-red-600">
+              {t('inbox_could_not_load', 'Could not load, try again')}
+            </div>
+          ) : isLoading ? (
+            <LoadingComponent width={40} height={40} />
+          ) : !items.length ? (
+            <div className="text-[14px] text-textItemBlur py-[20px] text-center">
+              {t('inbox_empty', 'No comments here')}
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-[4px]">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => open(item.id)}
+                    aria-current={selected === item.id}
+                    className={clsx(
+                      'w-full text-start flex flex-col gap-[2px] p-[10px] rounded-[8px] hover:bg-boxHover',
+                      selected === item.id && 'bg-boxHover'
                     )}
-                    <span
-                      className={clsx(
-                        'truncate flex-1',
-                        !item.readAt && 'font-[700]'
+                  >
+                    <span className="flex items-center gap-[6px] text-[13px]">
+                      {!item.readAt && (
+                        <span
+                          className="w-[8px] h-[8px] shrink-0 rounded-full bg-forth"
+                          aria-label={t('inbox_unread', 'Unread')}
+                        />
                       )}
-                    >
-                      {item.authorName}
+                      <span
+                        className={clsx(
+                          'truncate flex-1',
+                          !item.readAt && 'font-[700]'
+                        )}
+                      >
+                        {item.authorName}
+                      </span>
+                      {item.lead && <InboxLeadLabel />}
+                      <span className="text-[11px] text-textItemBlur">
+                        {dayjs(item.publishedAt).format(
+                          t('inbox_date_format', 'MMM D')
+                        )}
+                      </span>
                     </span>
-                    {item.lead && <InboxLeadLabel />}
-                    <span className="text-[11px] text-textItemBlur">
-                      {dayjs(item.publishedAt).format('MMM D')}
+                    <span className="text-[13px] line-clamp-2 break-words">
+                      {item.text}
                     </span>
-                  </span>
-                  <span className="text-[13px] line-clamp-2 break-words">
-                    {item.text}
-                  </span>
-                  <span className="text-[11px] text-textItemBlur truncate">
-                    {[item.channel?.name, item.postTitle]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    {!!item.answeredAt &&
-                      ` · ${t('inbox_answered', 'Answered')}`}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {hasMore && (
-          <button
-            type="button"
-            onClick={() => setSize(size + 1)}
-            className="text-[13px] underline text-textItemBlur hover:text-newTextColor"
-          >
-            {t('inbox_load_more', 'Load more')}
-          </button>
-        )}
+                    <span className="text-[11px] text-textItemBlur truncate">
+                      {[item.channel?.name, item.postTitle]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      {!!item.answeredAt &&
+                        ` · ${t('inbox_answered', 'Answered')}`}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {hasMore && (
+            <button
+              type="button"
+              onClick={() => setSize(size + 1)}
+              className="text-[13px] underline text-textItemBlur hover:text-newTextColor"
+            >
+              {t('inbox_load_more', 'Load more')}
+            </button>
+          )}
+        </div>
       </div>
       <div
         className={clsx(
-          'bg-newBgColorInner flex-1 min-w-0 p-[20px] mobile:p-[12px] flex flex-col gap-[12px]',
+          'bg-newBgColorInner flex-1 min-w-0 min-h-0 p-[20px] mobile:p-[12px] flex flex-col gap-[12px]',
           !selected && 'mobile:hidden'
         )}
       >

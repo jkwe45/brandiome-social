@@ -28,6 +28,7 @@ const Comment: FC<{
   const t = useT();
   return (
     <li
+      data-target={target || undefined}
       className={clsx(
         'flex gap-[10px] p-[10px] rounded-[8px] border',
         target ? 'border-newTextColor/40' : 'border-newTableBorder',
@@ -46,7 +47,11 @@ const Comment: FC<{
           <span className="font-[600] text-newTextColor">
             {comment.authorName}
           </span>
-          <span>{dayjs(comment.publishedAt).format('MMM D, HH:mm')}</span>
+          <span>
+            {dayjs(comment.publishedAt).format(
+              t('inbox_date_time_format', 'MMM D, HH:mm')
+            )}
+          </span>
           {comment.lead && <InboxLeadLabel />}
         </div>
         <div className="text-[14px] whitespace-pre-wrap break-words">
@@ -192,11 +197,11 @@ const ReplyBox: FC<{
   }, [target.id]);
 
   if (blocked) {
-    return <div className="text-[14px] text-red-400">{blocked}</div>;
+    return <div className="shrink-0 text-[14px] text-red-600">{blocked}</div>;
   }
 
   return (
-    <div className="flex flex-col gap-[8px]">
+    <div className="shrink-0 flex flex-col gap-[8px]">
       <div className="text-[12px] text-textItemBlur">
         {t('inbox_replying_to', 'Replying to {{name}}', {
           name: target.authorName,
@@ -204,7 +209,7 @@ const ReplyBox: FC<{
         })}
       </div>
       {unknown && (
-        <div role="alert" className="text-[13px] text-amber-600">
+        <div role="alert" className="text-[13px] text-amber-700">
           {t(
             'inbox_reply_unknown',
             'The reply may or may not have been sent, check the post before sending it again'
@@ -224,7 +229,7 @@ const ReplyBox: FC<{
         disabled={inFlight}
         aria-label={t('inbox_your_reply', 'Your reply')}
         placeholder={t('inbox_your_reply', 'Your reply')}
-        className="w-full rounded-[8px] border border-newTableBorder focus:border-newTextColor/60 bg-newBgColorInner px-[12px] py-[10px] text-[14px] outline-none resize-y min-h-[84px]"
+        className="w-full rounded-[8px] border border-newTableBorder focus:border-btnPrimary bg-newBgColorInner px-[12px] py-[10px] text-[14px] outline-none resize-y min-h-[84px]"
       />
       <div className="flex items-center gap-[12px]">
         {canDraft && (
@@ -246,7 +251,7 @@ const ReplyBox: FC<{
         <div
           className={clsx(
             'flex-1 text-[12px]',
-            tooLong ? 'text-red-400' : 'text-textItemBlur'
+            tooLong ? 'text-red-600' : 'text-textItemBlur'
           )}
         >
           {!!maxLength && `${message.length} / ${maxLength}`}
@@ -279,6 +284,17 @@ export const InboxConversation: FC<{
   const [targetId, setTargetId] = useState(id);
   const unread = !!data?.thread.some((c) => !c.readAt && !c.isOwn);
 
+  // a long thread opens at the chosen comment, not at its first one
+  const threadRef = useRef<HTMLUListElement>(null);
+  const loaded = !!data;
+  useEffect(() => {
+    const thread = threadRef.current;
+    const chosen = thread?.querySelector<HTMLElement>('[data-target]');
+    if (thread && chosen) {
+      thread.scrollTop = chosen.offsetTop;
+    }
+  }, [loaded]);
+
   useEffect(() => {
     if (!unread) {
       return;
@@ -296,7 +312,7 @@ export const InboxConversation: FC<{
 
   if (error) {
     return (
-      <div className="text-[14px] text-red-400">
+      <div className="text-[14px] text-red-600">
         {t('inbox_could_not_load', 'Could not load, try again')}
       </div>
     );
@@ -310,8 +326,8 @@ export const InboxConversation: FC<{
   const postUrl = data.item.postUrl;
 
   return (
-    <div className="flex flex-col gap-[12px]">
-      <div className="flex flex-col gap-[4px]">
+    <div className="flex-1 min-h-0 flex flex-col gap-[12px]">
+      <div className="shrink-0 flex flex-col gap-[4px]">
         <div className="text-[16px] font-[600] break-words">
           {data.item.postTitle || t('inbox_post', 'Post')}
         </div>
@@ -326,7 +342,11 @@ export const InboxConversation: FC<{
           </a>
         )}
       </div>
-      <ul className="flex flex-col gap-[8px]">
+      <ul
+        ref={threadRef}
+        data-testid="inbox-thread"
+        className="relative flex-1 min-h-0 overflow-y-auto flex flex-col gap-[8px]"
+      >
         {data.thread.map((comment) => (
           <Comment
             key={comment.id}

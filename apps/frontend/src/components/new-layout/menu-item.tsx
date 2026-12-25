@@ -14,17 +14,21 @@ export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClic
   const isActive = currentPath.indexOf(path) === 0;
 
   const className = clsx(
-    'group w-full min-w-0 minCustom:h-[54px] custom:h-[44px] minCustom:py-[8px] custom:py-[4px] px-0 minCustom:gap-[4px] custom:gap-[2px] flex flex-col font-[600] items-center justify-center rounded-[12px] hover:text-textItemFocused hover:bg-boxFocused transition-colors',
-    isActive ? 'text-textItemFocused bg-boxFocused' : 'text-textItemBlur'
+    'group w-full min-w-0 shrink-0 flex items-center gap-[12px] h-[42px] px-[12px] rounded-[12px] text-[14px] transition-colors hover:text-textItemFocused hover:bg-boxFocused',
+    'compact:flex-col compact:justify-center compact:gap-[3px] compact:h-[52px] compact:px-[2px] compact:text-[10px]',
+    isActive
+      ? 'text-textItemFocused bg-boxFocused font-[600]'
+      : 'text-textItemBlur font-[500]'
   );
 
   const inner = (
     <>
-      <div className="custom:scale-90 transition-transform">{icon}</div>
+      <div className="w-[22px] h-[22px] shrink-0 flex items-center justify-center">
+        {icon}
+      </div>
       {/* one line, a long label (a translation) ends with … rather than
-          widening the menu, the full name is in the title. shrink-0: the
-          truncate overflow would otherwise let flex squash it on short screens */}
-      <div className="w-full shrink-0 truncate custom:text-[9px] minCustom:text-[10px] leading-[1.1] text-center">
+          widening the menu, the full name is in the title */}
+      <div className="min-w-0 truncate leading-[1.3] compact:w-full compact:text-center">
         {label}
       </div>
     </>

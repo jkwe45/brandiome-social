@@ -117,7 +117,7 @@ export const AccessOverview: FC<{ overview: BillingOverview }> = ({
                 {row.label}
               </div>
               <div className="text-[18px] font-[600] break-words">
-                <span className={full ? 'text-red-500' : ''}>{row.used}</span>
+                <span className={full ? 'text-red-600' : ''}>{row.used}</span>
                 <span className="text-[14px] font-[400] text-textItemBlur">
                   {' / '}
                   {row.max === null ? unlimited : row.max}

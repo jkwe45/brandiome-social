@@ -25,7 +25,7 @@ export const AutomationNote: FC<{
         fill="none"
         className={clsx(
           'shrink-0 mt-[1px]',
-          problem ? 'text-red-400' : 'text-btnPrimary'
+          problem ? 'text-red-600' : 'text-btnPrimary'
         )}
         aria-hidden="true"
       >
@@ -37,7 +37,7 @@ export const AutomationNote: FC<{
           strokeLinecap="round"
         />
       </svg>
-      <div className={problem ? 'text-red-400' : 'text-textItemBlur'}>
+      <div className={problem ? 'text-red-600' : 'text-textItemBlur'}>
         {children}
       </div>
     </div>

@@ -246,7 +246,7 @@ export const TikTokMusicSelector: FC<{
             'tiktok_music_library_only',
             "Only trending tracks from TikTok's commercial music library can be attached here. Other TikTok sounds are not available."
           )}
-          className="cursor-help text-[#A3A3A3]"
+          className="cursor-help text-textItemBlur"
           xmlns="http://www.w3.org/2000/svg"
           width="14"
           height="14"

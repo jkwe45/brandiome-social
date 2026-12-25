@@ -11,13 +11,70 @@
   to { transform: rotate(360deg); }
 }
 
+// the variables of the two subsets come from fonts/brand
+:root {
+  --font-text: var(--font-onest-latin), var(--font-onest-cyrillic), 'Segoe UI',
+    system-ui, sans-serif;
+  --font-display: var(--font-geologica-latin), var(--font-geologica-cyrillic),
+    'Segoe UI', system-ui, sans-serif;
+  --font-mono: var(--font-mono-latin), var(--font-mono-cyrillic), ui-monospace,
+    Menlo, monospace;
+  color-scheme: light;
+  --copilot-kit-primary-color: var(--new-btn-primary);
+}
+
 body {
   background: var(--new-bgColor) !important;
   color: var(--new-btn-text);
+  font-family: var(--font-text);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
 }
 
 body * {
   outline: none !important;
+}
+
+// keyboard focus stays visible
+body *:focus-visible {
+  outline: 2px solid var(--new-btn-primary) !important;
+  outline-offset: 2px;
+}
+
+// these show focus on their frame (or with the caret) instead
+body .ui-field input:focus-visible,
+body .ProseMirror:focus-visible {
+  outline: none !important;
+}
+
+// a screen marked data-fill-screen never scrolls as a whole, its columns do
+.app-shell:has([data-fill-screen]) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+
+  .app-body,
+  .app-main,
+  .app-page {
+    min-height: 0;
+  }
+}
+
+.ui-field:focus-within {
+  border-color: var(--new-btn-primary);
+  box-shadow: 0 0 0 1px var(--new-btn-primary);
+}
+
+// many callers still ask for the old tight corners
+.ui-btn.rounded-\[4px\],
+.ui-btn.rounded-\[6px\],
+.ui-btn.rounded-\[8px\] {
+  border-radius: 12px;
 }
 
 .box {
@@ -90,7 +147,7 @@ body * {
   @apply text-white #{!important};
 }
 .swal2-confirm {
-  @apply bg-customColor50 #{!important};
+  @apply bg-btnPrimary #{!important};
   @apply text-white #{!important};
 }
 
@@ -400,10 +457,10 @@ body * {
 }
 
 .fill-text-textColor {
-  -webkit-text-fill-color: white !important;
+  -webkit-text-fill-color: var(--new-btn-text) !important;
 }
 div div .set-font-family {
-  font-family: 'Helvetica Neue', Helvetica !important;
+  font-family: var(--font-text) !important;
   font-stretch: 100% !important;
   font-style: normal !important;
   font-weight: 400 !important;
@@ -423,7 +480,7 @@ div div .set-font-family {
 
 .loading-shimmer {
   position: relative;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(var(--new-textColor), 0.5);
 }
 
 .loading-shimmer:before {
@@ -432,7 +489,7 @@ div div .set-font-family {
   overflow: hidden;
   max-width: 100%;
   white-space: nowrap;
-  color: white;
+  color: var(--new-btn-text);
   animation: loading 4s linear 0s infinite;
   filter: blur(0.4px);
 }
@@ -477,7 +534,7 @@ div div .set-font-family {
 }
 
 .tags-top input::placeholder {
-  color: var(--new-textColor);
+  color: var(--new-textItemBlur);
 }
 
 .tags-top .react-tags__list,
@@ -701,11 +758,11 @@ html[dir='rtl'] [dir='ltr'] {
 .mantine-Modal-modal {
   padding: 0;
   @apply bg-newBgColorInner;
-  border-radius: 24px;
+  border-radius: 16px;
 }
 
 .mantine-Overlay-root {
-  background: rgba(65, 64, 66, 0.3) !important;
+  background: var(--popup-color) !important;
 }
 
 .dropdown-menu {
@@ -824,13 +881,11 @@ html[dir='rtl'] [dir='ltr'] {
 
 .menu-shadow {
   border-radius: 12px;
-  box-shadow: 0 8px 30px 0 rgba(0, 0, 0, 0.5);
+  box-shadow: var(--menu-shadow);
 }
 
 .post-now {
-  box-shadow: -33px 57px 18px 0 rgba(0, 0, 0, 0.01),
-    -21px 36px 17px 0 rgba(0, 0, 0, 0.06), -12px 20px 14px 0 rgba(0, 0, 0, 0.2),
-    -5px 9px 11px 0 rgba(0, 0, 0, 0.34), -1px 2px 6px 0 rgba(0, 0, 0, 0.39);
+  box-shadow: var(--menu-shadow);
 }
 
 .uppyChange .uppy-Dashboard-inner {
@@ -875,4 +930,9 @@ html[dir='rtl'] [dir='ltr'] {
 /* Preview page: text that can be selected to leave an inline comment */
 .preview-comment-cursor {
   cursor: url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2228%22 height%3D%2228%22 viewBox%3D%220 0 28 28%22%3E%3Cg fill%3D%22none%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22M3 4h6M3 24h6M6 4v20%22 stroke%3D%22%23fff%22 stroke-width%3D%224%22%2F%3E%3Cpath d%3D%22M3 4h6M3 24h6M6 4v20%22 stroke%3D%22%23000%22 stroke-width%3D%221.6%22%2F%3E%3Cpath d%3D%22M14 4h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6l-4 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z%22 fill%3D%22%23612bd3%22 stroke%3D%22%23fff%22 stroke-width%3D%221.5%22%2F%3E%3Cpath d%3D%22M17 8h6M17 11h4%22 stroke%3D%22%23fff%22 stroke-width%3D%221.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 6 14, text;
+}
+
+/* the assistant launcher sets its own colour, so the variable alone is not enough */
+.copilotKitButton {
+  background-color: var(--new-btn-primary) !important;
 }

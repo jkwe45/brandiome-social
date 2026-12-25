@@ -21,7 +21,7 @@ export const GithubProvider = () => {
   return (
     <div
       onClick={gotoLogin}
-      className={`cursor-pointer bg-white h-[44px] rounded-[4px] flex justify-center items-center text-customColor16 gap-[4px]`}
+      className={`cursor-pointer bg-white h-[44px] rounded-[12px] border border-newTableBorder flex justify-center items-center text-customColor16 gap-[4px]`}
     >
       <div>
         <svg

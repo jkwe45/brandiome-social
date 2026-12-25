@@ -222,7 +222,7 @@ const RedditSettings: FC = () => {
       </div>
       <Button onClick={addField}>{t('add_subreddit', 'Add Subreddit')}</Button>
       {fields.length === 0 && (
-        <div className="text-red-500 text-[12px] mt-[10px]">
+        <div className="text-red-600 text-[12px] mt-[10px]">
           {t(
             'please_add_at_least_one_subreddit',
             'Please add at least one Subreddit'

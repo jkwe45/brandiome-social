@@ -51,8 +51,8 @@ const Row: FC<{
     aria-pressed={active}
     title={problem || label}
     className={clsx(
-      'flex items-center gap-[10px] p-[8px] rounded-[8px] text-start hover:bg-boxHover mobile:shrink-0',
-      active && 'bg-boxFocused text-textItemFocused'
+      'flex items-center gap-[10px] p-[8px] rounded-[12px] text-start mobile:shrink-0',
+      active ? 'bg-boxFocused text-textItemFocused' : 'hover:bg-boxHover'
     )}
   >
     {channel && (
@@ -85,7 +85,7 @@ const Row: FC<{
         <span
           className={clsx(
             'truncate text-[11px] mobile:hidden',
-            problem ? 'text-red-400' : 'text-textItemBlur'
+            problem ? 'text-red-600' : 'text-textItemBlur'
           )}
         >
           {problem || note}
@@ -128,7 +128,9 @@ export const InboxChannels: FC<{
           note={
             channel.lastSuccessAt
               ? t('inbox_updated_at', 'Updated {{date}}', {
-                  date: dayjs(channel.lastSuccessAt).format('MMM D, HH:mm'),
+                  date: dayjs(channel.lastSuccessAt).format(
+                    t('inbox_date_time_format', 'MMM D, HH:mm')
+                  ),
                   interpolation: { escapeValue: false },
                 })
               : t('inbox_not_updated_yet', 'Not updated yet')

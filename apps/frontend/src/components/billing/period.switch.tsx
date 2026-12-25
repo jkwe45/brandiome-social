@@ -22,7 +22,7 @@ export const PeriodSwitch: FC<{
       </button>
       <button type="button" onClick={() => onChange(true)} className={item(yearly)}>
         {t('billing_yearly', 'Yearly')}
-        <span className="bg-[#AA0FA4] text-white text-[12px] px-[6px] rounded-[4px] whitespace-nowrap">
+        <span className="bg-btnPrimary text-white text-[12px] px-[6px] rounded-[4px] whitespace-nowrap">
           {t('billing_2_months_free', '2 months free')}
         </span>
       </button>

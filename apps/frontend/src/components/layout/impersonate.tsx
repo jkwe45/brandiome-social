@@ -1697,10 +1697,10 @@ export const Impersonate = () => {
   }, [data]);
   return (
     <div>
-      <div className="bg-forth h-[52px] mobile:h-auto mobile:py-[8px] mobile:px-[8px] flex justify-center items-center border-input border rounded-[8px] text-white">
+      <div className="bg-newBgColorInner border border-newBorder mb-[8px] min-h-[60px] py-[8px] px-[12px] mobile:px-[8px] flex justify-center items-center rounded-[16px]">
         <div
           className={`relative flex flex-col ${
-            user?.impersonate ? 'w-full px-[20px] mobile:px-0' : 'w-[600px] mobile:w-full'
+            user?.impersonate ? 'w-full px-[20px] mobile:px-0' : 'w-full'
           }`}
         >
           <div className="relative z-[1]">

@@ -312,7 +312,7 @@ export const AutomationSelect: FC = () => {
             <RunStat
               label={t('run_failed', 'Failed')}
               value={runs.stats.failed}
-              tone={runs.stats.failed ? 'text-red-400' : undefined}
+              tone={runs.stats.failed ? 'text-red-600' : undefined}
             />
             <RunStat
               label={t('run_waiting', 'Waiting')}
@@ -340,7 +340,7 @@ export const AutomationSelect: FC = () => {
                   className={clsx(
                     'shrink-0 text-[11px] font-[600] uppercase tracking-[0.04em]',
                     run.status === 'SENT' && 'text-newTextColor',
-                    run.status === 'FAILED' && 'text-red-400',
+                    run.status === 'FAILED' && 'text-red-600',
                     (run.status === 'SKIPPED' || run.status === 'QUEUED') &&
                       'text-textItemBlur'
                   )}

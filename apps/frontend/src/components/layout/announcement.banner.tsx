@@ -20,10 +20,10 @@ interface Announcement {
   createdAt: string;
 }
 
-const colorStyles: Record<AnnouncementColor, { bg: string; hover: string }> = {
-  INFO: { bg: 'bg-blue-600', hover: 'hover:bg-blue-500' },
-  WARNING: { bg: 'bg-amber-600', hover: 'hover:bg-amber-500' },
-  ERROR: { bg: 'bg-red-600', hover: 'hover:bg-red-500' },
+const colorStyles: Record<AnnouncementColor, string> = {
+  INFO: 'bg-btnPrimary',
+  WARNING: 'bg-amber-700',
+  ERROR: 'bg-red-700',
 };
 
 const useAnnouncements = () => {
@@ -135,7 +135,7 @@ export const AnnouncementBanner: FC = () => {
 
   return (
     <div
-      className={`${style.bg} ${style.hover} text-white px-[16px] py-[8px] text-center cursor-pointer rounded-[8px] text-[14px] font-[500] transition-colors`}
+      className={`${style} text-white mb-[8px] px-[16px] py-[8px] text-center cursor-pointer rounded-[12px] text-[14px] font-[500] hover:opacity-90 transition-opacity`}
       onClick={handleClick(latest)}
     >
       {latest.title}
@@ -144,7 +144,6 @@ export const AnnouncementBanner: FC = () => {
           (+{announcements.length - 1} {t('more', 'more')})
         </span>
       )}
-      <style>{`#left-menu {padding-top: ${user?.isSuperAdmin ? '100px !important;' : '60px !important;'}`}</style>
     </div>
   );
 };

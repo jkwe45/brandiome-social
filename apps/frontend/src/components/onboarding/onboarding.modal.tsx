@@ -591,7 +591,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
                   tab === item
                     ? 'bg-[#3a36f0] text-white'
                     : item === apiTab
-                    ? 'bg-btnSimple text-[#b4b2ff] hover:bg-boxHover hover:text-[#b4b2ff]'
+                    ? 'bg-btnSimple text-[#3a36f0] hover:bg-boxHover hover:text-[#3a36f0]'
                     : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
                 )}
                 onClick={() => setTab(item)}

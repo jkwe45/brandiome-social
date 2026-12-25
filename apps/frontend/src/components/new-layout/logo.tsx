@@ -6,12 +6,12 @@ export const Logo = () => {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="60"
-      height="60"
-      viewBox="-12 -12 120 120"
+      width="44"
+      height="44"
+      viewBox="0 0 96 96"
       role="img"
       aria-label={BRAND_NAME}
-      className="mt-[8px] min-w-[60px] min-h-[60px]"
+      className="min-w-[44px] min-h-[44px]"
     >
       <rect width="96" height="96" rx="24" fill="#3a36f0" />
       <g fill="none" stroke="#fff" strokeWidth="11" strokeLinecap="round">

@@ -128,7 +128,9 @@ module.exports = {
         loginBg: 'url(/auth/bg-login.png)',
       },
       fontFamily: {
-        sans: ['Helvetica Neue'],
+        sans: ['var(--font-text)'],
+        display: ['var(--font-display)'],
+        mono: ['var(--font-mono)'],
       },
       animation: {
         fade: 'fadeOut 0.5s ease-in-out',
@@ -260,6 +262,10 @@ module.exports = {
         },
         tablet: {
           raw: '(max-width: 1300px)',
+        },
+        // the widths with the narrow left menu, between phones and desktops
+        compact: {
+          raw: '(min-width: 1026px) and (max-width: 1300px)',
         },
         iconBreak: {
           raw: '(max-width: 1560px)',

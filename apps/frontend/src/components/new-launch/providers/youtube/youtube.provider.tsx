@@ -128,7 +128,7 @@ const YoutubeSettings: FC = () => {
             onClick={() =>
               setValue('thumbnail', undefined, { shouldDirty: true })
             }
-            className="cursor-pointer text-[#FF3F3F] font-[600]"
+            className="cursor-pointer text-[#c4241a] font-[600]"
           >
             {t('remove', 'Remove')}
           </div>

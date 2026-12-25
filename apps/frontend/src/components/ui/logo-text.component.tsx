@@ -10,8 +10,8 @@ export const LogoTextComponent = () => {
       aria-label={BRAND_NAME}
     >
       <svg
-        width="162"
-        height="25"
+        width="130"
+        height="20"
         viewBox="0 0 622 96"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -38,10 +38,12 @@ export const LogoTextComponent = () => {
             <path d="M369.5 40V90M369.5 60.5a15 15 0 0 1 30 0V90M399.5 60.5a15 15 0 0 1 30 0V90" />
             <path d="M452.5 65H491.5A19.5 19.5 0 1 0 486.94 77.53" />
           </g>
-          <circle cx="284.5" cy="22" r="7" fill="#8b89ff" />
+          <circle cx="284.5" cy="22" r="7" fill="#3a36f0" />
         </g>
       </svg>
-      <span className="text-[20px] font-[500] leading-none">Social</span>
+      <span className="font-display text-[18px] font-[500] leading-none text-[#3a36f0]">
+        Social
+      </span>
     </div>
   );
 };

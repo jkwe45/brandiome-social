@@ -266,7 +266,7 @@ export const InstagramAudioSelector: FC<{
             'instagram_original_sound_not_linked',
             'Instagram links a Reel to the sound\'s page only for music. Reels published with an original sound are labeled "Original audio" under your account.'
           )}
-          className="cursor-help text-[#A3A3A3]"
+          className="cursor-help text-textItemBlur"
           xmlns="http://www.w3.org/2000/svg"
           width="14"
           height="14"
