@@ -80,6 +80,8 @@ export class InstagramProvider
     'business_management',
     'instagram_content_publish',
     'instagram_manage_comments',
+    // likes on comments from the inbox
+    'instagram_manage_engagement',
     'instagram_manage_insights',
   ];
   // automations: page webhooks and private replies to comments
