@@ -135,7 +135,19 @@ const ChannelFilter: FC<{
             !
           </span>
         )}
-        <span aria-hidden>▾</span>
+        <svg
+          aria-hidden
+          className="shrink-0 text-textItemBlur"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+        </svg>
       </button>
       {open && (
         <div
@@ -200,7 +212,7 @@ export const InboxToolbar: FC<{
       aria-label={label}
       value={value}
       onChange={(event) => set(event.target.value as T)}
-      className={clsx(control, 'ps-[14px] pe-[8px]')}
+      className={clsx(control, 'ps-[14px]')}
     >
       {options.map(([id, name]) => (
         <option key={id} value={id}>

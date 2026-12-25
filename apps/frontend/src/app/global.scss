@@ -39,6 +39,21 @@ body * {
   outline: none !important;
 }
 
+// Every dropdown list has the same arrow, set off from the edge. The browser's
+// own one sticks to the border of a rounded field
+body select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235a6272' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 12px;
+  padding-inline-end: 34px !important;
+}
+
+html[dir='rtl'] body select:not([multiple]):not([size]) {
+  background-position: left 14px center;
+}
+
 // keyboard focus stays visible
 body *:focus-visible {
   outline: 2px solid var(--new-btn-primary) !important;
