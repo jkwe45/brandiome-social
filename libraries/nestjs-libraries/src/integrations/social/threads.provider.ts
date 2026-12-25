@@ -49,6 +49,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   identifier = 'threads';
   name = 'Threads';
   isBetweenSteps = false;
+  followsAccountName = true;
   scopes = [
     'threads_basic',
     'threads_content_publish',

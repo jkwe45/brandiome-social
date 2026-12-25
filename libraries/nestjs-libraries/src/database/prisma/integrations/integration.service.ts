@@ -161,6 +161,27 @@ export class IntegrationService {
     );
   }
 
+  // createOrUpdateIntegration keeps the name of an existing channel
+  async followAccountName(
+    provider: Pick<SocialProvider, 'identifier' | 'followsAccountName'>,
+    org: string,
+    internalId: string,
+    account: { name?: string; username?: string }
+  ) {
+    const name = account.name?.trim() || '';
+    const username = account.username?.trim() || '';
+    if (!provider.followsAccountName || (!name && !username)) {
+      return;
+    }
+    await this._integrationRepository.updateAccountName(
+      org,
+      internalId,
+      provider.identifier,
+      name,
+      username
+    );
+  }
+
   saveScopes(org: string, id: string, scopes: string[]) {
     return this._integrationRepository.saveScopes(org, id, scopes);
   }

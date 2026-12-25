@@ -239,6 +239,10 @@ export interface SocialProvider
   // the link a post without autoLinkPreview still publishes as a card
   linkPreviewUrl?: (settings?: any) => string | undefined;
   refreshCron?: boolean;
+  // The channel is the signed-in account itself, and authenticate() and
+  // refreshToken() return its current name: a rename there is taken over. Not
+  // for channels whose name is a page's, a bot's or set by us
+  followsAccountName?: boolean;
   // The token is never refreshed before an analytics / missing call: it
   // cannot be refreshed and does not expire on its stored expiration date,
   // or those calls don't use it

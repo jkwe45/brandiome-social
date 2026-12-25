@@ -414,6 +414,13 @@ export class NoAuthIntegrationsController {
             : undefined)
       );
 
+    await this._integrationService.followAccountName(
+      integrationProvider,
+      org.id,
+      String(id),
+      { name, username }
+    );
+
     // a credential provider's state stays usable while the typed details are
     // wrong, and is used up by the connect that saved a channel
     if (integrationProvider.customFields) {

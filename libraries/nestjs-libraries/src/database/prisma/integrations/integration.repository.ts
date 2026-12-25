@@ -128,6 +128,29 @@ export class IntegrationRepository {
     });
   }
 
+  // the name and handle on the platform; a name given in the menu is
+  // customName and stays
+  updateAccountName(
+    org: string,
+    internalId: string,
+    provider: string,
+    name: string,
+    username: string
+  ) {
+    return this._integration.model.integration.updateMany({
+      where: {
+        organizationId: org,
+        internalId,
+        providerIdentifier: provider,
+        deletedAt: null,
+      },
+      data: {
+        ...(name ? { name } : {}),
+        ...(username ? { profile: username } : {}),
+      },
+    });
+  }
+
   updateCustomName(org: string, id: string, name: string) {
     return this._integration.model.integration.update({
       select: {

@@ -38,6 +38,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   identifier = 'tiktok';
   name = 'Tiktok';
   isBetweenSteps = false;
+  followsAccountName = true;
   convertToJPEG = true;
   scopes = [
     'video.list',

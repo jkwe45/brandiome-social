@@ -42,6 +42,7 @@ export class InstagramStandaloneProvider
   // one Instagram webhook callback per Meta app, for both logins
   automationWebhookGroup = 'instagram';
   isBetweenSteps = false;
+  followsAccountName = true;
   refreshCron = true;
   scopes = [
     'instagram_business_basic',

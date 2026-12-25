@@ -55,6 +55,7 @@ export class PinterestProvider
   identifier = 'pinterest';
   name = 'Pinterest';
   isBetweenSteps = false;
+  followsAccountName = true;
   scopes = [
     'boards:read',
     'boards:write',

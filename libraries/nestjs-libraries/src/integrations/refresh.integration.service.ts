@@ -53,6 +53,13 @@ export class RefreshIntegrationService {
       integration.rootInternalId
     );
 
+    await this._integrationService.followAccountName(
+      socialProvider,
+      integration.organizationId,
+      integration.internalId,
+      refresh
+    );
+
     return refresh;
   }
 

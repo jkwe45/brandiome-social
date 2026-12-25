@@ -13,6 +13,7 @@ import { IntegrationService } from './integration.service';
 import { IntegrationRepository } from './integration.repository';
 import { InboxRepository } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.repository';
 import { EncryptionService } from '@gitroom/nestjs-libraries/services/encryption.service';
+import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 import { YoutubeProvider } from '@gitroom/nestjs-libraries/integrations/social/youtube.provider';
 
 const url = process.env.INBOX_TEST_DATABASE_URL;
@@ -158,6 +159,43 @@ describe.skipIf(!url)('Deleting channels (Postgres)', () => {
     expect(await repository.checkPreviousConnections(orgs[1], `${run}-login1`))
       .toBe(true);
   });
+
+  it.each([
+    ['takes over', true, 'New name', { name: 'New name', profile: 'new' }],
+    ['keeps, when the platform sent none,', true, '', { name: 'channel' }],
+    ['keeps, for a page or a bot,', false, 'New', { name: 'channel' }],
+  ])(
+    '%s the account name on a token renewal',
+    async (_, followsAccountName, name, expected) => {
+      const internalId = `${run}-name-${name}-${followsAccountName}`;
+      const { id } = (await connect(orgs[0], internalId, internalId, 'tiktok'))!;
+      await repository.updateCustomName(orgs[0], id, 'mine');
+      const provider = {
+        identifier: 'tiktok',
+        followsAccountName,
+        refreshToken: async () => ({
+          accessToken: 'renewed',
+          refreshToken: 'renewed-refresh',
+          expiresIn: 3600,
+          name,
+          username: name ? 'new' : '',
+        }),
+      };
+      const refresh = new RefreshIntegrationService(
+        { getSocialIntegration: () => provider } as any,
+        service,
+        {} as any
+      );
+
+      await refresh.refresh((await stored(id)) as any);
+
+      expect(await stored(id)).toMatchObject({
+        token: 'renewed',
+        customName: 'mine',
+        ...expected,
+      });
+    }
+  );
 
   it('keeps the grant of a login another channel uses', async () => {
     const login = `${run}-shared`;
