@@ -199,6 +199,17 @@ export class InboxRepository {
         },
         data: { answeredAt: own.publishedAt, replyState: null },
       });
+      // whoever answered, here or in the network's own app, has read it
+      await this._items.model.inboxItem.updateMany({
+        where: {
+          organizationId,
+          integrationId,
+          commentId: { in: own.answers! },
+          isOwn: false,
+          readAt: null,
+        },
+        data: { readAt: own.publishedAt },
+      });
     }
   }
 

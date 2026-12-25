@@ -117,6 +117,42 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     });
   });
 
+  it('treats a comment answered outside the app as read', async () => {
+    const thread = { threadId: 'phone', postId: 'phone' };
+    const question = comment('phone-1', thread);
+    const other = comment('phone-2', thread);
+    const own = comment('phone-own', {
+      ...thread,
+      isOwn: true,
+      answers: ['phone-1'],
+      publishedAt: new Date('2026-01-01T11:00:00Z'),
+    });
+    const stored = async (id: string) =>
+      (await items()).find((i) => i.commentId === id)!;
+
+    await repository.saveComments(orgs[0], channels[0], [question, other]);
+    const before = (await repository.getUnreadCounts(orgs[0]))[channels[0]];
+    await repository.saveComments(orgs[0], channels[0], [question, other, own]);
+
+    expect((await stored('phone-1')).readAt).toEqual(own.publishedAt);
+    expect((await stored('phone-2')).readAt).toBeNull();
+    expect((await repository.getUnreadCounts(orgs[0]))[channels[0]]).toBe(
+      before - 1
+    );
+
+    // answers found before this rule existed are put right by the next sync
+    await prisma.inboxItem.updateMany({
+      where: { commentId: 'phone-1', integrationId: channels[0] },
+      data: { readAt: null },
+    });
+    await repository.saveComments(orgs[0], channels[0], [question, own]);
+    expect((await stored('phone-1')).readAt).toEqual(own.publishedAt);
+
+    await prisma.inboxItem.deleteMany({
+      where: { integrationId: channels[0], threadId: 'phone' },
+    });
+  });
+
   it('tells a provider what is stored of its comments and posts', async () => {
     await repository.saveComments(orgs[1], channels[1], [
       comment('titled', { postId: 'p9', postTitle: 'Mugs', threadId: 't9' }),
