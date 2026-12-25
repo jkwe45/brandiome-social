@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LANDING_HOST:?set LANDING_HOST=user@server}"
+# The payment provider requires the seller's name and tax number on the Russian site; the file is not in git.
+[ -s requisites.ru.txt ] || { echo "requisites.ru.txt is missing: create it (name, tax number, one per line)" >&2; exit 1; }
 python3 build.py
 python3 check.py
 chmod -R u=rwX,go=rX dist

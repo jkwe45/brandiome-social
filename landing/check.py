@@ -6,7 +6,7 @@ import sys
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
-from build import ASSET_PREFIX, DIST, LANGS, NETWORKS, ROBOTS_DISALLOW, legal_docs, load, network_label
+from build import ASSET_PREFIX, DIST, LANGS, NETWORKS, ROBOTS_DISALLOW, legal_docs, load, network_label, requisites
 
 # Hosts the page may link to; anything else is treated as a typo or an unwanted external link.
 ALLOWED_HOSTS = {"social.brandiome.com", "social.brandiome.ru", "brandiome.com", "brandiome.ru", "github.com",
@@ -162,6 +162,12 @@ def check_lang(lang, errors):
     check_head(page, c, fail)
     check_links(page, raw, fail)
     check_content(page, c, fail)
+
+    for name in [f"{lang}.html"] + [f"{lang}-{doc['slug']}.html" for doc in legal_docs(lang)]:
+        built = (DIST / name).read_text(encoding="utf-8")
+        for line in requisites(lang):
+            if line not in built:
+                fail(f"{name}: seller details missing")
 
     robots = (DIST / f"robots-{lang}.txt").read_text(encoding="utf-8").splitlines()
     wanted = ["Allow: /", f"Sitemap: {c['host']}/sitemap.xml"] + [f"Disallow: {p}" for p in ROBOTS_DISALLOW]

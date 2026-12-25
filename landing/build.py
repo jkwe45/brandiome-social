@@ -282,12 +282,20 @@ def final(c):
             f'<p>{esc(c["final_p"])}</p><a class="btn btn-light" href="{esc(c["cta_url"])}">{esc(c["cta"])}</a></div></div></section>')
 
 
+def requisites(lang):
+    """Seller's details for the footer: personal data, so the file stays out of the public repository."""
+    path = ROOT / f"requisites.{lang}.txt"
+    return path.read_text(encoding="utf-8").split("\n") if path.exists() else []
+
+
 def footer(c, logo):
     links = "".join(f'<li><a href="{esc(href)}">{esc(label)}</a></li>' for label, href in c["foot"])
     legal = f'<p class="legal">{esc(c["legal"])}</p>' if c["legal"] else ""
+    seller = "<br>".join(esc(line) for line in requisites(c["lang"]) if line.strip())
+    seller = f'<p class="copy requisites">{seller}</p>' if seller else ""
     return f"""<footer class="foot"><div class="wrap">
 <div class="foot-top"><a class="brand" href="/">{logo}<span class="brand-word">Social</span></a><ul class="foot-links">{links}</ul></div>
-{legal}<p class="copy">© {YEAR} Brandiome</p>
+{legal}{seller}<p class="copy">© {YEAR} Brandiome</p>
 </div></footer>"""
 
 
