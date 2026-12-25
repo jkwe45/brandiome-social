@@ -192,29 +192,44 @@ export const InformationComponent: FC<{
     return validLimit ?? limits[0];
   }, [isGlobal, selectedIntegrations, chars, isInternal, countFor]);
 
+  // an empty post is not a mistake yet
+  const isEmpty = !isPicture && !totalChars && !showStripLinkWarning;
+  const hasError = !isValid && !isEmpty;
+  const hasDetails = !!(isGlobal && selectedIntegrations.length) || !isValid;
+  const label = t('post_check', 'Check');
+  const hint = t('post_check_hint', 'Post check: text length and limits');
+  const toneClass = hasError
+    ? 'text-white mobile:text-[#c4241a]'
+    : 'text-textItemBlur';
+
   return (
     <div
+      title={hasDetails ? undefined : hint}
+      aria-label={hint}
       className={clsx(
         'group rounded-[6px] gap-[4px] mobile:gap-[6px] h-[30px] px-[6px] mobile:px-0 flex justify-center items-center relative',
-        isValid
-          ? 'border border-newColColor mobile:border-0'
-          : 'bg-[#FF3F3F] mobile:bg-transparent',
+        hasError
+          ? 'bg-[#c4241a] mobile:bg-transparent'
+          : 'border border-newColColor mobile:border-0',
         !selectedIntegrations.length && 'mobile:hidden'
       )}
     >
       {isValid ? (
         <Valid />
       ) : (
-        <Invalid className="text-white mobile:text-[#c4241a]" />
+        <Invalid className={toneClass} />
       )}
+      <div
+        className={clsx('text-[13px] font-[600] mobile:hidden', toneClass)}
+      >
+        {label}
+      </div>
 
       {!isGlobal && (
         <div
           className={clsx(
             'text-[10px] mobile:text-[12px] font-[600] mobile:font-[500] flex justify-center items-center',
-            isValid
-              ? 'mobile:text-newTextColor/40'
-              : 'text-white mobile:text-[#c4241a]'
+            toneClass
           )}
         >
           {currentChars}/{totalAllowedChars}
@@ -224,21 +239,17 @@ export const InformationComponent: FC<{
         <div
           className={clsx(
             'text-[10px] mobile:text-[12px] font-[600] mobile:font-[500] flex justify-center items-center',
-            isValid
-              ? 'mobile:text-newTextColor/40'
-              : 'text-white mobile:text-[#c4241a]'
+            toneClass
           )}
         >
           {globalDisplayLimit.count}/{globalDisplayLimit.limit}
         </div>
       )}
-      {((isGlobal && selectedIntegrations.length) || !isValid) && (
+      {hasDetails && (
         <svg
           className={clsx(
             'group-hover:rotate-180',
-            isValid
-              ? 'mobile:text-newTextColor/40'
-              : 'text-white mobile:text-[#c4241a]'
+            toneClass
           )}
           xmlns="http://www.w3.org/2000/svg"
           width="16"
@@ -252,17 +263,20 @@ export const InformationComponent: FC<{
           />
         </svg>
       )}
-      {((isGlobal && selectedIntegrations.length) || !isValid) && (
+      {hasDetails && (
         <div
           className={clsx(
-            'z-[300] hidden rounded-[12px] bg-newBgColorInner group-hover:flex absolute end-0 bottom-[100%] mb-[5px] p-[12px] flex-col',
-            isValid ? 'border border-newColColor' : 'border border-[#FF3F3F]'
+            'z-[300] hidden rounded-[12px] bg-newBgColorInner group-hover:flex absolute end-0 bottom-[100%] mb-[5px] p-[12px] flex-col text-textColor',
+            hasError ? 'border border-[#c4241a]' : 'border border-newColColor'
           )}
         >
+          <div className="text-[13px] font-[600] mb-[8px] whitespace-nowrap">
+            {hint}
+          </div>
           {!isPicture && !totalChars && (
             <div
               className={clsx(
-                'text-sm text-[#c4241a] whitespace-nowrap',
+                'text-sm text-textItemBlur whitespace-nowrap',
                 isGlobal && selectedIntegrations.length && 'mb-[12px]'
               )}
             >
@@ -276,9 +290,9 @@ export const InformationComponent: FC<{
                   <div>
                     <PlatformIcon
                       identifier={p.integration.identifier}
-                      size={16}
+                      size={20}
                       channel={p.integration.internalId}
-                      iconClassName="rounded-[4px] w-[16px] h-[16px] min-w-[16px] min-h-[16px]"
+                      iconClassName="rounded-[5px] w-[20px] h-[20px] min-w-[20px] min-h-[20px]"
                     />
                   </div>
                   <div

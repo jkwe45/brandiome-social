@@ -4,7 +4,6 @@ import React, { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Sidebar } from '@gitroom/frontend/components/new-layout/sidebar';
 
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { usePathname, useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import { CheckPayment } from '@gitroom/frontend/components/layout/check.payment';
@@ -18,7 +17,7 @@ import { NewSubscription } from '@gitroom/frontend/components/layout/new.subscri
 import { Support } from '@gitroom/frontend/components/layout/support';
 import { ContinueProvider } from '@gitroom/frontend/components/layout/continue.provider';
 import { ContextWrapper } from '@gitroom/frontend/components/layout/user.context';
-import { CopilotKit } from '@copilotkit/react-core';
+import { AiProvider } from '@gitroom/frontend/components/ai/ai';
 import { MantineWrapper } from '@gitroom/react/helpers/mantine.wrapper';
 import { Impersonate } from '@gitroom/frontend/components/layout/impersonate';
 import { AnnouncementBanner } from '@gitroom/frontend/components/layout/announcement.banner';
@@ -37,7 +36,6 @@ import { setUserTimezone } from '@gitroom/frontend/components/layout/set.timezon
 export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   const fetch = useFetch();
 
-  const { backendUrl } = useVariables();
 
   // Feedback icon component attaches Sentry feedback to a top-bar icon when DSN is present
   const searchParams = useSearchParams();
@@ -69,12 +67,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
 
   return (
     <ContextWrapper user={user}>
-      <CopilotKit
-        credentials="include"
-        runtimeUrl={backendUrl + '/copilot/chat'}
-        useSingleEndpoint={true}
-        showDevConsole={false}
-      >
+      <AiProvider>
         <MantineWrapper>
           <ToolTip />
           <Toaster />
@@ -88,7 +81,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
             <NewSubscription />
             <ContinueProvider />
             <div
-              className="app-shell flex flex-col min-h-screen min-w-screen text-newTextColor p-[12px] mobile:p-[8px] mobile:pb-[80px]"
+              className="app-shell flex flex-col min-h-screen mobile:min-h-[100dvh] min-w-screen text-newTextColor p-[12px] mobile:p-[8px] mobile:pb-[calc(8px+env(safe-area-inset-bottom))]"
             >
               <div>{user?.admin ? <Impersonate /> : <div />}</div>
               <AnnouncementBanner />
@@ -144,7 +137,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
             </div>
           </CheckPayment>
         </MantineWrapper>
-      </CopilotKit>
+      </AiProvider>
     </ContextWrapper>
   );
 };

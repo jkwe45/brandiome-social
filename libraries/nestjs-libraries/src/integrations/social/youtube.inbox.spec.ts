@@ -50,6 +50,8 @@ const options = (known: string[] = []) => ({
     ),
   threadSizes: async (): Promise<Record<string, number>> => ({}),
   knownPosts: async (): Promise<Record<string, { title?: string }>> => ({}),
+  storedThreads: async (): Promise<string[]> => [],
+  waitingThreads: async (): Promise<string[]> => [],
 });
 
 const page = (items: any[], nextPageToken?: string) => ({
@@ -171,5 +173,72 @@ describe('YouTube inbox', () => {
       )
     ).rejects.toMatchObject({ code });
     expect(api.comments.insert).toHaveBeenCalledTimes(1);
+  });
+
+  describe('older threads', () => {
+    const old = Array.from({ length: 120 }, (_, i) => `old${i}`);
+    const stored = (extra: any = {}) => ({
+      ...options(['t1']),
+      storedThreads: async () => ['t1', ...old],
+      ...extra,
+    });
+    const byId = (answers: any[]) => async (params: any) =>
+      page(params.id ? answers : [thread('t1')]);
+    const askedIds = () =>
+      api.commentThreads.list.mock.calls
+        .map(([params]) => params.id)
+        .filter(Boolean);
+
+    it('reads a new reply under a thread older than the first page', async () => {
+      const reply = comment('old3.r1', 'bob', { parentId: 'old3' });
+      api.commentThreads.list.mockImplementation(
+        byId([thread('old3', [reply])])
+      );
+
+      const comments = await provider.inboxComments(
+        integration,
+        stored({ waitingThreads: async () => ['old3'] })
+      );
+
+      expect(comments.map((c) => c.commentId)).toContain('old3.r1');
+      expect(api.commentThreads.list).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks once for 50 threads, the waiting ones first, never a read one', async () => {
+      api.commentThreads.list.mockImplementation(byId([]));
+
+      await provider.inboxComments(
+        integration,
+        stored({ waitingThreads: async () => ['old100'] })
+      );
+
+      const [ids, ...rest] = askedIds();
+      expect(rest).toEqual([]);
+      expect(ids).toHaveLength(50);
+      expect(ids[0]).toBe('old100');
+      expect(ids).not.toContain('t1');
+    });
+
+    it('spends a fixed number of calls on their replies', async () => {
+      api.commentThreads.list.mockImplementation(
+        byId(old.slice(0, 50).map((id) => thread(id, [], 9)))
+      );
+      api.comments.list.mockResolvedValue(page([]));
+
+      await provider.inboxComments(integration, stored());
+
+      expect(api.comments.list).toHaveBeenCalledTimes(5);
+    });
+
+    it('asks nothing when no other thread is stored', async () => {
+      api.commentThreads.list.mockImplementation(byId([]));
+
+      await provider.inboxComments(integration, {
+        ...options(),
+        storedThreads: async () => ['t1'],
+      });
+
+      expect(api.commentThreads.list).toHaveBeenCalledTimes(1);
+    });
   });
 });

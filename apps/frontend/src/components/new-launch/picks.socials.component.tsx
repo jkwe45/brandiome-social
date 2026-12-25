@@ -20,10 +20,10 @@ const PlatformBadge: FC<{ integration: Integrations; inactive?: boolean }> = ({
   return (
     <PlatformIcon
       identifier={integration.identifier}
-      size={16}
+      size={20}
       inactive={inactive}
       className="absolute z-10 bottom-0 -end-[5px]"
-      iconClassName="rounded-[4px] min-w-[16px] min-h-[16px]"
+      iconClassName="rounded-[5px] w-[20px] h-[20px] min-w-[20px] min-h-[20px]"
       // a brand mark hangs a little off the corner, to hide less of the picture
       markClassName="-mb-[4px] -me-[4px] bg-newBgColorInner"
     />

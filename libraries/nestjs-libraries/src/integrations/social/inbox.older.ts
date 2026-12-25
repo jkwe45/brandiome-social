@@ -29,19 +29,21 @@ const takeTurn = <T>(items: T[], take: number, turn: number): T[] => {
 export const pickOlderPosts = <T extends { id: string }>(
   posts: T[],
   waiting: string[],
-  turn: number
+  turn: number,
+  total = INBOX_OLDER_CALLS,
+  waitingShare = WAITING_SHARE
 ): T[] => {
   const waits = new Set(waiting);
   const first = takeTurn(
     posts.filter((p) => waits.has(p.id)),
-    WAITING_SHARE,
+    waitingShare,
     turn
   );
   return [
     ...first,
     ...takeTurn(
       posts.filter((p) => !waits.has(p.id)),
-      INBOX_OLDER_CALLS - first.length,
+      total - first.length,
       turn
     ),
   ];

@@ -8,6 +8,7 @@ import {
 } from '@gitroom/react/translation/i18n.config';
 import i18next from 'i18next';
 import useCookie from 'react-use-cookie';
+// without `svg` the flag is the system's emoji: nothing is loaded from a CDN
 import ReactCountryFlag from 'react-country-flag';
 import { List, Box, Group, Text } from '@mantine/core';
 import React, { useCallback } from 'react';
@@ -105,11 +106,7 @@ export const ChangeLanguageComponent = () => {
           >
             <ReactCountryFlag
               countryCode={getCountryCodeForFlag(language)}
-              svg
-              style={{
-                width: '1.5em',
-                height: '1.5em',
-              }}
+              style={{ fontSize: '1.5em' }}
               title={language}
             />
             <Text weight={language === currentLanguage ? 'bold' : 'normal'}>
@@ -139,15 +136,13 @@ export const LanguageComponent = () => {
     >
       <ReactCountryFlag
         countryCode={getCountryCodeForFlag(currentLanguage)}
-        svg
         style={{
-          width: '22px',
-          height: '22px',
+          fontSize: '20px',
+          lineHeight: '22px',
           position: 'absolute',
           left: '50%',
           top: '50%',
           transform: 'translate(-50%, -50%)',
-          objectFit: 'cover',
         }}
         title={currentLanguage}
       />

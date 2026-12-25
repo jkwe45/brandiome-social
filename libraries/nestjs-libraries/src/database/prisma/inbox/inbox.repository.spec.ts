@@ -280,6 +280,25 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     });
   });
 
+  it('lists the threads of a channel, the latest active first', async () => {
+    const at = (day: number) => new Date(Date.UTC(2026, 0, day));
+    await repository.saveComments(orgs[0], channels[0], [
+      comment('h1', { threadId: 'h-a', publishedAt: at(1) }),
+      comment('h2', { threadId: 'h-b', publishedAt: at(2), isOwn: true }),
+      comment('h3', { threadId: 'h-a', publishedAt: at(3), isOwn: true }),
+    ]);
+
+    const threads = await repository.getStoredThreads(channels[0]);
+    expect(threads.filter((id) => id.startsWith('h-'))).toEqual(['h-a', 'h-b']);
+    expect(
+      await repository.getWaitingThreads(channels[0], ['h-a', 'h-b'])
+    ).toEqual(['h-a']);
+    expect(await repository.getStoredThreads(channels[1])).not.toContain('h-a');
+    await prisma.inboxItem.deleteMany({
+      where: { integrationId: channels[0], threadId: { startsWith: 'h-' } },
+    });
+  });
+
   it('closes, reopens and likes without a sync undoing it', async () => {
     const thread = { threadId: 'r', postId: 'r' };
     await repository.saveComments(orgs[0], channels[0], [

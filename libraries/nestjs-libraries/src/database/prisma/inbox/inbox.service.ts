@@ -475,6 +475,10 @@ export class InboxService {
             this._inboxRepository.getKnownPosts(integrationId, ids),
           waitingPosts: (ids) =>
             this._inboxRepository.getWaitingPosts(integrationId, ids),
+          storedThreads: () =>
+            this._inboxRepository.getStoredThreads(integrationId),
+          waitingThreads: (ids) =>
+            this._inboxRepository.getWaitingThreads(integrationId, ids),
         });
 
       const comments = await read().catch(async (err) => {

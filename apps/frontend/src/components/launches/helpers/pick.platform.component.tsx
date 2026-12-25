@@ -8,7 +8,7 @@ import {
   isBrandMark,
   PlatformIcon,
 } from '@gitroom/frontend/components/ui/platform.icon.component';
-import { useCopilotAction, useCopilotReadable } from '@copilotkit/react-core';
+import { useAiAction, useAiReadable } from '@gitroom/frontend/components/ai/ai';
 import { useStateCallback } from '@gitroom/react/helpers/use.state.callback';
 import { timer } from '@gitroom/helpers/utils/timer';
 export const PickPlatforms: FC<{
@@ -152,13 +152,13 @@ export const PickPlatforms: FC<{
       console.log('changed');
     });
   };
-  useCopilotReadable({
+  useAiReadable({
     description: isMain
       ? 'All available platforms channels'
       : 'Possible platforms channels to edit',
     value: JSON.stringify(integrations),
   });
-  useCopilotAction(
+  useAiAction(
     {
       name: isMain ? `addOrRemovePlatform` : 'setSelectedIntegration',
       description: isMain

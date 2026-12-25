@@ -27,6 +27,9 @@ const ofOrganization = (organizationId: string) => ({
 
 // A comment that waits for an answer. The one definition: counters, the state
 // filter and the lead emails all use it
+// how many threads of a channel are taken in turn to be read again
+const INBOX_STORED_THREADS = 500;
+
 export const INBOX_WAITING = {
   isOwn: false,
   answeredAt: null as Date | null,
@@ -174,6 +177,28 @@ export class InboxRepository {
       },
     });
     return groups.map((g) => g.postId);
+  }
+
+  async getStoredThreads(integrationId: string) {
+    const groups = await this._items.model.inboxItem.groupBy({
+      by: ['threadId'],
+      where: { integrationId },
+      orderBy: { _max: { publishedAt: 'desc' } },
+      take: INBOX_STORED_THREADS,
+    });
+    return groups.map((g) => g.threadId);
+  }
+
+  async getWaitingThreads(integrationId: string, threadIds: string[]) {
+    const groups = await this._items.model.inboxItem.groupBy({
+      by: ['threadId'],
+      where: {
+        integrationId,
+        threadId: { in: threadIds },
+        ...INBOX_WAITING,
+      },
+    });
+    return groups.map((g) => g.threadId);
   }
 
   async hasSynced(integrationId: string) {

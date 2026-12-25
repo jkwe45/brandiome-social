@@ -442,7 +442,7 @@ export const MenuComponent: FC<
             little off the corner to hide less of the picture */}
         <PlatformIcon
           identifier={integration.identifier}
-          size={18.41}
+          size={20}
           inactive={integration.disabled}
           channel={
             integration.refreshNeeded || integration.inBetweenSteps
@@ -450,7 +450,7 @@ export const MenuComponent: FC<
               : integration.internalId
           }
           className="absolute bottom-[5px] -end-[5px]"
-          iconClassName="z-10 rounded-[8px] border border-fifth"
+          iconClassName="z-10 w-[20px] h-[20px] rounded-[6px] border border-fifth"
           markClassName="z-[201] -mb-[5px] -me-[3px] transition-all bg-newBgColorInner group-hover/profile:bg-boxHover"
         />
       </div>

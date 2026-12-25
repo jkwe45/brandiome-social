@@ -384,6 +384,10 @@ export interface InboxReadOptions {
   ): Promise<Record<string, { title?: string; url?: string }>>;
   // Which of these posts have comments waiting for an answer
   waitingPosts(postIds: string[]): Promise<string[]>;
+  // The stored threads of the channel, the latest active first
+  storedThreads(): Promise<string[]>;
+  // Which of these threads have comments waiting for an answer
+  waitingThreads(threadIds: string[]): Promise<string[]>;
 }
 
 export interface InboxComment {

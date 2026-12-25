@@ -33,6 +33,10 @@ import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/s
 import { setHeartbeatDetails } from '@gitroom/nestjs-libraries/temporal/temporal.heartbeat';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
+import {
+  inboxTurn,
+  pickOlderPosts,
+} from '@gitroom/nestjs-libraries/integrations/social/inbox.older';
 
 const clientAndYoutube = () => {
   const client = new google.auth.OAuth2({
@@ -66,6 +70,11 @@ const clientAndYoutube = () => {
 // app shares, a reply costs 50
 const INBOX_THREAD_PAGES = 3;
 const INBOX_REPLY_LISTS = 10;
+// stored threads read again by id (the most one call takes), the waiting ones,
+// and the calls their replies may take
+const INBOX_OLDER_THREADS = 50;
+const INBOX_OLDER_WAITING = 35;
+const INBOX_OLDER_REPLY_LISTS = 5;
 
 const inboxError = (err: any, mutation = false) => {
   const status = Number(err?.response?.status || err?.code) || 0;
@@ -139,7 +148,45 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     const api = youtube(client);
     const comments: InboxComment[] = [];
     let pageToken: string | undefined;
-    let replyLists = 0;
+    const read = new Set<string>();
+    let replyBudget = INBOX_REPLY_LISTS;
+
+    // the comments of a page of threads, asked before anything of it is stored
+    const collect = async (
+      threads: any[],
+      sizes: Record<string, number>
+    ): Promise<void> => {
+      for (const thread of threads) {
+        read.add(thread.id!);
+        const total = thread.snippet!.totalReplyCount || 0;
+        let replies = thread.replies?.comments || [];
+        // the thread carries at most 5 replies, the rest cost a call
+        if (
+          total > replies.length &&
+          total + 1 > (sizes[thread.id!] || 0) &&
+          replyBudget > 0
+        ) {
+          replyBudget--;
+          const list = await api.comments.list({
+            part: ['snippet'],
+            parentId: thread.id!,
+            maxResults: 100,
+            textFormat: 'plainText',
+          });
+          replies = list.data.items || replies;
+        }
+
+        comments.push(
+          ...this.inboxThread(
+            integration,
+            thread.snippet!.videoId!,
+            thread.id!,
+            thread.snippet!.canReply !== false,
+            [thread.snippet!.topLevelComment!, ...replies]
+          )
+        );
+      }
+    };
 
     try {
       for (let page = 0; page < INBOX_THREAD_PAGES; page++) {
@@ -154,43 +201,38 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         const ids = threads.map((t) => t.id!);
         // asked before anything of this page is stored
         const known = await options.known(ids);
-        const sizes = await options.threadSizes(ids);
-
-        for (const thread of threads) {
-          const total = thread.snippet!.totalReplyCount || 0;
-          let replies = thread.replies?.comments || [];
-          // the thread carries at most 5 replies, the rest cost a call
-          if (
-            total > replies.length &&
-            total + 1 > (sizes[thread.id!] || 0) &&
-            replyLists < INBOX_REPLY_LISTS
-          ) {
-            replyLists++;
-            const list = await api.comments.list({
-              part: ['snippet'],
-              parentId: thread.id!,
-              maxResults: 100,
-              textFormat: 'plainText',
-            });
-            replies = list.data.items || replies;
-          }
-
-          comments.push(
-            ...this.inboxThread(
-              integration,
-              thread.snippet!.videoId!,
-              thread.id!,
-              thread.snippet!.canReply !== false,
-              [thread.snippet!.topLevelComment!, ...replies]
-            )
-          );
-        }
+        await collect(threads, await options.threadSizes(ids));
 
         pageToken = data.nextPageToken || undefined;
         // threads come newest first: past a stored one everything is stored
         if (!pageToken || ids.some((id) => known[id])) {
           break;
         }
+      }
+
+      // a new reply does not move its thread up the list above, so a few of
+      // the older ones are asked for by id: one call, and a few for replies
+      const older = (await options.storedThreads())
+        .filter((id) => !read.has(id))
+        .map((id) => ({ id }));
+      if (older.length) {
+        const picked = pickOlderPosts(
+          older,
+          await options.waitingThreads(older.map((t) => t.id)),
+          inboxTurn(),
+          INBOX_OLDER_THREADS,
+          INBOX_OLDER_WAITING
+        ).map((t) => t.id);
+        const { data } = await api.commentThreads.list({
+          part: ['snippet', 'replies'],
+          id: picked,
+          textFormat: 'plainText',
+        });
+        replyBudget = INBOX_OLDER_REPLY_LISTS;
+        await collect(
+          (data.items || []).filter((t) => t.snippet?.videoId),
+          await options.threadSizes(picked)
+        );
       }
 
       return await this.inboxVideoTitles(api, comments, options);

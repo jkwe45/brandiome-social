@@ -49,6 +49,7 @@ export const AgentChat: FC = () => {
 
   return (
     <CopilotKit
+      enableInspector={false}
       {...(params.id === 'new' ? {} : { threadId: params.id })}
       credentials="include"
       runtimeUrl={backendUrl + '/copilot/agent'}

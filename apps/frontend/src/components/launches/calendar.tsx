@@ -1273,22 +1273,6 @@ export const CalendarItem: FC<{
         opacity,
       }}
     >
-      {!!stateMark && (
-        <div
-          className={clsx(
-            'absolute -top-[6px] -start-[6px] z-[16] w-[16px] h-[16px] rounded-full flex items-center justify-center text-white text-[10px] font-bold',
-            stateMark.color,
-            display === 'month' && 'mobile:hidden'
-          )}
-          role="img"
-          aria-label={stateMark.label}
-          data-tooltip-id="tooltip"
-          data-tooltip-class-name="!max-w-[400px] break-words"
-          data-tooltip-content={stateMark.label}
-        >
-          {stateMark.sign}
-        </div>
-      )}
       {!!post.note && (
         <div
           className={clsx(
@@ -1330,7 +1314,6 @@ export const CalendarItem: FC<{
           'relative w-full flex h-full flex-1 flex-col gap-[4px] overflow-hidden rounded-[10px] py-[6px] ps-[7px] pe-[2px] bg-newColColor',
           display === 'month' &&
             'mobile:p-[4px] mobile:items-center mobile:justify-center',
-          isBeforeNow && !brandMark && '!grayscale'
         )}
       >
         <div
@@ -1340,40 +1323,68 @@ export const CalendarItem: FC<{
           )}
           style={{ backgroundColor: tagColor }}
         />
-        <div className="flex items-center gap-[2px] flex-wrap">
-          <div className="relative flex items-center">
+        <div
+          className={clsx(
+            'flex items-center gap-[3px] flex-wrap',
+            // the reconnect note sits on the same corner
+            !!post.note && 'pe-[10px]'
+          )}
+        >
+          <div className="relative flex items-center gap-[3px]">
             <img
               className={clsx(
                 'w-[20px] h-[20px] rounded-[8px]',
-                isBeforeNow && brandMark && '!grayscale'
+                isBeforeNow && '!grayscale'
               )}
               src={post.integration.picture! || '/no-picture.jpg'}
             />
-            {/* a brand mark is never dimmed or covered: it lies over the
-                corner of the avatar, above the now line (z-[15]) */}
+            {/* beside the avatar: a brand mark is never dimmed or covered and
+                never under 20px, the other marks are as tall */}
             <PlatformIcon
               identifier={post.integration?.providerIdentifier}
-              size={12}
+              size={20}
               className={clsx(
+                'relative',
                 brandMark
-                  ? 'relative z-[16] -ms-[10px]'
-                  : 'absolute z-10 top-[10px] -end-[2px]'
+                  ? 'z-[16]'
+                  : display === 'month' &&
+                      'mobile:absolute mobile:top-[10px] mobile:-end-[2px]',
+                !brandMark && isBeforeNow && '!grayscale'
               )}
-              iconClassName="w-[12px] h-[12px] rounded-[8px] border border-fifth"
+              iconClassName={clsx(
+                'w-[20px] h-[20px] rounded-[6px] border border-fifth',
+                display === 'month' && 'mobile:w-[12px] mobile:h-[12px]'
+              )}
               markClassName={clsx(
                 'bg-newColColor',
                 display === 'month' && 'mobile:hidden'
               )}
             />
           </div>
-          <div
-            className={clsx(
-              'text-textItemBlur text-[11px] leading-[20px] whitespace-nowrap',
-              display === 'month' && 'mobile:hidden'
-            )}
-          >
-            {fromUtc(post.publishDate).format(isUSCitizen() ? 'h:mm A' : 'HH:mm')}
-          </div>
+          {!!stateMark && (
+            <div
+              className={clsx(
+                'ms-auto me-[4px] shrink-0 w-[16px] h-[16px] rounded-full flex items-center justify-center text-white text-[10px] font-bold',
+                stateMark.color,
+                display === 'month' && 'mobile:hidden'
+              )}
+              role="img"
+              aria-label={stateMark.label}
+              data-tooltip-id="tooltip"
+              data-tooltip-class-name="!max-w-[400px] break-words"
+              data-tooltip-content={stateMark.label}
+            >
+              {stateMark.sign}
+            </div>
+          )}
+        </div>
+        <div
+          className={clsx(
+            'text-textItemBlur text-[11px] leading-[13px] whitespace-nowrap',
+            display === 'month' && 'mobile:hidden'
+          )}
+        >
+          {fromUtc(post.publishDate).format(isUSCitizen() ? 'h:mm A' : 'HH:mm')}
         </div>
         <div
           className={clsx(

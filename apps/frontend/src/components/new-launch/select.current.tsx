@@ -189,13 +189,13 @@ export const SelectCurrent: FC = () => {
                 />
                 <PlatformIcon
                   identifier={integration.identifier}
-                  size={12}
+                  size={20}
                   inactive={locked}
                   className={clsx(
                     !isBrandMark(integration.identifier) &&
                       'absolute z-10 bottom-[6px] end-[6px]'
                   )}
-                  iconClassName="min-w-[12px] min-h-[12px] rounded-[3px]"
+                  iconClassName="w-[20px] h-[20px] min-w-[20px] min-h-[20px] rounded-[5px]"
                   markClassName="bg-newBgLineColor mobile:bg-newSettings"
                 />
               </div>

@@ -634,7 +634,6 @@
   "total_forks": "Total Forks",
   "continue_with": "Continue With",
   "email_address": "Email Address",
-  "label_company": "Company",
   "email_already_exists": "Email already exists",
   "google": "Google",
   "apple": "Apple",
@@ -675,7 +674,6 @@
   "add_provider_title": "Add Provider",
   "profile_updated": "Profile updated",
   "sets": "Sets",
-  "email_address": "Email Address",
   "invitation_link_sent": "Invitation link sent",
   "could_not_send_invitation": "Could not send the invitation",
   "invitation_email_failed_link_copied": "The invitation email could not be sent. The link was copied to your clipboard",
@@ -1329,5 +1327,8 @@
   "invite_accept": "Accept for my organization",
   "invite_register": "Create an account",
   "invite_login": "I already have an account",
-  "publishing_error": "An error occurred while publishing this post"
+  "publishing_error": "An error occurred while publishing this post",
+  "select_a_channel": "Select a channel",
+  "post_check": "Check",
+  "post_check_hint": "Post check: text length and limits"
 }

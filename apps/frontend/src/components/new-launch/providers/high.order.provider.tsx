@@ -359,10 +359,10 @@ export const withProvider = function <T extends object>(params: {
                         />
                         <PlatformIcon
                           identifier={selectedIntegration?.integration.identifier}
-                          size={16}
+                          size={20}
                           channel={selectedIntegration?.integration.internalId}
                           className="absolute bottom-0 end-0"
-                          iconClassName="rounded-[16px] min-w-[16px] min-h-[16px] w-[16px] h-[16px]"
+                          iconClassName="rounded-[20px] min-w-[20px] min-h-[20px] w-[20px] h-[20px]"
                           markClassName="-mb-[4px] -me-[8px] bg-newSettings"
                         />
                       </div>

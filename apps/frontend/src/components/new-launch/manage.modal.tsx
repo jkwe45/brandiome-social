@@ -1339,7 +1339,12 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                     selectedIntegrations.length === 0 || loading || locked
                   }
                   onClick={schedule('schedule')}
-                  className="text-white relative min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#3a36f0] ps-[20px] pe-[16px]"
+                  className={clsx(
+                    'relative min-w-[180px] btnSub disabled:cursor-not-allowed outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] ps-[20px] pe-[16px]',
+                    selectedIntegrations.length === 0
+                      ? 'bg-btnSimple text-textItemBlur'
+                      : 'bg-[#3a36f0] text-white disabled:opacity-80'
+                  )}
                 >
                   {loading && (
                     <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
@@ -1353,10 +1358,10 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                     )}
                   >
                     {selectedIntegrations.length === 0
-                      ? t('check_circles_above', 'Check the circles above')
+                      ? t('select_a_channel', 'Select a channel')
                       : scheduleLabel}
                   </div>
-                  {!dummy && (
+                  {!dummy && selectedIntegrations.length > 0 && (
                     <div
                       onClick={(e) => {
                         e.stopPropagation();
