@@ -74,7 +74,7 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     expect(await repository.claimReply(orgs[1], mine.id, 'x1', true)).toBe(
       false
     );
-    await repository.markThreadRead(orgs[1], channels[0], 't1');
+    await repository.markPostRead(orgs[1], channels[0], 'p1');
     expect((await items())[0].readAt).toBeNull();
   });
 
@@ -118,7 +118,7 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
 
   it('keeps the team state on a new sync and marks answers', async () => {
     await repository.saveComments(orgs[0], channels[0], [comment('k2')]);
-    await repository.markThreadRead(orgs[0], channels[0], 't1');
+    await repository.markPostRead(orgs[0], channels[0], 'p1');
     await repository.saveComments(orgs[0], channels[0], [
       comment('k2', { text: 'edited' }),
       comment('o1', { isOwn: true, answers: ['k2'] }),
@@ -418,7 +418,7 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
     });
     // reading the thread renews a row, opening it does not
     expect(await repository.getThreadSizes(channels[0], ['old'])).toEqual({});
-    await repository.markThreadRead(orgs[0], channels[0], 'old');
+    await repository.markPostRead(orgs[0], channels[0], 'p1');
     await repository.saveComments(orgs[0], channels[0], [
       comment('again', { threadId: 'old' }),
     ]);

@@ -507,17 +507,6 @@ export class InboxRepository {
     });
   }
 
-  markThreadRead(
-    organizationId: string,
-    integrationId: string,
-    threadId: string
-  ) {
-    return this._items.model.inboxItem.updateMany({
-      where: { organizationId, integrationId, threadId, readAt: null },
-      data: { readAt: new Date() },
-    });
-  }
-
   // Takes the comment for one send in a single statement: of two concurrent
   // requests only one matches. `again` is the user's explicit choice to reply
   // to an answered comment, or after a send with an unknown outcome
