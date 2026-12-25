@@ -108,7 +108,7 @@ const BreakdownPanel: FC<{
   const parts = breakdown.values.filter((part) => Number(part.total) > 0);
 
   return (
-    <div className="flex flex-col gap-[16px] h-full p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px] min-w-0">
+    <div className="flex flex-col gap-[16px] h-full p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[12px] min-w-0">
       <div className="flex items-center justify-between gap-[12px] flex-wrap">
         <div className="text-[15px] font-[600]">{label}</div>
         {items.length > 1 && (

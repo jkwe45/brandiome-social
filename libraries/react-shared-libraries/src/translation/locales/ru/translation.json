@@ -166,7 +166,7 @@
   "clicks": "Клики",
   "selected_customer": "Выбранный клиент",
   "customer": "Клиент:",
-  "repeat_post_every": "Повторять публикацию каждые...",
+  "repeat_post_every": "Повторять…",
   "use_this_media": "Использовать этот медиафайл",
   "create_new_post": "Создать пост",
   "update_post": "Обновить существующий пост",
@@ -751,7 +751,7 @@
   "five_days": "Пять дней",
   "six_days": "Шесть дней",
   "two_weeks": "Две недели",
-  "repeat_post_every_label": "Повторять публикацию каждые",
+  "repeat_post_every_label": "Повтор:",
   "add_new_tag": "Добавить новый тег",
   "edit_tag": "Редактировать тег",
   "tag_name": "Название",
@@ -1297,5 +1297,6 @@
   "invite_register": "Создать аккаунт",
   "invite_login": "У меня уже есть аккаунт",
   "inbox_date_format": "D MMM",
-  "inbox_date_time_format": "D MMM, HH:mm"
+  "inbox_date_time_format": "D MMM, HH:mm",
+  "publishing_error": "Не удалось опубликовать пост"
 }

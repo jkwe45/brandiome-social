@@ -1,6 +1,7 @@
 import { FC, useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import clsx from 'clsx';
+import { dayMonthFormat } from '@gitroom/frontend/components/layout/dayjs.locale';
 import dayjs from 'dayjs';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -78,7 +79,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-[12px] p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
+      <div className="flex flex-col gap-[12px] p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[12px]">
         <div className="text-[15px] font-[600]">
           {t('analytics_top_posts', 'Top posts')}
         </div>
@@ -97,7 +98,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
   }
 
   return (
-    <div className="flex flex-col gap-[8px] p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px] min-w-0">
+    <div className="flex flex-col gap-[8px] p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[12px] min-w-0">
       <div className="text-[15px] font-[600] pb-[4px]">
         {t('analytics_top_posts', 'Top posts')}
       </div>
@@ -157,7 +158,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
               {post.content || '-'}
             </div>
             <div className="w-[80px] shrink-0 text-[13px] text-textItemBlur mobile:w-auto">
-              {dayjs(post.publishDate).format('MMM D')}
+              {dayjs(post.publishDate).format(dayMonthFormat())}
             </div>
           </div>
           <div className="flex items-center gap-[12px] mobile:flex-wrap mobile:gap-x-[16px] mobile:ps-[52px]">

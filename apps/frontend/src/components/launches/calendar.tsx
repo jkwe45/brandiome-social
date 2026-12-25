@@ -15,20 +15,6 @@ import {
   useNow,
 } from '@gitroom/frontend/components/launches/calendar.context';
 import dayjs from 'dayjs';
-import 'dayjs/locale/en';
-import 'dayjs/locale/he';
-import 'dayjs/locale/ru';
-import 'dayjs/locale/zh';
-import 'dayjs/locale/fr';
-import 'dayjs/locale/es';
-import 'dayjs/locale/pt';
-import 'dayjs/locale/de';
-import 'dayjs/locale/it';
-import 'dayjs/locale/ja';
-import 'dayjs/locale/ko';
-import 'dayjs/locale/ar';
-import 'dayjs/locale/tr';
-import 'dayjs/locale/vi';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import {
@@ -57,6 +43,7 @@ import { isUSCitizen } from './helpers/isuscitizen.utils';
 import { StatisticsModal } from '@gitroom/frontend/components/launches/statistics';
 import { MissingReleaseModal } from '@gitroom/frontend/components/launches/missing-release.modal';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import '@gitroom/frontend/components/layout/dayjs.locale';
 import i18next from 'i18next';
 import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
 import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
@@ -75,20 +62,6 @@ import { ChevronUpIcon } from '@gitroom/frontend/components/ui/icons';
 extend(isSameOrAfter);
 extend(isSameOrBefore);
 extend(localizedFormat);
-
-// Initialize language
-const updateDayjsLocale = () => {
-  const currentLanguage = i18next.resolvedLanguage || 'en';
-  dayjs.locale(currentLanguage);
-};
-
-// Set dayjs locale whenever i18next language changes
-i18next.on('languageChanged', () => {
-  updateDayjsLocale();
-});
-
-// Initial setup
-updateDayjsLocale();
 
 const convertTimeFormatBasedOnLocality = (time: number) => {
   if (isUSCitizen()) {
@@ -755,7 +728,6 @@ export const ListView = () => {
                   post={post}
                   integrations={integrations}
                   deletePost={deletePost(post)}
-                  showTime={true}
                 />
               ))}
             </div>
@@ -1220,7 +1192,6 @@ export const CalendarItem: FC<{
   integrations: Integrations[];
   state: State;
   display: 'day' | 'week' | 'month';
-  showTime?: boolean;
   post: Post & {
     integration: Integration;
     tags: {
@@ -1240,7 +1211,6 @@ export const CalendarItem: FC<{
     state,
     display,
     deletePost,
-    showTime,
     missingRelease,
     openPost,
     integrations,
@@ -1272,6 +1242,24 @@ export const CalendarItem: FC<{
     }),
     []
   );
+  const stateMark = {
+    DRAFT: { sign: '✎', color: 'bg-[#5a6272]', label: t('draft', 'Draft') },
+    PUBLISHED: {
+      sign: '✓',
+      color: 'bg-green-700',
+      label: t('published', 'Published'),
+    },
+    ERROR: {
+      sign: '!',
+      color: 'bg-red-700',
+      label:
+        post.error ||
+        t('publishing_error', 'An error occurred while publishing this post'),
+    },
+    QUEUE: undefined,
+  }[state];
+  const tagColor = post?.tags?.[0]?.tag?.color;
+  const tagNames = post.tags.map((p) => p.tag.name).join(', ');
   return (
     <div
       // @ts-ignore
@@ -1279,34 +1267,26 @@ export const CalendarItem: FC<{
       className={clsx(
         'w-full flex h-full flex-1 flex-col group',
         'relative',
-        state === 'ERROR' && 'rounded-[10px] ring-2 ring-red-500',
-        state === 'PUBLISHED' && 'rounded-[10px] ring-2 ring-green-500'
+        state === 'ERROR' && 'rounded-[10px] ring-1 ring-red-700'
       )}
       style={{
         opacity,
       }}
     >
-      {state === 'ERROR' && (
+      {!!stateMark && (
         <div
           className={clsx(
-            'absolute -top-[6px] -start-[6px] z-[16] w-[18px] h-[18px] rounded-full bg-red-500 flex items-center justify-center text-white text-[11px] font-bold cursor-pointer',
+            'absolute -top-[6px] -start-[6px] z-[16] w-[16px] h-[16px] rounded-full flex items-center justify-center text-white text-[10px] font-bold',
+            stateMark.color,
             display === 'month' && 'mobile:hidden'
           )}
+          role="img"
+          aria-label={stateMark.label}
           data-tooltip-id="tooltip"
           data-tooltip-class-name="!max-w-[400px] break-words"
-          data-tooltip-content={post.error || 'An error occurred while publishing this post'}
+          data-tooltip-content={stateMark.label}
         >
-          !
-        </div>
-      )}
-      {state === 'PUBLISHED' && (
-        <div
-          className={clsx(
-            'absolute -top-[6px] -start-[6px] z-[16] w-[18px] h-[18px] rounded-full bg-green-500 flex items-center justify-center text-white text-[11px] font-bold',
-            display === 'month' && 'mobile:hidden'
-          )}
-        >
-          ✓
+          {stateMark.sign}
         </div>
       )}
       {!!post.note && (
@@ -1344,28 +1324,71 @@ export const CalendarItem: FC<{
         </div>
       )}
       <div
+        onClick={editPost}
+        title={tagNames || undefined}
         className={clsx(
-          'text-white text-[11px] max-h-[24px] h-[24px] min-h-[24px] w-full rounded-tr-[10px] rounded-tl-[10px] flex items-center justify-center gap-[6px] px-[5px] bg-btnPrimary',
-          display === 'month' && 'mobile:hidden'
+          'relative w-full flex h-full flex-1 flex-col gap-[4px] overflow-hidden rounded-[10px] py-[6px] ps-[7px] pe-[2px] bg-newColColor',
+          display === 'month' &&
+            'mobile:p-[4px] mobile:items-center mobile:justify-center',
+          isBeforeNow && !brandMark && '!grayscale'
         )}
-        style={{
-          backgroundColor: post?.tags?.[0]?.tag?.color,
-        }}
       >
         <div
           className={clsx(
-            post?.tags?.[0]?.tag?.color ? 'text-shadow-tags' : '',
-            'group-hover:hidden cursor-pointer'
+            'absolute inset-y-0 start-0 w-[3px] bg-btnPrimary',
+            display === 'month' && 'mobile:hidden'
           )}
-        >
-          {post.tags.map((p) => p.tag.name).join(', ')}
-        </div>
-        {copyDebugJson && (
+          style={{ backgroundColor: tagColor }}
+        />
+        <div className="flex items-center gap-[2px] flex-wrap">
+          <div className="relative flex items-center">
+            <img
+              className={clsx(
+                'w-[20px] h-[20px] rounded-[8px]',
+                isBeforeNow && brandMark && '!grayscale'
+              )}
+              src={post.integration.picture! || '/no-picture.jpg'}
+            />
+            {/* a brand mark is never dimmed or covered: it lies over the
+                corner of the avatar, above the now line (z-[15]) */}
+            <PlatformIcon
+              identifier={post.integration?.providerIdentifier}
+              size={12}
+              className={clsx(
+                brandMark
+                  ? 'relative z-[16] -ms-[10px]'
+                  : 'absolute z-10 top-[10px] -end-[2px]'
+              )}
+              iconClassName="w-[12px] h-[12px] rounded-[8px] border border-fifth"
+              markClassName={clsx(
+                'bg-newColColor',
+                display === 'month' && 'mobile:hidden'
+              )}
+            />
+          </div>
           <div
             className={clsx(
-              'hidden group-hover:block hover:underline cursor-pointer',
-              post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
+              'text-textItemBlur text-[11px] leading-[20px] whitespace-nowrap',
+              display === 'month' && 'mobile:hidden'
             )}
+          >
+            {fromUtc(post.publishDate).format(isUSCitizen() ? 'h:mm A' : 'HH:mm')}
+          </div>
+        </div>
+        <div
+          className={clsx(
+            'text-[12px] leading-[15px] text-start text-textColor line-clamp-2 break-words',
+            display === 'month' && 'mobile:hidden'
+          )}
+        >
+          {stripHtmlValidation('none', post.content, false, true, false) ||
+            t('no_content', 'no content')}
+        </div>
+      </div>
+      <div className="absolute bottom-0 inset-x-0 z-[17] hidden group-hover:flex h-[24px] items-center justify-center gap-[6px] rounded-b-[10px] bg-btnPrimary text-white">
+        {copyDebugJson && (
+          <div
+            className="hover:underline cursor-pointer"
             onClick={copyDebugJson}
           >
             <CopyDebug />
@@ -1375,10 +1398,7 @@ export const CalendarItem: FC<{
           !post.intervalInDays &&
           post.releaseURL?.startsWith('http') && (
             <div
-              className={clsx(
-                'hidden group-hover:block hover:underline cursor-pointer',
-                post?.tags?.[0]?.tag?.color && 'mix-blend-difference'
-              )}
+              className="hover:underline cursor-pointer"
               onClick={openPost}
             >
               <OpenPost />
@@ -1388,20 +1408,14 @@ export const CalendarItem: FC<{
           <></>
         ) : post.releaseId === 'missing' && missingRelease ? (
           <div
-            className={clsx(
-              'hidden group-hover:block hover:underline cursor-pointer',
-              post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
-            )}
+            className="hover:underline cursor-pointer"
             onClick={missingRelease}
           >
             <Statistics />
           </div>
         ) : post.releaseId !== 'missing' ? (
           <div
-            className={clsx(
-              'hidden group-hover:block hover:underline cursor-pointer',
-              post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
-            )}
+            className="hover:underline cursor-pointer"
             onClick={statistics}
           >
             <Statistics />
@@ -1410,102 +1424,23 @@ export const CalendarItem: FC<{
           <></>
         )}{' '}
         <div
-          className={clsx(
-            'hidden group-hover:block hover:underline cursor-pointer',
-            post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
-          )}
+          className="hover:underline cursor-pointer"
           onClick={preview}
         >
           <Preview />
         </div>
         <div
-          className={clsx(
-            'hidden group-hover:block hover:underline cursor-pointer',
-            post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
-          )}
+          className="hover:underline cursor-pointer"
           onClick={duplicatePost}
         >
           <Duplicate />
         </div>
         <div
-          className={clsx(
-            'hidden group-hover:block hover:underline cursor-pointer text-red-600',
-            post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
-          )}
+          className="hover:underline cursor-pointer"
           onClick={deletePost}
         >
           <DeletePost />
         </div>
-      </div>
-      <div
-        onClick={editPost}
-        className={clsx(
-          'gap-[5px] w-full flex h-full flex-1 rounded-br-[10px] rounded-bl-[10px] p-[8px] text-[14px] bg-newColColor',
-          'relative',
-          display === 'month' &&
-            'mobile:p-[4px] mobile:rounded-[10px] mobile:justify-center',
-          isBeforeNow && !brandMark && '!grayscale'
-        )}
-      >
-        {/* a past post is grayed out as a whole, a brand mark can't be: its
-            avatar, text and time are instead (see isBrandMark). It is also
-            bigger than this avatar, so it sits under it and not on it (above
-            the now line, z-[15]), and the avatar-only cards of the phone month
-            view go without it */}
-        <div
-          className={clsx(
-            'relative min-w-[20px]',
-            brandMark && 'flex flex-col items-start gap-[3px] shrink-0'
-          )}
-        >
-          <img
-            className={clsx(
-              'w-[20px] h-[20px] rounded-[8px]',
-              isBeforeNow && brandMark && '!grayscale'
-            )}
-            src={post.integration.picture! || '/no-picture.jpg'}
-          />
-          <PlatformIcon
-            identifier={post.integration?.providerIdentifier}
-            size={12}
-            inactive={isBeforeNow}
-            className={clsx(
-              brandMark ? 'relative z-[16]' : 'absolute z-10 top-[10px] end-0'
-            )}
-            iconClassName="w-[12px] h-[12px] rounded-[8px] border border-fifth"
-            markClassName={clsx(
-              'bg-newColColor',
-              display === 'month' && 'mobile:hidden'
-            )}
-          />
-        </div>
-        <div
-          className={clsx(
-            'w-full min-w-0 flex-1 flex flex-col min-h-[40px]',
-            display === 'month' && 'mobile:hidden',
-            isBeforeNow && brandMark && '!grayscale'
-          )}
-        >
-          <div className="text-start truncate">
-            {state === 'DRAFT' ? t('draft', 'Draft') + ': ' : ''}
-          </div>
-            <div className="w-full relative">
-              <div className="absolute top-0 start-0 w-full truncate text-start">
-                {stripHtmlValidation('none', post.content, false, true, false) ||
-                  t('no_content', 'no content')}
-              </div>
-            </div>
-        </div>
-        {showTime && (
-          <div
-            className={clsx(
-              'text-textColor/50 text-[12px] whitespace-nowrap flex items-center',
-              isBeforeNow && brandMark && '!grayscale'
-            )}
-          >
-            {fromUtc(post.publishDate).format(isUSCitizen() ? 'hh:mm A' : 'HH:mm')}
-          </div>
-        )}
       </div>
     </div>
   );

@@ -3,6 +3,10 @@
 import { useThemeMode } from '@gitroom/frontend/components/layout/theme';
 import { FC, useEffect, useMemo, useRef } from 'react';
 import DrawChart from 'chart.js/auto';
+import {
+  dayMonthFormat,
+  dayMonthYearFormat,
+} from '@gitroom/frontend/components/layout/dayjs.locale';
 import dayjs from 'dayjs';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
@@ -118,7 +122,7 @@ export const AnalyticsChart: FC<{
               maxTicksLimit: 7,
               maxRotation: 0,
               callback(value) {
-                return dayjs(points[Number(value)]?.date).format('MMM D');
+                return dayjs(points[Number(value)]?.date).format(dayMonthFormat());
               },
             },
           },
@@ -149,7 +153,7 @@ export const AnalyticsChart: FC<{
             callbacks: {
               title(items) {
                 return dayjs(points[items[0]?.dataIndex]?.date).format(
-                  'ddd, MMM D, YYYY'
+                  `ddd, ${dayMonthYearFormat()}`
                 );
               },
               label(item) {
@@ -176,7 +180,7 @@ export const AnalyticsChart: FC<{
           <div className="text-textItemBlur">
             {t('analytics_peak', 'Peak {{value}} on {{date}}', {
               value: formatMetric(peak.value, metric),
-              date: dayjs(peak.date).format('MMM D'),
+              date: dayjs(peak.date).format(dayMonthFormat()),
             })}
           </div>
         )}

@@ -23,12 +23,12 @@ const Skeleton: FC = () => (
   <div className="flex flex-col gap-[16px]">
     <div className="grid grid-cols-4 mobile:grid-cols-2 gap-[1px] rounded-[12px] overflow-hidden border border-newTableBorder bg-newTableBorder">
       {[0, 1, 2, 3].map((tile) => (
-        <div key={tile} className="h-[104px] bg-newTableHeader">
+        <div key={tile} className="h-[104px] bg-newBgColorInner">
           <div className="m-[16px] h-[60px] rounded-[8px] bg-newBgLineColor animate-pulse" />
         </div>
       ))}
     </div>
-    <div className="h-[372px] mobile:h-[272px] rounded-[12px] border border-newTableBorder bg-newTableHeader p-[16px]">
+    <div className="h-[372px] mobile:h-[272px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px]">
       <div className="h-full rounded-[8px] bg-newBgLineColor animate-pulse" />
     </div>
   </div>
@@ -38,7 +38,7 @@ const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
   const t = useT();
 
   return (
-    <div className="flex flex-col items-center justify-center py-[48px] px-[24px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
+    <div className="flex flex-col items-center justify-center py-[48px] px-[24px] bg-newBgColorInner border border-newTableBorder rounded-[12px]">
       <div className="w-[48px] h-[48px] mb-[16px] rounded-full bg-[#3a36f0]/10 flex items-center justify-center">
         <svg
           width="24"
@@ -191,7 +191,7 @@ export const RenderAnalytics: FC<{
       </div>
 
       {chartMetric && (
-        <div className="p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
+        <div className="p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[12px]">
           <AnalyticsChart metric={chartMetric} />
         </div>
       )}
@@ -201,7 +201,7 @@ export const RenderAnalytics: FC<{
       {!!rest.length && (
         <div
           className={clsx(
-            'flex flex-col gap-[12px] p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px]',
+            'flex flex-col gap-[12px] p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[12px]',
             ordered.length <= MAX_TILES && 'hidden mobile:flex'
           )}
         >

@@ -151,7 +151,7 @@ export const MetricTile: FC<{
   const value = metricTotal(metric);
   const className = clsx(
     extraClassName,
-    'relative flex flex-col gap-[6px] p-[16px] min-w-0 text-start bg-newTableHeader',
+    'relative flex flex-col gap-[6px] p-[16px] min-w-0 text-start bg-newBgColorInner',
     onClick && 'cursor-pointer transition-colors hover:bg-boxHover',
     selected && 'bg-boxHover'
   );

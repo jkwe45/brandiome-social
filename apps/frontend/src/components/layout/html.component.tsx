@@ -1,4 +1,5 @@
 'use client';
+import '@gitroom/frontend/components/layout/dayjs.locale';
 import { FC, ReactNode, useEffect, useState } from 'react';
 import { useTranslationSettings } from '@gitroom/react/translation/get.transation.service.client';
 

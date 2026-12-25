@@ -9,7 +9,7 @@ export const Slider: FC<{
   label?: string;
   onChange: (value: 'on' | 'off') => void;
 }> = (props) => {
-  const { value, onChange, fill, label } = props;
+  const { value, onChange, label } = props;
   const change = useCallback(() => {
     onChange(value === 'on' ? 'off' : 'on');
   }, [value]);
@@ -26,16 +26,15 @@ export const Slider: FC<{
         }
       }}
       className={clsx(
-        'w-[57px] h-[34px] p-[4px] border-fifth border rounded-[100px] outline-none focus-visible:ring-2 focus-visible:ring-btnPrimary',
-        value === 'on' && fill && 'bg-customColor4'
+        'w-[52px] h-[32px] shrink-0 p-[4px] rounded-[100px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-btnPrimary',
+        value === 'on' ? 'bg-btnPrimary' : 'bg-[#8a92a3]'
       )}
       onClick={change}
     >
       <div className="w-full h-full relative rounded-[100px]">
         <div
           className={clsx(
-            'absolute left-0 top-0 w-[24px] h-[24px] rounded-full transition-all cursor-pointer',
-            value === 'on' && fill ? 'bg-white' : 'bg-textItemBlur',
+            'absolute top-0 w-[24px] h-[24px] rounded-full bg-white transition-all',
             value === 'on' ? 'left-[100%] -translate-x-[100%]' : 'left-0'
           )}
         />

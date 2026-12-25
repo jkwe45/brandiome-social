@@ -11,13 +11,16 @@ import {
 } from '@gitroom/frontend/components/ui/platform.icon.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
+import {
+  dayMonthFormat,
+  dayMonthYearFormat,
+} from '@gitroom/frontend/components/layout/dayjs.locale';
 import dayjs from 'dayjs';
 import { Button } from '@gitroom/react/form/button';
 import { useRouter } from 'next/navigation';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import useCookie from 'react-use-cookie';
-import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import {
   suggestedFeatures,
@@ -198,11 +201,10 @@ export const PlatformAnalytics = () => {
                   setCurrent(index);
                 }}
                 className={clsx(
-                  'flex gap-[12px] items-center group/profile justify-center hover:bg-boxHover rounded-e-[8px] mobile:shrink-0',
-                  currentIntegration.id !== integration.id && 'cursor-pointer',
-                  currentIntegration.id !== integration.id &&
-                    !isBrandMark(integration.identifier) &&
-                    'opacity-20 hover:opacity-100'
+                  'flex gap-[12px] items-center group/profile justify-center p-[6px] rounded-[12px] mobile:shrink-0',
+                  currentIntegration.id === integration.id
+                    ? 'bg-boxFocused text-textItemFocused'
+                    : 'cursor-pointer hover:bg-boxHover'
                 )}
               >
                 {/* a brand mark can't be dimmed with its row: the avatar and
@@ -240,18 +242,14 @@ export const PlatformAnalytics = () => {
                       ↻
                     </div>
                   )}
-                  <div className="h-full w-[4px] -ms-[12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
-                    <SVGLine />
-                  </div>
                   <ImageWithFallback
                     fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
                     src={integration.picture}
                     className={clsx(
                       'rounded-[8px]',
                       isBrandMark(integration.identifier) &&
-                        (currentIntegration.id !== integration.id
-                          ? 'opacity-20 group-hover/profile:opacity-100'
-                          : integration.disabled && 'opacity-50')
+                        integration.disabled &&
+                        'opacity-50'
                     )}
                     alt={integration.identifier}
                     width={36}
@@ -268,19 +266,17 @@ export const PlatformAnalytics = () => {
                     className="absolute bottom-[5px] -end-[5px]"
                     iconClassName="z-10 rounded-[8px] border border-fifth"
                     markClassName={clsx(
-                      'z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner group-hover/profile:bg-boxHover',
-                      currentIntegration.id !== integration.id &&
-                        'hidden group-hover/profile:flex'
+                      'z-[201] -mb-[5px] -me-[3px]',
+                      currentIntegration.id === integration.id
+                        ? 'bg-boxFocused'
+                        : 'bg-newBgColorInner group-hover/profile:bg-boxHover'
                     )}
                   />
                 </div>
                 <div
                   className={clsx(
                     'flex-1 whitespace-nowrap text-ellipsis overflow-hidden group-[.sidebar]:hidden mobile:hidden',
-                    currentIntegration.id !== integration.id &&
-                      isBrandMark(integration.identifier)
-                      ? 'opacity-20 group-hover/profile:opacity-100'
-                      : integration.disabled && 'opacity-50'
+                    integration.disabled && 'opacity-50'
                   )}
                 >
                   {integration.name}
@@ -299,8 +295,8 @@ export const PlatformAnalytics = () => {
                   {currentIntegration?.name}
                 </div>
                 <div className="text-[13px] text-textItemBlur">
-                  {dayjs().subtract(keys, 'day').format('MMM D')} -{' '}
-                  {dayjs().format('MMM D, YYYY')}
+                  {dayjs().subtract(keys, 'day').format(dayMonthFormat())} -{' '}
+                  {dayjs().format(dayMonthYearFormat())}
                 </div>
               </div>
               <div className="flex p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">

@@ -37,6 +37,8 @@ interface VariableContextInterface {
   dub: boolean;
   mediaProcessing: boolean;
   automations?: boolean;
+  // an AI key is configured on the server
+  aiEnabled?: boolean;
   sentryDsn: string;
   extensionId: string;
   googleAdsId?: string;
@@ -78,6 +80,7 @@ const VariableContext = createContext({
   dub: false,
   mediaProcessing: false,
   automations: false,
+  aiEnabled: false,
   sentryDsn: '',
   extensionId: '',
   recaptchaSiteKey: '',

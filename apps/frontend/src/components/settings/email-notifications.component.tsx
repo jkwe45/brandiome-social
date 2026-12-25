@@ -125,7 +125,7 @@ const EmailNotificationsComponent = () => {
           <div className="text-[14px]">
             {t('success_emails', 'Success Emails')}
           </div>
-          <div className="text-[12px] text-customColor18">
+          <div className="text-[13px] text-textItemBlur">
             {t(
               'success_emails_description',
               'Receive email notifications when posts are published successfully'
@@ -143,7 +143,7 @@ const EmailNotificationsComponent = () => {
           <div className="text-[14px]">
             {t('failure_emails', 'Failure Emails')}
           </div>
-          <div className="text-[12px] text-customColor18">
+          <div className="text-[13px] text-textItemBlur">
             {t(
               'failure_emails_description',
               'Receive email notifications when posts fail to publish'
@@ -161,7 +161,7 @@ const EmailNotificationsComponent = () => {
           <div className="text-[14px]">
             {t('streak_emails', 'Streak Reminder Emails')}
           </div>
-          <div className="text-[12px] text-customColor18">
+          <div className="text-[13px] text-textItemBlur">
             {t(
               'streak_emails_description',
               'Receive email reminders when your posting streak is about to end'
@@ -179,7 +179,7 @@ const EmailNotificationsComponent = () => {
           <div className="text-[14px]">
             {t('info_emails', 'Channel Status Emails')}
           </div>
-          <div className="text-[12px] text-customColor18">
+          <div className="text-[13px] text-textItemBlur">
             {t(
               'info_emails_description',
               'Receive email notifications when a channel needs to be reconnected or is disabled, including for each post that could not be published because of it'

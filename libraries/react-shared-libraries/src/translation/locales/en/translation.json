@@ -1299,5 +1299,6 @@
   "invite_register": "Create an account",
   "invite_login": "I already have an account",
   "inbox_date_format": "MMM D",
-  "inbox_date_time_format": "MMM D, HH:mm"
+  "inbox_date_time_format": "MMM D, HH:mm",
+  "publishing_error": "An error occurred while publishing this post"
 }
