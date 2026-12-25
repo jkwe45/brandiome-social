@@ -77,6 +77,32 @@ const fromCursor = (cursor: string): Place => {
 
 const reconnect = 'This channel needs to be reconnected';
 
+const storedScopes = (scopes?: string | null): string[] | null => {
+  try {
+    const list = JSON.parse(scopes || 'null');
+    return Array.isArray(list) ? list : null;
+  } catch {
+    return null;
+  }
+};
+
+const canLike = (
+  provider?: Pick<SocialProvider, 'inboxLike' | 'inboxLikeRequires'>,
+  scopes?: string | null
+) => {
+  if (!provider?.inboxLike) {
+    return false;
+  }
+  const needs = provider.inboxLikeRequires;
+  if (!needs) {
+    return true;
+  }
+  const granted = storedScopes(scopes);
+  return granted
+    ? granted.includes(needs.scope)
+    : process.env[needs.setting] === 'true';
+};
+
 @Injectable()
 export class InboxService {
   private _logger = new Logger(InboxService.name);
@@ -115,7 +141,7 @@ export class InboxService {
       disabled: channel.disabled,
       needsReconnect: channel.refreshNeeded || channel.inBetweenSteps,
       waiting: waiting[channel.id] || 0,
-      ...this.abilities(providerIdentifier),
+      ...this.abilities(providerIdentifier, channel.scopes),
       lastSyncAt: inboxSync?.lastSyncAt || null,
       lastSuccessAt: inboxSync?.lastSuccessAt || null,
       errorCode: inboxSync?.errorCode || null,
@@ -124,11 +150,11 @@ export class InboxService {
   }
 
   // what the channel's provider can do
-  private abilities(identifier: string) {
+  private abilities(identifier: string, scopes?: string | null) {
     const provider = this._integrationManager.getSocialIntegration(identifier);
     return {
       replyMaxLength: provider?.inboxReplyMaxLength,
-      canLike: !!provider?.inboxLike,
+      canLike: canLike(provider, scopes),
     };
   }
 
@@ -157,13 +183,14 @@ export class InboxService {
     name: string;
     picture?: string | null;
     providerIdentifier: string;
+    scopes?: string | null;
   }) {
     return {
       id: integration.id,
       name: integration.name,
       picture: integration.picture,
       identifier: integration.providerIdentifier,
-      ...this.abilities(integration.providerIdentifier),
+      ...this.abilities(integration.providerIdentifier, integration.scopes),
     };
   }
 
@@ -348,7 +375,7 @@ export class InboxService {
     const provider = this._integrationManager.getSocialIntegration(
       stored!.providerIdentifier
     );
-    if (!provider.inboxLike) {
+    if (!canLike(provider, stored!.scopes)) {
       throw new HttpException(
         'This network does not allow likes from other apps',
         HttpStatus.BAD_REQUEST
@@ -362,7 +389,7 @@ export class InboxService {
     await this.spaceLikes(integration);
 
     try {
-      await provider.inboxLike(
+      await provider.inboxLike!(
         integration,
         {
           commentId: item.commentId,

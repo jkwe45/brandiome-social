@@ -13,6 +13,8 @@ const channelSelect = {
   name: true,
   picture: true,
   providerIdentifier: true,
+  // decides what the channel can do, never sent to the client
+  scopes: true,
 } satisfies Prisma.IntegrationSelect;
 
 // A row this old counts as not stored, so providers that compare sizes read it

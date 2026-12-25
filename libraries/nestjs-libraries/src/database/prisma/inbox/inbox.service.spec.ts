@@ -38,6 +38,9 @@ const setup = () => {
     inboxReply: vi.fn().mockResolvedValue({ commentId: 'sent' }),
     inboxReplyMaxLength: 10,
     inboxLike: vi.fn().mockResolvedValue(undefined) as any,
+    inboxLikeRequires: undefined as
+      | { scope: string; setting: string }
+      | undefined,
   };
   const repository = {
     getItem: vi.fn(async (org: string) => (org === 'org1' ? item : null)),
@@ -668,6 +671,58 @@ describe('InboxService', () => {
         status: 400,
       });
       expect(t.repository.setLiked).not.toHaveBeenCalled();
+    });
+
+    // a provider whose likes need a permission the app may not have yet
+    describe('behind a permission', () => {
+      const stored = (scopes: string | null) => {
+        t.provider.inboxLikeRequires = { scope: 'like', setting: 'TEST_LIKES' };
+        t.integrations.getIntegrationById.mockResolvedValue({
+          ...channel,
+          scopes,
+        } as any);
+      };
+      const refused = async () => {
+        await expect(t.service.like('org1', 'i1', true)).rejects.toMatchObject({
+          status: 400,
+        });
+        expect(t.provider.inboxLike).not.toHaveBeenCalled();
+      };
+      afterEach(() => vi.unstubAllEnvs());
+
+      it('likes when the token has it', async () => {
+        stored('["like"]');
+        await t.service.like('org1', 'i1', true);
+        expect(t.provider.inboxLike).toHaveBeenCalled();
+      });
+
+      it('refuses when the token lacks it, whatever the setting', async () => {
+        vi.stubEnv('TEST_LIKES', 'true');
+        stored('["other"]');
+        await refused();
+      });
+
+      it('follows the setting, off by default, when the scopes are unknown', async () => {
+        stored(null);
+        await refused();
+        vi.stubEnv('TEST_LIKES', 'true');
+        await t.service.like('org1', 'i1', true);
+        expect(t.provider.inboxLike).toHaveBeenCalled();
+      });
+
+      it('tells the channel list the same', async () => {
+        t.provider.inboxLikeRequires = { scope: 'like', setting: 'TEST_LIKES' };
+        t.repository.getChannels.mockResolvedValue([
+          { ...channel, scopes: '["like"]' },
+          { ...channel, id: 'c2', scopes: null },
+        ] as any);
+        t.repository.getWaitingCounts.mockResolvedValue({});
+
+        const list = await t.service.getChannels('org1');
+
+        expect(list.map((c) => c.canLike)).toEqual([true, false]);
+        expect(JSON.stringify(list)).not.toContain('scopes');
+      });
     });
 
     it('does not like for another organization or an own reply', async () => {

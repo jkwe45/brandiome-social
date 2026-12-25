@@ -336,6 +336,10 @@ export interface SocialProvider
   inboxReplyMaxLength?: number;
   // Only where the platform has a like for comments. Liking twice must be
   // harmless. Throws InboxError
+  // Where liking needs a permission the app may not have been given yet: the
+  // channel's stored scopes decide, and where none are stored the server
+  // setting does (off unless it is 'true')
+  inboxLikeRequires?: { scope: string; setting: string };
   inboxLike?(
     integration: Integration,
     comment: InboxReplyTarget,

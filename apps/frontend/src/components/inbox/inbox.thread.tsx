@@ -25,6 +25,7 @@ const NETWORKS: Record<string, string> = {
   threads: 'Threads',
   youtube: 'YouTube',
   instagram: 'Instagram',
+  'instagram-standalone': 'Instagram',
 };
 
 const action =

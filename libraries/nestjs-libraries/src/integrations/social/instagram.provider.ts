@@ -2303,6 +2303,9 @@ export class InstagramProvider
         postId: media.id,
         postTitle: (media.caption || '').slice(0, 200),
         postUrl: media.permalink,
+        // there is no page for a comment, its post stands for it where the
+        // comment has to be opened
+        commentUrl: media.permalink,
         authorId: c.from?.id,
         authorName: authorOf(c),
         text: c.text || '',
@@ -2338,6 +2341,11 @@ export class InstagramProvider
   }
 
   // Facebook Login only: Instagram Login has no likes
+  inboxLikeRequires = {
+    scope: 'instagram_manage_engagement',
+    setting: 'INSTAGRAM_INBOX_LIKES',
+  };
+
   async inboxLike(
     integration: Integration,
     comment: InboxReplyTarget,

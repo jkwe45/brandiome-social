@@ -117,6 +117,8 @@ describe('Instagram inbox', () => {
         postId: 'm1',
         postTitle: 'Post one',
         postUrl: 'https://instagram.com/p/m1',
+        // Instagram has no page for a comment: its post stands for it
+        commentUrl: 'https://instagram.com/p/m1',
         authorName: 'alice',
         parentId: undefined,
       });
