@@ -58,6 +58,7 @@ export const ThirdPartyPopup: FC<{
     }>;
   }[];
 }> = (props) => {
+  const t = useT();
   const { closeModal, thirdParties, allData, onChange } = props;
   const [thirdParty, setThirdParty] = useState<any>(null);
   const refNew = useRef(null);
@@ -117,7 +118,7 @@ export const ThirdPartyPopup: FC<{
                 {p.description}
               </div>
               <div className="w-full flex">
-                <Button className="w-full">Use</Button>
+                <Button className="w-full">{t('ui_use', 'Use')}</Button>
               </div>
             </div>
           ))}
@@ -130,7 +131,7 @@ export const ThirdPartyPopup: FC<{
               className="cursor-pointer float-left"
               onClick={() => setThirdParty(null)}
             >
-              {'<'} Back
+              {'<'}{' '}{t('back', 'Back')}
             </div>
           </div>
           <ThirdPartyContext.Provider

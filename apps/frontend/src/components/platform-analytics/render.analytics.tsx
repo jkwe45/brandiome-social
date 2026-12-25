@@ -14,6 +14,7 @@ import {
 import { AnalyticsChart } from '@gitroom/frontend/components/platform-analytics/analytics.chart';
 import { BreakdownPanels } from '@gitroom/frontend/components/platform-analytics/analytics.breakdowns';
 import { TopPosts } from '@gitroom/frontend/components/platform-analytics/analytics.top.posts';
+import { useMetricLabel } from '@gitroom/frontend/components/platform-analytics/metric.label';
 
 // Headline numbers on top (fewer on phones), the rest in the "More metrics" list
 const MAX_TILES = 5;
@@ -84,6 +85,7 @@ export const RenderAnalytics: FC<{
   integration: Integration;
   date: number;
 }> = (props) => {
+  const name = useMetricLabel();
   const { integration, date } = props;
   const fetch = useFetch();
   const t = useT();
@@ -216,7 +218,7 @@ export const RenderAnalytics: FC<{
               const content = (
                 <>
                   <span className="truncate text-textItemBlur">
-                    {metric.label}
+                    {name(metric.label)}
                   </span>
                   <span
                     className="tabular-nums font-[500]"

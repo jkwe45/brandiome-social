@@ -50,7 +50,7 @@ export const SignaturesComponent: FC<{
           method: 'DELETE',
         });
         mutate();
-        toaster.show('Signature deleted successfully', 'success');
+        toaster.show(t('ui_signature_deleted_successfully', 'Signature deleted successfully'), 'success');
       }
     },
     []
@@ -106,7 +106,7 @@ export const SignaturesComponent: FC<{
                       <span className="hidden mobile:inline">
                         {t('auto_add', 'Auto Add?')}{' '}
                       </span>
-                      {p.autoAdd ? 'Yes' : 'No'}
+                      {p.autoAdd ? t('yes', 'Yes') : 'No'}
                     </div>
                   </div>
                   {!!appendSignature && (
@@ -235,7 +235,7 @@ const AddOrRemoveSignature: FC<{
               onChange={(e) => {
                 form.setValue('content', e.target.value);
               }}
-              placeholder="Write your signature..."
+              placeholder={t('ui_write_your_signature', 'Write your signature...')}
               autosuggestionsConfig={{
                 textareaPurpose: `Assist me in writing social media signature`,
                 chatApiConfigs: {},

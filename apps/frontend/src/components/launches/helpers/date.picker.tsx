@@ -259,7 +259,7 @@ export const DatePickerPanel: FC<{
       <TimeInput
         onChange={changeDate('time')}
         format={isUSCitizen() ? '12' : '24'}
-        label="Pick time"
+        label={t('label_pick_time', 'Pick time')}
         classNames={{
           label: 'text-textColor py-[12px]',
           input:
@@ -297,7 +297,13 @@ export const DatePicker: FC<{
         <CalendarIcon />
       </div>
       <div className="cursor-pointer mobile:hidden">
-        {date.format(isUSCitizen() ? 'MM/DD/YYYY hh:mm A' : 'DD/MM/YYYY HH:mm')}
+        {date.format(
+          isUSCitizen()
+            ? 'MM/DD/YYYY hh:mm A'
+            : dayjs.locale() === 'ru'
+            ? 'DD.MM.YYYY HH:mm'
+            : 'DD/MM/YYYY HH:mm'
+        )}
       </div>
       <div className="cursor-pointer hidden mobile:block truncate">
         {date.format(isUSCitizen() ? 'MMM D, h:mm A' : 'D MMM, HH:mm')}

@@ -14,6 +14,7 @@ import { InstagramAudioSelector } from '@gitroom/frontend/components/new-launch/
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { InstagramPreview } from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.preview';
+import { uiKey } from '@gitroom/react/translation/ui.key';
 const postType = [
   {
     value: 'post',
@@ -57,14 +58,14 @@ const InstagramCollaborators: FC<{
         <option value="">{t('select_post_type', 'Select Post Type...')}</option>
         {postType.map((item) => (
           <option key={item.value} value={item.value}>
-            {item.label}
+            {t(uiKey(item.label), item.label)}
           </option>
         ))}
       </Select>
 
       {postCurrentType !== 'story' && (
         <InstagramCollaboratorsTags
-          label="Collaborators (max 3) - accounts can't be private"
+          label={t('label_collaborators', 'Collaborators (max 3) - accounts can\'t be private')}
           {...register('collaborators', {
             value: [],
           })}
@@ -102,7 +103,7 @@ const InstagramCollaborators: FC<{
             >
               {graduationStrategies.map((item) => (
                 <option key={item.value} value={item.value}>
-                  {item.label}
+                  {t(uiKey(item.label), item.label)}
                 </option>
               ))}
             </Select>

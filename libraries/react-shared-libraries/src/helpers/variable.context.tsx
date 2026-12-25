@@ -39,6 +39,8 @@ interface VariableContextInterface {
   automations?: boolean;
   // an AI key is configured on the server
   aiEnabled?: boolean;
+  // X is in HIDDEN_PROVIDERS
+  xHidden?: boolean;
   sentryDsn: string;
   extensionId: string;
   googleAdsId?: string;

@@ -364,7 +364,8 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
       !(await deleteDialog(
         t(
           'refund_selected_confirm',
-          `Are you sure you want to refund ${selected.size} charge(s)? This cannot be undone.`
+          'Are you sure you want to refund {{count}} charge(s)? This cannot be undone.',
+          { count: selected.size }
         ),
         t('yes_refund', 'Yes, refund'),
         t('confirm_refund', 'Confirm Refund'),
@@ -705,8 +706,8 @@ export const Subscription = () => {
       const value = e.target.value;
       if (
         await deleteDialog(
-          'Are you sure you want to add a user subscription?',
-          'Add'
+          t('ui_are_you_sure_you_want_to_add_a_user_subscription', 'Are you sure you want to add a user subscription?'),
+          t('add', 'Add')
         )
       ) {
         await fetch('/billing/add-subscription', {
@@ -1453,7 +1454,8 @@ const SwitchUser = () => {
       !(await deleteDialog(
         t(
           'switch_user_confirm',
-          `This will replace the current account's login with ${selected.email}. All data and the subscription stay with the account — only the login changes, and the new login gains its full access. Switch back to revert.`
+          "This will replace the current account's login with {{email}}. All data and the subscription stay with the account — only the login changes, and the new login gains its full access. Switch back to revert.",
+          { email: selected.email, interpolation: { escapeValue: false } }
         ),
         t('yes_switch', 'Yes, switch'),
         t('switch_user_title', 'Switch User?'),

@@ -4,6 +4,8 @@ import { DetailedHTMLProps, FC, InputHTMLAttributes, useMemo } from 'react';
 import clsx from 'clsx';
 import { useFormContext } from 'react-hook-form';
 import { TranslatedLabel } from '../translation/translated-label';
+import { localizeMessage } from '../translation/localize.message';
+import { useT } from '../translation/get.transation.service.client';
 
 export const Textarea: FC<
   DetailedHTMLProps<
@@ -27,6 +29,7 @@ export const Textarea: FC<
     translationParams,
     ...rest
   } = props;
+  const t = useT();
   const form = useFormContext();
   const err = useMemo(() => {
     if (error) return error;
@@ -55,7 +58,7 @@ export const Textarea: FC<
         )}
         {...rest}
       />
-      <div className="text-red-600 text-[12px]">{err || <>&nbsp;</>}</div>
+      <div className="text-red-600 text-[12px]">{localizeMessage(t, err) || <>&nbsp;</>}</div>
     </div>
   );
 };

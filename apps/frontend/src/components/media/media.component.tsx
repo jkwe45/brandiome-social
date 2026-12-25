@@ -1,4 +1,5 @@
 'use client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 
 import React, {
   ChangeEvent,
@@ -129,7 +130,7 @@ export const Pagination: FC<{
       <li className={clsx(current === 0 && 'opacity-20 pointer-events-none')}>
         <div
           className="cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 h-10 px-4 py-2 gap-1 ps-2.5 text-gray-400 hover:text-white border-[#1F1F1F] hover:bg-forth"
-          aria-label="Go to previous page"
+          aria-label={t('ui_go_to_previous_page', 'Go to previous page')}
           onClick={() => setPage(current - 1)}
         >
           <ChevronLeftIcon className="lucide lucide-chevron-left h-4 w-4" />
@@ -169,7 +170,7 @@ export const Pagination: FC<{
       >
         <a
           className="text-textColor hover:text-white group cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 h-10 px-4 py-2 gap-1 pe-2.5 text-gray-400 border-[#1F1F1F] hover:bg-forth"
-          aria-label="Go to next page"
+          aria-label={t('ui_go_to_next_page', 'Go to next page')}
           onClick={() => setPage(current + 1)}
         >
           <span className="mobile:hidden">{t('next', 'Next')}</span>
@@ -533,6 +534,12 @@ export const MediaBox: FC<{
               height={46}
               uppy={uppy}
               id={`uploader`}
+              locale={{
+                strings: {
+                  dropHint: t('ui_drop_files_here', 'Drop your files here'),
+                  dashboardTitle: t('media_library', 'Media Library'),
+                },
+              }}
               showProgressDetails={true}
               hideUploadButton={true}
               hideRetryButton={true}
@@ -790,6 +797,7 @@ export const MultiMediaComponent: FC<{
     mediaNotAvailable,
     insertInContent,
   } = props;
+  const { aiEnabled } = useVariables();
   const user = useUser();
   const modals = useModals();
   const t = useT();
@@ -992,7 +1000,7 @@ export const MultiMediaComponent: FC<{
                   <ThirdPartyMedia allData={allData} onChange={changeMedia} />
                 )}
 
-                {!!user?.tier?.ai && (
+                {!!user?.tier?.ai && aiEnabled && (
                   <>
                     <AiImage value={text} onChange={changeMedia} />
                     {!insertInContent && (

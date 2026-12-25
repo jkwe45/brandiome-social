@@ -13,6 +13,7 @@ import {
   AnalyticsMetric,
   formatMetric,
 } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
+import { useMetricLabel } from '@gitroom/frontend/components/platform-analytics/metric.label';
 
 // The one large chart of the analytics page: the selected metric day by day,
 // with its axes, its average and its peak
@@ -20,6 +21,7 @@ export const AnalyticsChart: FC<{
   metric: AnalyticsMetric;
   className?: string;
 }> = ({ metric, className }) => {
+  const name = useMetricLabel();
   const t = useT();
   const mode = useThemeMode();
   const ref = useRef<HTMLCanvasElement>(null);
@@ -65,7 +67,7 @@ export const AnalyticsChart: FC<{
         labels: points.map((point) => point.date),
         datasets: [
           {
-            label: metric.label,
+            label: name(metric.label),
             data: points.map((point) => point.value),
             borderColor: '#3a36f0',
             borderWidth: 2,
@@ -170,12 +172,12 @@ export const AnalyticsChart: FC<{
     });
 
     return () => chart.destroy();
-  }, [points, average, metric, mode]);
+  }, [points, average, metric, mode, name]);
 
   return (
     <div className="flex flex-col gap-[12px]">
       <div className="flex items-center justify-between gap-[12px] text-[13px]">
-        <div className="font-[600] text-[15px]">{metric.label}</div>
+        <div className="font-[600] text-[15px]">{name(metric.label)}</div>
         {peak && (
           <div className="text-textItemBlur">
             {t('analytics_peak', 'Peak {{value}} on {{date}}', {

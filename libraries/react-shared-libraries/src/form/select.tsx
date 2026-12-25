@@ -11,6 +11,8 @@ import { clsx } from 'clsx';
 import { useFormContext } from 'react-hook-form';
 import { RegisterOptions } from 'react-hook-form/dist/types/validator';
 import { TranslatedLabel } from '../translation/translated-label';
+import { localizeMessage } from '../translation/localize.message';
+import { useT } from '../translation/get.transation.service.client';
 
 export const Select: FC<
   DetailedHTMLProps<
@@ -38,6 +40,7 @@ export const Select: FC<
     translationParams,
     ...rest
   } = props;
+  const t = useT();
   const form = useFormContext();
   const err = useMemo(() => {
     if (error) return error;
@@ -63,7 +66,7 @@ export const Select: FC<
         {...rest}
       />
       {!hideErrors && (
-        <div className="text-red-600 text-[12px]">{err || <>&nbsp;</>}</div>
+        <div className="text-red-600 text-[12px]">{localizeMessage(t, err) || <>&nbsp;</>}</div>
       )}
     </div>
   );

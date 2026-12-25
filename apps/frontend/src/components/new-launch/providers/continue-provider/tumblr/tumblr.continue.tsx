@@ -1,6 +1,7 @@
 'use client';
 
 import { withContinueProvider } from '../with-continue-provider';
+import { TranslatedLabel } from '@gitroom/react/translation/translated-label';
 
 interface TumblrBlogItem {
   id: string;
@@ -66,10 +67,13 @@ export const TumblrContinue = withContinueProvider<
       )}
       {!!item.followers && (
         <div className="text-xs text-gray-400">
-          {item.followers.toLocaleString()} followers
+          {item.followers.toLocaleString()}{' '}
+          <TranslatedLabel label="followers" translationKey="ui_followers_count" />
         </div>
       )}
-      {item.primary && <div className="text-xs text-gray-400">Primary</div>}
+      {item.primary && <div className="text-xs text-gray-400">
+          <TranslatedLabel label="Primary" translationKey="ui_primary" />
+        </div>}
     </>
   ),
 });

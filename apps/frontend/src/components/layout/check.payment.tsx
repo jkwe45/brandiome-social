@@ -22,6 +22,7 @@ export const CheckPaymentInner: FC<{
   mutate: () => void;
   children: ReactNode;
 }> = (props) => {
+  const t = useT();
   const [showLoader, setShowLoader] = useState(true);
   const fetch = useFetch();
   const toaster = useToaster();
@@ -51,11 +52,11 @@ export const CheckPaymentInner: FC<{
     }
     if (status === 1) {
       modal.open({
-        title: 'Invalid Payment',
+        title: t('ui_invalid_payment', 'Invalid Payment'),
         onlyApprove: true,
         approveLabel: 'OK',
         description:
-          'We could not validate your payment method, please try again',
+          t('ui_we_could_not_validate_your_payment_method_please', 'We could not validate your payment method, please try again'),
       });
       setShowLoader(false);
     }

@@ -3,6 +3,7 @@
 import { FC, FormEvent, useCallback, useState } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { Input } from '@gitroom/react/form/input';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 // Where the consent screen may send the browser after the server answers:
 // the client's callback, a web or app (cursor://) address, never a scheme the
@@ -38,6 +39,7 @@ export const OAuthSelfHosted: FC<{
   };
   onBack: () => void;
 }> = ({ appName, askEmail, params, onBack }) => {
+  const t = useT();
   const fetch = useFetch();
   const [instanceUrl, setInstanceUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -98,10 +100,9 @@ export const OAuthSelfHosted: FC<{
       className="border-t border-newBorder pt-[16px] flex flex-col gap-[16px]"
     >
       <div className="flex flex-col gap-[4px]">
-        <div className="text-[16px] font-semibold">Use self-hosted</div>
+        <div className="text-[16px] font-semibold">{t('ui_use_self_hosted', 'Use self-hosted')}</div>
         <div className="text-[14px] text-textItemBlur">
-          {appName} will work with your own Postiz instance. Postiz Cloud
-          relays its requests, and your API key is stored encrypted.
+          {appName}{' '}{t('ui_will_work_with_your_own_postiz_instance_postiz_c', 'will work with your own Postiz instance. Postiz Cloud relays its requests, and your API key is stored encrypted.')}
         </div>
       </div>
 
@@ -128,13 +129,12 @@ export const OAuthSelfHosted: FC<{
           removeError={true}
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
-          placeholder="Settings > Agents / Dev on your instance"
+          placeholder={t('ui_settings_agents_dev_on_your_instance', 'Settings > Agents / Dev on your instance')}
           autoComplete="off"
           spellCheck={false}
         />
         <div className="text-[12px] text-textItemBlur">
-          You can also paste the MCP URL from Settings &gt; Agents (Developers or
-          Public API on older versions) in the Instance URL, it includes the key.
+          {t('ui_you_can_also_paste_the_mcp_url_from_settings_gt_', 'You can also paste the MCP URL from Settings &gt; Agents (Developers or Public API on older versions) in the Instance URL, it includes the key.')}
         </div>
       </div>
 
@@ -148,11 +148,11 @@ export const OAuthSelfHosted: FC<{
             removeError={true}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t('ui_you_example_com', 'you@example.com')}
             autoComplete="email"
           />
           <div className="text-[12px] text-textItemBlur">
-            {appName} uses it to identify your account.
+            {appName}{' '}{t('ui_uses_it_to_identify_your_account', 'uses it to identify your account.')}
           </div>
         </div>
       )}
@@ -167,7 +167,7 @@ export const OAuthSelfHosted: FC<{
           }
           className="flex-1 bg-[#3a36f0] hover:bg-[#2b27d6] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
         >
-          {submitting ? 'Connecting...' : 'Connect'}
+          {submitting ? t('connect_link_connecting', 'Connecting...') : t('connect', 'Connect')}
         </button>
         <button
           type="button"
@@ -175,12 +175,12 @@ export const OAuthSelfHosted: FC<{
           disabled={submitting}
           className="flex-1 bg-btnSimple hover:bg-boxHover disabled:opacity-50 text-newTextColor rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
         >
-          Back
+          {t('back', 'Back')}
         </button>
       </div>
 
       <div className="text-[12px] text-textItemBlur text-center">
-        Your instance has to be reachable from the internet over https.
+        {t('ui_your_instance_has_to_be_reachable_from_the_inter', 'Your instance has to be reachable from the internet over https.')}
       </div>
     </form>
   );

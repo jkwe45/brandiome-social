@@ -11,6 +11,8 @@ import {
 import { clsx } from 'clsx';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { TranslatedLabel } from '../translation/translated-label';
+import { localizeMessage } from '../translation/localize.message';
+import { useT } from '../translation/get.transation.service.client';
 
 export const Input: FC<
   DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement> & {
@@ -37,6 +39,7 @@ export const Input: FC<
     translationParams,
     ...rest
   } = props;
+  const t = useT();
   const form = useFormContext();
   const err = useMemo(() => {
     if (error) return error;
@@ -77,7 +80,7 @@ export const Input: FC<
         />
       </div>
       {!removeError && (
-        <div className="text-red-600 text-[12px]">{err || <>&nbsp;</>}</div>
+        <div className="text-red-600 text-[12px]">{localizeMessage(t, err) || <>&nbsp;</>}</div>
       )}
     </div>
   );

@@ -26,7 +26,7 @@ export const ThirdPartyMenuComponent: FC<{
   const deleteChannel = (id: string) => async () => {
     setShow(false);
     if (
-      !(await deleteDialog('Are you sure you want to delete this integration?'))
+      !(await deleteDialog(t('ui_are_you_sure_you_want_to_delete_this_integration', 'Are you sure you want to delete this integration?')))
     ) {
       return;
     }
@@ -36,7 +36,7 @@ export const ThirdPartyMenuComponent: FC<{
     });
 
     if (res.ok) {
-      toaster.show('Integration deleted successfully', 'success');
+      toaster.show(t('ui_integration_deleted_successfully', 'Integration deleted successfully'), 'success');
       reload();
     } else {
       const error = await res.json();
@@ -115,7 +115,7 @@ export const ThirdPartyComponent = () => {
       {!isLoading && (
         <div className="bg-sixth border-fifth border rounded-[4px] p-[24px]">
           {!data?.length ? (
-            <div className="text-customColor18">No Integrations Yet</div>
+            <div className="text-customColor18">{t('ui_no_integrations_yet', 'No Integrations Yet')}</div>
           ) : (
             <div className="flex flex-col gap-[16px]">
               {data?.map((p: any) => (

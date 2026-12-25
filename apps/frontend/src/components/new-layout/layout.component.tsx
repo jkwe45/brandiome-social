@@ -32,8 +32,10 @@ import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/se
 import { TrialTracker } from '@gitroom/frontend/components/layout/gtm.component';
 import { setSentryUser } from '@gitroom/react/sentry/initialize.sentry.client';
 import { setUserTimezone } from '@gitroom/frontend/components/layout/set.timezone';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 export const LayoutComponent = ({ children }: { children: ReactNode }) => {
+  const t = useT();
   const fetch = useFetch();
 
 
@@ -94,7 +96,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                     <button
                       className="hidden mobile:flex items-center justify-center w-[36px] h-[36px] -ms-[6px] rounded-[8px] text-textItemBlur hover:text-newTextColor hover:bg-boxFocused"
                       onClick={() => setMenuOpen(true)}
-                      aria-label="Open menu"
+                      aria-label={t('ui_open_menu', 'Open menu')}
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"

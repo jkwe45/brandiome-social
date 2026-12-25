@@ -494,7 +494,7 @@ export const MenuComponent: FC<
 export const LaunchesComponent = () => {
   const fetch = useFetch();
   const user = useUser();
-  const { billingEnabled } = useVariables();
+  const { billingEnabled, aiEnabled } = useVariables();
   const router = useRouter();
   const search = useSearchParams();
   const toast = useToaster();
@@ -748,7 +748,8 @@ export const LaunchesComponent = () => {
                 {sortedIntegrations?.length > 0 && <NewPost />}
                 {sortedIntegrations?.length > 0 &&
                   user?.tier?.ai &&
-                  billingEnabled && <GeneratorComponent />}
+                  billingEnabled &&
+                  aiEnabled && <GeneratorComponent />}
               </div>
             </div>
             <div className="gap-[32px] flex flex-col select-none flex-1">
@@ -762,7 +763,7 @@ export const LaunchesComponent = () => {
                             ? '/no-channels.svg'
                             : '/no-channels-colors.svg'
                         }
-                        alt="No channels"
+                        alt={t('ui_no_channels', 'No channels')}
                         className="mx-auto min-w-[100%]"
                       />
                       <div className="font-[600] text-[20px]">
@@ -826,7 +827,9 @@ export const LaunchesComponent = () => {
             {sortedIntegrations?.length > 0 ? (
               <>
                 <NewPost />
-                {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
+                {user?.tier?.ai && billingEnabled && aiEnabled && (
+                  <GeneratorComponent />
+                )}
               </>
             ) : (
               <div className="flex-1">

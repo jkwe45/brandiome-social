@@ -61,7 +61,8 @@ For example, you can schedule your posts on X, Facebook, Instagram, TikTok, YouT
             ),
             description: t(
               'faq_delete_account_description',
-              `If you don't want to continue using ${BRAND_NAME}, you can delete your account, including all your organizations, channels and posts. This action cannot be undone.`
+              "If you don't want to continue using {{brand}}, you can delete your account, including all your organizations, channels and posts. This action cannot be undone.",
+              { brand: BRAND_NAME, interpolation: { escapeValue: false } }
             ),
             content: <DeleteAccountComponent isLink={true} />,
           },

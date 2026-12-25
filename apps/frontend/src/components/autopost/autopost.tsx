@@ -17,6 +17,7 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { AiTextarea } from '@gitroom/frontend/components/ai/ai';
 import { Slider } from '@gitroom/react/form/slider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 export const Autopost: FC = () => {
   const fetch = useFetch();
   const t = useT();
@@ -172,6 +173,7 @@ export const AddOrEditWebhook: FC<{
   const t = useT();
   const options = getOptions(t);
   const optionsChoose = getOptionsChoose(t);
+  const { aiEnabled } = useVariables();
   const [allIntegrations, setAllIntegrations] = useState(
     (JSON.parse(data?.integrations || '[]')?.length || 0) > 0
       ? options[1]
@@ -315,19 +317,21 @@ export const AddOrEditWebhook: FC<{
                 </option>
               ))}
             </Select>
+            {aiEnabled && (
             <Select
-              label="Autogenerate content"
-              translationKey="label_autogenerate_content"
-              {...form.register('generateContent', {
-                setValueAs: (value) => value === 'true' || value === true,
-              })}
-            >
-              {optionsChoose.map((option) => (
-                <option key={String(option.value)} value={String(option.value)}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
+                label="Autogenerate content"
+                translationKey="label_autogenerate_content"
+                {...form.register('generateContent', {
+                  setValueAs: (value) => value === 'true' || value === true,
+                })}
+              >
+                {optionsChoose.map((option) => (
+                  <option key={String(option.value)} value={String(option.value)}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            )}
             {!generateContent && (
               <>
                 <div className={`text-[14px] mb-[6px]`}>
@@ -350,19 +354,21 @@ export const AddOrEditWebhook: FC<{
                 />
               </>
             )}
+            {aiEnabled && (
             <Select
-              label="Generate Picture?"
-              translationKey="label_generate_picture"
-              {...form.register('addPicture', {
-                setValueAs: (value) => value === 'true' || value === true,
-              })}
-            >
-              {optionsChoose.map((option) => (
-                <option key={String(option.value)} value={String(option.value)}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
+                label="Generate Picture?"
+                translationKey="label_generate_picture"
+                {...form.register('addPicture', {
+                  setValueAs: (value) => value === 'true' || value === true,
+                })}
+              >
+                {optionsChoose.map((option) => (
+                  <option key={String(option.value)} value={String(option.value)}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            )}
             <Select
               value={allIntegrations.value}
               name="integrations"

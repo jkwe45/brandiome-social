@@ -4,6 +4,8 @@ import { FC, useMemo } from 'react';
 import { clsx } from 'clsx';
 import { useFormContext } from 'react-hook-form';
 import { TranslatedLabel } from '../translation/translated-label';
+import { localizeMessage } from '../translation/localize.message';
+import { useT } from '../translation/get.transation.service.client';
 
 export interface MultiSelectOption {
   label: string;
@@ -38,6 +40,7 @@ export const MultiSelect: FC<{
     translationKey,
     translationParams,
   } = props;
+  const t = useT();
   const form = useFormContext();
   const err = useMemo(() => {
     if (error) return error;
@@ -85,7 +88,7 @@ export const MultiSelect: FC<{
         ))}
       </div>
       {!hideErrors && (
-        <div className="text-red-600 text-[12px]">{err || <>&nbsp;</>}</div>
+        <div className="text-red-600 text-[12px]">{localizeMessage(t, err) || <>&nbsp;</>}</div>
       )}
     </div>
   );

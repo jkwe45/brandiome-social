@@ -105,7 +105,9 @@ const Polonto: FC<{
   const features = useMemo(() => {
     return [
       ...DEFAULT_SECTIONS,
-      ...(user?.tier?.image_generator ? [PictureGeneratorSection] : []),
+      ...(user?.tier?.image_generator && loadVars().aiEnabled
+        ? [PictureGeneratorSection]
+        : []),
     ] as any[];
   }, [user?.tier?.image_generator]);
   useEffect(() => {

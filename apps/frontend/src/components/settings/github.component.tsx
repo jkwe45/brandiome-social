@@ -18,7 +18,7 @@ const ConnectedComponent: FC<{
   const disconnect = useCallback(async () => {
     if (
       !(await deleteDialog(
-        'Are you sure you want to disconnect this repository?'
+        t('ui_are_you_sure_you_want_to_disconnect_this_reposit', 'Are you sure you want to disconnect this repository?')
       ))
     ) {
       return;
@@ -78,7 +78,7 @@ const ConnectComponent: FC<{
       }),
     });
     if (response.status === 404) {
-      toast.show('Repository not found', 'warning');
+      toast.show(t('ui_repository_not_found', 'Repository not found'), 'warning');
       return;
     }
     setConnected(`${select}/${repo}`);
@@ -108,7 +108,7 @@ const ConnectComponent: FC<{
           onChange={(e) => setUrl(e.target.value)}
           name="github"
           label=""
-          placeholder="Full GitHub URL"
+          placeholder={t('ui_full_github_url', 'Full GitHub URL')}
         />
         <Button
           className="h-[44px] mt-[7px]"

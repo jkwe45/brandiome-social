@@ -18,7 +18,7 @@ interface MenuItemInterface {
 }
 
 export const useMenuItem = () => {
-  const { isGeneral, automations } = useVariables();
+  const { isGeneral, automations, aiEnabled } = useVariables();
   const t = useT();
 
   const firstMenu = [
@@ -44,7 +44,7 @@ export const useMenuItem = () => {
       path: '/launches',
     },
     {
-      name: 'Agent',
+      name: t('ui_agent', 'Agent'),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -264,8 +264,14 @@ export const useMenuItem = () => {
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
   return {
-    all: [...firstMenu, ...secondMenu],
-    firstMenu,
+    all: [
+      ...firstMenu.filter((item) => aiEnabled || item.path !== '/agents'),
+      ...secondMenu,
+    ],
+    // the agent cannot answer without an AI key on the server
+    firstMenu: aiEnabled
+      ? firstMenu
+      : firstMenu.filter((item) => item.path !== '/agents'),
     secondMenu,
   };
 };

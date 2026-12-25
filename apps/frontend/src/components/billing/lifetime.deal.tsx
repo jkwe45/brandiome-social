@@ -34,10 +34,10 @@ export const LifetimeDeal = () => {
     ).json();
     if (success) {
       mutate('/user/self');
-      toast.show('Successfully claimed the code');
+      toast.show(t('ui_successfully_claimed_the_code', 'Successfully claimed the code'));
       fireEvents('lifetime_claimed');
     } else {
-      toast.show('Code already claimed or invalid code', 'warning');
+      toast.show(t('ui_code_already_claimed_or_invalid_code', 'Code already claimed or invalid code'), 'warning');
     }
     setCode('');
   }, [code]);
@@ -176,7 +176,7 @@ export const LifetimeDeal = () => {
               <Input
                 label="Code"
                 translationKey="label_code"
-                placeholder="Enter your code"
+                placeholder={t('ui_enter_your_code', 'Enter your code')}
                 disableForm={true}
                 name="code"
                 value={code}

@@ -56,6 +56,7 @@ export function useHasScroll(ref: RefObject<HTMLElement | null>): boolean {
 }
 
 export const SelectCurrent: FC = () => {
+  const t = useT();
   const modals = useDecisionModal();
   const existingData = useExistingData();
   const {
@@ -84,9 +85,9 @@ export const SelectCurrent: FC = () => {
       e.stopPropagation();
       e.preventDefault();
       const open = await modals.open({
-        title: 'Remove Social Account',
+        title: t('ui_remove_social_account', 'Remove Social Account'),
         description:
-          'Are you sure you want to remove this social from scheduling?',
+          t('ui_are_you_sure_you_want_to_remove_this_social_from', 'Are you sure you want to remove this social from scheduling?'),
       });
 
       if (!open) {

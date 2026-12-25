@@ -5,9 +5,11 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import clsx from 'clsx';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
   asOpenSelect,
 }) => {
+  const t = useT();
   const fetch = useFetch();
   const user = useUser();
   const load = useCallback(async () => {
@@ -46,7 +48,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
       <div className="hover:text-newTextColor">
         <div className="group text-[12px] relative">
           {asOpenSelect && (
-            <div className="bg-btnPrimary !flex !relative max-w-[500px] mx-auto py-[12px] px-[12px]">Select Organization</div>
+            <div className="bg-btnPrimary !flex !relative max-w-[500px] mx-auto py-[12px] px-[12px]">{t('ui_select_organization', 'Select Organization')}</div>
           )}
           {!asOpenSelect && (
             <div className="flex items-center gap-[6px]">
@@ -91,10 +93,10 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
                         {' '}
                         (
                         {org?.users?.[0]?.role === 'SUPERADMIN'
-                          ? 'Super-Admin'
+                          ? t('ui_super_admin', 'Super-Admin')
                           : org?.users?.[0]?.role === 'ADMIN'
-                          ? 'Admin'
-                          : 'User'}
+                          ? t('admin', 'Admin')
+                          : t('user', 'User')}
                         )
                       </span>
                     )}

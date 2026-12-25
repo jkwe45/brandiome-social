@@ -28,6 +28,7 @@ import {
 } from '@gitroom/react/translation/i18n.config';
 import { HtmlComponent } from '@gitroom/frontend/components/layout/html.component';
 import Script from 'next/script';
+import { RequestLanguage } from '@gitroom/frontend/components/layout/request.language';
 import { ChangeDirClient } from '@gitroom/frontend/components/new-layout/change.dir.client';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -64,6 +65,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           stripeClient={process.env.STRIPE_PUBLISHABLE_KEY!}
           isChatBase={!!process.env.CHATBASE_TOKEN}
           billingEnabled={isBillingEnabled()}
+          xHidden={(process.env.HIDDEN_PROVIDERS || '')
+            .split(',')
+            .map((provider) => provider.trim())
+            .includes('x')}
           paymentsAvailable={isPaymentAvailable()}
           discordUrl={process.env.NEXT_PUBLIC_DISCORD_SUPPORT!}
           frontEndUrl={process.env.FRONTEND_URL!}
@@ -103,22 +108,24 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             !!process.env.RUNPOD_ENDPOINT_ID
           }
         >
-          <SentryComponent>
-            <HtmlComponent />
-            <DubAnalytics />
-            <FacebookComponent />
-            <XPixelComponent />
-            <LinkedInPixelComponent />
-            <GoogleTagManagerComponent gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
-            <Plausible
-              domain={process.env.PLAUSIBLE_DOMAIN!}
-            >
-              <LayoutContext>
-                <UtmSaver />
-                {children}
-              </LayoutContext>
-            </Plausible>
-          </SentryComponent>
+          <RequestLanguage language={language}>
+            <SentryComponent>
+              <HtmlComponent />
+              <DubAnalytics />
+              <FacebookComponent />
+              <XPixelComponent />
+              <LinkedInPixelComponent />
+              <GoogleTagManagerComponent gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
+              <Plausible
+                domain={process.env.PLAUSIBLE_DOMAIN!}
+              >
+                <LayoutContext>
+                  <UtmSaver />
+                  {children}
+                </LayoutContext>
+              </Plausible>
+            </SentryComponent>
+          </RequestLanguage>
         </VariableContextComponent>
       </body>
     </html>

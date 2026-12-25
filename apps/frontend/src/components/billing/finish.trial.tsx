@@ -71,7 +71,7 @@ export const FinishTrial: FC<{ close: () => void }> = (props) => {
         <div className="flex gap-[10px] flex-col w-[500px] h-auto bg-sixth border-tableBorder border-2 rounded-xl pb-[20px] px-[20px] relative">
           <div className="flex">
             <div className="flex-1">
-              <TopTitle title={'Finishing Trial'} />
+              <TopTitle title={t('ui_finishing_trial', 'Finishing Trial')} />
             </div>
             <button
               onClick={props.close}
@@ -119,7 +119,7 @@ export const FinishTrial: FC<{ close: () => void }> = (props) => {
                 {finished && (
                   <div className="flex flex-col">
                     <div>
-                      Your trial has ended and your plan's first payment was charged.
+                      {t('ui_your_trial_has_ended_and_your_plan_s_first_payme', 'Your trial has ended and your plan\'s first payment was charged.')}
                     </div>
                     <div className="flex gap-[10px] mt-[20px]">
                       {closeButton}

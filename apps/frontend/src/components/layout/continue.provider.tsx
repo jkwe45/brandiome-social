@@ -184,11 +184,12 @@ const ContinueModal: FC<{
   channelQuota: { used: number; total: number };
   refreshList: () => void;
 }> = (props) => {
+  const t = useT();
   const modals = useModals();
 
   useEffect(() => {
     modals.openModal({
-      title: 'Configure Channel',
+      title: t('ui_configure_channel', 'Configure Channel'),
       children: (close) => (
         <ModalContent
           {...props}

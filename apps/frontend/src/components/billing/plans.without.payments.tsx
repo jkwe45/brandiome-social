@@ -4,6 +4,8 @@ import { FC, useState } from 'react';
 import clsx from 'clsx';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { PlanCard } from '@gitroom/frontend/components/billing/main.billing.component';
+import { useTranslation } from 'react-i18next';
+import { rublePrice } from '@gitroom/frontend/components/billing/ruble.prices';
 import { PeriodSwitch } from '@gitroom/frontend/components/billing/period.switch';
 import type { BillingOverview } from '@gitroom/frontend/components/billing/access.overview';
 
@@ -13,6 +15,8 @@ export const PlansWithoutPayments: FC<{ overview: BillingOverview }> = ({
   overview,
 }) => {
   const t = useT();
+  const { i18n } = useTranslation();
+  const russian = i18n.resolvedLanguage === 'ru';
   const [yearly, setYearly] = useState(false);
 
   return (
@@ -34,6 +38,15 @@ export const PlansWithoutPayments: FC<{ overview: BillingOverview }> = ({
               name={plan.tier}
               override={plan}
               price={yearly ? plan.year_price : plan.month_price}
+              priceLabel={
+                russian && rublePrice(plan.tier, yearly) !== undefined ? (
+                  <>
+                    {rublePrice(plan.tier, yearly)!.toLocaleString('ru-RU')}{' '}
+                    {/* the brand fonts have no rouble sign */}
+                    <span className="font-[system-ui]">₽</span>
+                  </>
+                ) : undefined
+              }
               yearly={yearly}
               current={current}
               loading={false}

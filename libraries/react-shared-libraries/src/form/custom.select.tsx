@@ -9,6 +9,8 @@ import {
 import { clsx } from 'clsx';
 import { useFormContext } from 'react-hook-form';
 import { TranslatedLabel } from '../translation/translated-label';
+import { localizeMessage } from '../translation/localize.message';
+import { useT } from '../translation/get.transation.service.client';
 
 export const CustomSelect: FC<{
   error?: any;
@@ -38,6 +40,7 @@ export const CustomSelect: FC<{
     translationParams,
     ...rest
   } = props;
+  const t = useT();
   const form = useFormContext();
   const value = form.watch(props.name);
   const [isOpen, setIsOpen] = useState(false);
@@ -163,7 +166,7 @@ export const CustomSelect: FC<{
       )}
       {!removeError && (
         <div className="text-red-600 text-[12px]">
-          {(err as any) || <>&nbsp;</>}
+          {localizeMessage(t, err as any) || <>&nbsp;</>}
         </div>
       )}
     </div>

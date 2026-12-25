@@ -12,32 +12,34 @@ import { WordpressPostType } from '@gitroom/frontend/components/new-launch/provi
 import { WordpressTerms } from '@gitroom/frontend/components/new-launch/providers/wordpress/wordpress.terms';
 import { MediaComponent } from '@gitroom/frontend/components/media/media.component';
 import { WordpressDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/wordpress.dto';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 const WordpressSettings: FC = () => {
+  const t = useT();
   const form = useSettings();
   return (
     <>
       <Input label="Title" {...form.register('title')} />
       <WordpressPostType {...form.register('type')} />
       <Select label="Status" {...form.register('status', { value: 'publish' })}>
-        <option value="publish">Publish</option>
-        <option value="draft">Draft</option>
-        <option value="pending">Pending</option>
-        <option value="private">Private</option>
+        <option value="publish">{t('label_article_status_published', 'Publish')}</option>
+        <option value="draft">{t('draft', 'Draft')}</option>
+        <option value="pending">{t('billing_status_open', 'Pending')}</option>
+        <option value="private">{t('ui_private', 'Private')}</option>
       </Select>
       <WordpressTerms
-        label="Categories"
+        label={t('ui_categories', 'Categories')}
         func="categoriesList"
         {...form.register('categories')}
       />
       <WordpressTerms
-        label="WordPress Tags"
+        label={t('ui_wordpress_tags', 'WordPress Tags')}
         func="tagsList"
         {...form.register('tags')}
       />
       <MediaComponent
-        label="Cover picture"
-        description="Add a cover picture"
+        label={t('label_cover_picture', 'Cover picture')}
+        description={t('ui_add_a_cover_picture', 'Add a cover picture')}
         {...form.register('main_image')}
       />
     </>

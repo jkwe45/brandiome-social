@@ -9,6 +9,7 @@ import {
   OAuthSelfHosted,
 } from '@gitroom/frontend/components/oauth/self.hosted.component';
 import useSWR from 'swr';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 const useCurrentUser = (logged: boolean) => {
   const fetch = useFetch();
@@ -27,6 +28,7 @@ const useOrganizations = (logged: boolean) => {
 };
 
 export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+  const t = useT();
   const searchParams = useSearchParams();
   const fetch = useFetch();
   const [appInfo, setAppInfo] = useState<any>(null);
@@ -156,7 +158,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
             <Logo />
           </div>
           <div className="text-[16px] text-textItemBlur">
-            Please wait...
+            {t('ui_please_wait', 'Please wait...')}
           </div>
           <div className="mt-[32px] flex justify-center">
             <div className="w-[48px] h-[48px] border-[3px] border-[#3a36f0] border-t-transparent rounded-full animate-spin" />
@@ -189,7 +191,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
             </svg>
           </div>
           <div className="text-[28px] font-semibold mb-[12px]">
-            Authorization Error
+            {t('ui_authorization_error', 'Authorization Error')}
           </div>
           <div className="text-[16px] text-textItemBlur max-w-[400px]">
             {error}
@@ -254,19 +256,18 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
             <>
               <div className="border-t border-newBorder pt-[16px]">
                 <div className="text-[14px] text-textItemBlur mb-[12px]">
-                  This application is requesting access to your Brandiome Social
-                  account. It will be able to:
+                  {t('ui_this_application_is_requesting_access_to_your_br', 'This application is requesting access to your Brandiome Social account. It will be able to:')}
                 </div>
                 <ul className="text-[14px] list-disc list-inside space-y-[4px]">
-                  <li>Access your integrations and channels</li>
-                  <li>Create and schedule posts on your behalf</li>
-                  <li>Read your post analytics</li>
+                  <li>{t('ui_access_your_integrations_and_channels', 'Access your integrations and channels')}</li>
+                  <li>{t('ui_create_and_schedule_posts_on_your_behalf', 'Create and schedule posts on your behalf')}</li>
+                  <li>{t('ui_read_your_post_analytics', 'Read your post analytics')}</li>
                 </ul>
               </div>
 
               {logged && (
                 <div className="text-[14px] text-textItemBlur">
-                  Access will be granted to the organization{' '}
+                  {t('ui_access_will_be_granted_to_the_organization', 'Access will be granted to the organization')}{' '}
                   <span className="text-newTextColor font-semibold">
                     {organization?.name || '...'}
                   </span>
@@ -280,14 +281,14 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                     disabled={submitting || !organization}
                     className="flex-1 bg-[#3a36f0] hover:bg-[#2b27d6] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
                   >
-                    Authorize
+                    {t('ui_authorize', 'Authorize')}
                   </button>
                   <button
                     onClick={() => handleAction('deny')}
                     disabled={submitting}
                     className="flex-1 bg-btnSimple hover:bg-boxHover disabled:opacity-50 text-newTextColor rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
                   >
-                    Deny
+                    {t('ui_deny', 'Deny')}
                   </button>
                 </div>
               ) : (
@@ -295,7 +296,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                   onClick={signIn}
                   className="bg-[#3a36f0] hover:bg-[#2b27d6] text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
                 >
-                  Sign in to Brandiome Social
+                  {t('ui_sign_in_to_brandiome_social', 'Sign in to Brandiome Social')}
                 </button>
               )}
 
@@ -305,7 +306,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                   disabled={submitting}
                   className="text-[14px] text-textItemBlur hover:text-newTextColor disabled:opacity-50 transition-colors"
                 >
-                  Use self-hosted
+                  {t('ui_use_self_hosted', 'Use self-hosted')}
                 </button>
               )}
             </>

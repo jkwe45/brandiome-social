@@ -5,6 +5,7 @@ import { useVideo } from '@gitroom/frontend/components/videos/video.context.wrap
 import { Textarea } from '@gitroom/react/form/textarea';
 import { MultiMediaComponent } from '@gitroom/frontend/components/media/media.component';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 export interface Voice {
   id: string;
@@ -13,6 +14,7 @@ export interface Voice {
 }
 
 const SeedanceSettings: FC = () => {
+  const t = useT();
   const { register, watch, setValue, formState } = useFormContext();
   const { value } = useVideo();
 
@@ -34,14 +36,14 @@ const SeedanceSettings: FC = () => {
         })}
         error={formState?.errors?.prompt?.message}
       />
-      <div className="mb-[6px]">Images (max 3)</div>
+      <div className="mb-[6px]">{t('ui_images_max_3', 'Images (max 3)')}</div>
       <MultiMediaComponent
         allData={[]}
         dummy={true}
-        text="Images"
-        description="Images"
+        text={t('ui_images', 'Images')}
+        description={t('ui_images', 'Images')}
         name="images"
-        label="Media"
+        label={t('media', 'Media')}
         value={mediaValue}
         onChange={(val) =>
           setValue(

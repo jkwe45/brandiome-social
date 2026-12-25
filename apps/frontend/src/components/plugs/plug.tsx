@@ -102,7 +102,7 @@ export const PlugPop: FC<{
           ...acc,
           [field.name]: field.validation
             ? string().matches(convertBackRegex(field.validation), {
-                message: 'Invalid value',
+                message: t('ui_invalid_value', 'Invalid value'),
               })
             : null,
         };
@@ -125,7 +125,7 @@ export const PlugPop: FC<{
         })),
       }),
     });
-    toaster.show('Plug updated', 'success');
+    toaster.show(t('ui_plug_updated', 'Plug updated'), 'success');
     closeAll();
   }, []);
 
@@ -173,6 +173,7 @@ export const PlugItem: FC<{
     plugFunction: string;
   };
 }> = (props) => {
+  const t = useT();
   const { plug, addPlug, data } = props;
   const [activated, setActivated] = useState(!!data?.activated);
   useEffect(() => {
@@ -214,7 +215,7 @@ export const PlugItem: FC<{
           )}
         </div>
         <div className="flex-1">{plug.description}</div>
-        <Button>{!data ? 'Set Plug' : 'Edit Plug'}</Button>
+        <Button>{!data ? t('ui_set_plug', 'Set Plug') : t('ui_edit_plug', 'Edit Plug')}</Button>
       </div>
     </div>
   );

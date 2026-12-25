@@ -331,6 +331,7 @@ const OpenModal: FC<{
     }[];
   };
 }> = ({ args, respond }) => {
+  const t = useT();
   const modals = useModals();
   const { properties } = useContext(PropertiesContext);
   const startModal = useCallback(async () => {
@@ -410,7 +411,7 @@ const OpenModal: FC<{
   }, []);
   return (
     <div onClick={() => respond('continue')}>
-      Opening manually ${JSON.stringify(args)}
+      {t('ui_opening_manually', 'Opening manually $')}{JSON.stringify(args)}
     </div>
   );
 };

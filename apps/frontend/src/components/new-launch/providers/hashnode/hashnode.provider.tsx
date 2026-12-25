@@ -15,8 +15,10 @@ import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
 import clsx from 'clsx';
 import { MediaComponent } from '@gitroom/frontend/components/media/media.component';
 import { Canonical } from '@gitroom/react/form/canonical';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 const HashnodeSettings: FC = () => {
+  const t = useT();
   const form = useSettings();
   const { date } = useIntegration();
   return (
@@ -25,19 +27,19 @@ const HashnodeSettings: FC = () => {
       <Input label="Subtitle" {...form.register('subtitle')} />
       <Canonical
         date={date}
-        label="Canonical Link"
+        label={t('label_canonical_link', 'Canonical Link')}
         {...form.register('canonical')}
       />
       <MediaComponent
-        label="Cover picture"
-        description="Add a cover picture"
+        label={t('label_cover_picture', 'Cover picture')}
+        description={t('ui_add_a_cover_picture', 'Add a cover picture')}
         {...form.register('main_image')}
       />
       <div className="mt-[20px]">
         <HashnodePublications {...form.register('publication')} />
       </div>
       <div>
-        <HashnodeTags label="Tags" {...form.register('tags')} />
+        <HashnodeTags label={t('label_tags', 'Tags')} {...form.register('tags')} />
       </div>
     </>
   );

@@ -42,6 +42,7 @@ import { LogoutComponent } from '@gitroom/frontend/components/layout/logout.comp
 import { DeveloperIconComponent } from '@gitroom/frontend/components/developer/developer.icon.component';
 import { InvoicesComponent } from '@gitroom/frontend/components/layout/invoices.component';
 import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
+import { planFeatures } from '@gitroom/frontend/components/billing/plan.features';
 
 
 const EmbeddedBilling = dynamic(
@@ -323,110 +324,25 @@ export const FirstBillingComponent = () => {
   );
 };
 
-type FeatureItem = {
-  key: string;
-  defaultValue: string;
-  prefix?: string | number;
-};
-
 export type PlanOverride = Partial<
   Omit<PricingInnerInterface, 'posts_per_month'>
 > & { posts_per_month?: number | null };
 
 export const useBillingFeatures = (tier: string, override?: PlanOverride) => {
   const t = useT();
-  const { automations } = useVariables();
-  const features = useMemo(() => {
-    const currentPricing = { ...pricing[tier], ...override };
-    const channelsOr = currentPricing.channel;
-    const list: FeatureItem[] = [];
+  const { automations, aiEnabled, xHidden, plontoKey } = useVariables();
 
-    list.push({
-      key: channelsOr === 1 ? 'billing_channel' : 'billing_channels',
-      defaultValue: channelsOr === 1 ? 'channel' : 'channels',
-      prefix: channelsOr,
-    });
-
-    list.push({
-      key: 'billing_posts_per_month',
-      defaultValue: 'posts per month',
-      prefix:
-        currentPricing.posts_per_month === null ||
-        currentPricing.posts_per_month > 10000
-          ? 'unlimited'
-          : currentPricing.posts_per_month,
-    });
-
-    if (currentPricing.x_posts_per_month) {
-      list.push({
-        key: 'billing_x_posts_per_month',
-        defaultValue: 'X posts per month',
-        prefix: currentPricing.x_posts_per_month,
-      });
+  return planFeatures(
+    { ...pricing[tier], ...override },
+    {
+      ai: !!aiEnabled,
+      x: !xHidden,
+      pictureEditor: !!plontoKey,
+      automations,
     }
-
-    if (currentPricing.team_members) {
-      list.push({
-        key: 'billing_unlimited_team_members',
-        defaultValue: 'Unlimited team members',
-      });
-    }
-    if (currentPricing?.ai) {
-      list.push({
-        key: 'billing_ai_auto_complete',
-        defaultValue: 'AI auto-complete',
-      });
-      list.push({ key: 'billing_ai_copilots', defaultValue: 'AI copilots' });
-    }
-    list.push({
-      key: 'billing_advanced_picture_editor',
-      defaultValue: 'Advanced Picture Editor',
-    });
-    if (currentPricing?.image_generator) {
-      list.push({
-        key: 'billing_ai_images_per_month',
-        defaultValue: 'AI Images per month',
-        prefix: currentPricing?.image_generation_count,
-      });
-    }
-    if (currentPricing?.generate_videos) {
-      list.push({
-        key: 'billing_ai_videos_per_month',
-        defaultValue: 'AI Videos per month',
-        prefix: currentPricing?.generate_videos,
-      });
-    }
-    if (currentPricing?.clipping_minutes) {
-      list.push({
-        key: 'billing_clipping_minutes_per_month',
-        defaultValue: 'minutes of AI video clipping per month',
-        prefix: currentPricing?.clipping_minutes,
-      });
-    }
-    if (automations && currentPricing?.automation_runs) {
-      list.push({
-        key: 'billing_automation_runs_per_month',
-        defaultValue: 'comment automation runs per month',
-        prefix: currentPricing?.automation_runs.toLocaleString(),
-      });
-    }
-    return list;
-  }, [tier, override, automations]);
-
-  const renderFeature = (feature: FeatureItem) => {
-    const translatedText = t(feature.key, feature.defaultValue);
-    if (feature.prefix === 'unlimited') {
-      return `${t('billing_unlimited', 'Unlimited')} ${translatedText}`;
-    }
-    if (feature.prefix !== undefined) {
-      return `${feature.prefix} ${translatedText}`;
-    }
-    return translatedText;
-  };
-
-  return features.map((feature) => ({
+  ).map((feature) => ({
     key: feature.key,
-    label: renderFeature(feature),
+    label: t(feature.key, feature.text, { count: feature.count }),
   }));
 };
 

@@ -819,7 +819,7 @@ export const Editor: FC<{
     onDrop: (files, _, event) => {
       if (loading) {
         toaster.show(
-          'Upload current in progress, please wait and then try again.',
+          t('ui_upload_current_in_progress_please_wait_and_then_', 'Upload current in progress, please wait and then try again.'),
           'warning'
         );
         return;
@@ -984,6 +984,15 @@ export const Editor: FC<{
                   height={46}
                   uppy={uppy}
                   id={`prog-${num}`}
+                  locale={{
+                    strings: {
+                      dropHint: t(
+                        'ui_drop_files_here',
+                        'Drop your files here'
+                      ),
+                      dashboardTitle: t('media_library', 'Media Library'),
+                    },
+                  }}
                   showProgressDetails={true}
                   hideUploadButton={true}
                   hideRetryButton={true}

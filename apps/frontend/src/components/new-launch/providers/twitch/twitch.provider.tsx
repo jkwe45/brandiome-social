@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 import { FC } from 'react';
 import {
@@ -9,6 +10,7 @@ import { TwitchDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settin
 import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
 import { Select } from '@gitroom/react/form/select';
 import { useWatch } from 'react-hook-form';
+import { uiKey } from '@gitroom/react/translation/ui.key';
 
 const messageTypes = [
   {
@@ -45,6 +47,7 @@ const announcementColors = [
 ];
 
 const TwitchSettings: FC = () => {
+  const t = useT();
   const { register, control } = useSettings();
   const messageType = useWatch({
     control,
@@ -59,9 +62,9 @@ const TwitchSettings: FC = () => {
           value: 'message',
         })}
       >
-        {messageTypes.map((t) => (
-          <option key={t.value} value={t.value}>
-            {t.label}
+        {messageTypes.map((item) => (
+          <option key={item.value} value={item.value}>
+            {t(uiKey(item.label), item.label)}
           </option>
         ))}
       </Select>
@@ -74,7 +77,7 @@ const TwitchSettings: FC = () => {
         >
           {announcementColors.map((c) => (
             <option key={c.value} value={c.value}>
-              {c.label}
+              {t(uiKey(c.label), c.label)}
             </option>
           ))}
         </Select>

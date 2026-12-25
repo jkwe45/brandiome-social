@@ -1,6 +1,7 @@
 import { FC } from 'react';
 import clsx from 'clsx';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useMetricLabel } from '@gitroom/frontend/components/platform-analytics/metric.label';
 
 export interface AnalyticsBreakdownItem {
   label: string;
@@ -77,6 +78,7 @@ const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
   metric,
   value,
 }) => {
+  const name = useMetricLabel();
   const t = useT();
   const previous = metric.previous ? Number(metric.previous.total) : 0;
 
@@ -134,7 +136,7 @@ const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
   )[0];
   if (biggest && sum) {
     const share = Math.round(((Number(biggest.total) || 0) / sum) * 100);
-    return <>{`${biggest.label} ${share}%`}</>;
+    return <>{`${name(biggest.label)} ${share}%`}</>;
   }
 
   return null;
@@ -148,6 +150,7 @@ export const MetricTile: FC<{
   onClick?: () => void;
   className?: string;
 }> = ({ metric, selected, onClick, className: extraClassName }) => {
+  const name = useMetricLabel();
   const value = metricTotal(metric);
   const className = clsx(
     extraClassName,
@@ -159,7 +162,7 @@ export const MetricTile: FC<{
   const content = (
     <>
       <div className="text-[12px] font-[500] uppercase tracking-[0.04em] text-textItemBlur truncate">
-        {metric.label}
+        {name(metric.label)}
       </div>
       <div
         className="text-[26px] leading-[32px] font-[600] tabular-nums"

@@ -21,6 +21,7 @@ import {
   AutoLinkPreviewNote,
   useAutoLinkPreviewUrl,
 } from '@gitroom/frontend/components/new-launch/providers/link.preview.card';
+import { uiKey } from '@gitroom/react/translation/ui.key';
 
 const postType = [
   {
@@ -68,7 +69,7 @@ export const FacebookSettings = () => {
           </option>
           {postType.map((item) => (
             <option key={item.value} value={item.value}>
-              {item.label}
+              {t(uiKey(item.label), item.label)}
             </option>
           ))}
         </Select>

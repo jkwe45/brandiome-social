@@ -16,6 +16,7 @@ import { Checkbox } from '@gitroom/react/form/checkbox';
 import { YoutubePreview } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.preview';
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
+import { uiKey } from '@gitroom/react/translation/ui.key';
 const type = [
   {
     label: 'Public',
@@ -88,9 +89,9 @@ const YoutubeSettings: FC = () => {
           value: 'public',
         })}
       >
-        {type.map((t) => (
-          <option key={t.value} value={t.value}>
-            {t.label}
+        {type.map((item) => (
+          <option key={item.value} value={item.value}>
+            {t(uiKey(item.label), item.label)}
           </option>
         ))}
       </Select>
@@ -100,13 +101,13 @@ const YoutubeSettings: FC = () => {
           value: 'no',
         })}
       >
-        {madeForKids.map((t) => (
-          <option key={t.value} value={t.value}>
-            {t.label}
+        {madeForKids.map((item) => (
+          <option key={item.value} value={item.value}>
+            {t(uiKey(item.label), item.label)}
           </option>
         ))}
       </Select>
-      <MediumTags label="Tags" {...register('tags')} />
+      <MediumTags label={t('label_tags', 'Tags')} {...register('tags')} />
       <div className="mt-[18px]">
         <Checkbox
           label={t(

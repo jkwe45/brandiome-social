@@ -195,7 +195,7 @@ const BillingCycle: FC<{
                   )
                 : t('billing_renews_on', 'Your plan renews on')}{' '}
               <bdi className="font-[600] text-newTextColor">
-                {fromUtc(renewal.renewsAt * 1000).format('D MMM, YYYY')}
+                {fromUtc(renewal.renewsAt * 1000).format('D MMM YYYY')}
               </bdi>
               {'. '}
             </>
@@ -251,6 +251,7 @@ export const PlanCard: FC<{
   action: PlanAction;
   loading: boolean;
   disabled: boolean;
+  priceLabel?: React.ReactNode;
   note?: React.ReactNode;
 }> = (props) => {
   const {
@@ -263,6 +264,7 @@ export const PlanCard: FC<{
     loading,
     disabled,
     note,
+    priceLabel,
   } = props;
   const t = useT();
   const features = useBillingFeatures(name, override);
@@ -270,47 +272,26 @@ export const PlanCard: FC<{
   return (
     <div
       className={clsx(
-        'relative flex flex-col gap-[20px] rounded-[12px] border p-[24px] mobile:p-[20px]',
+        'relative flex flex-col gap-[20px] rounded-[16px] border bg-newBgColorInner p-[24px] mobile:p-[20px]',
         current
-          ? 'border-transparent bg-gradient-to-b from-seventh to-btnPrimary text-white shadow-lg shadow-purple-500/25'
-          : 'border-newTableBorder bg-newBgColorInner shadow-previewShadow'
+          ? 'border-btnPrimary ring-4 ring-[#e6e6ff]'
+          : 'border-newTableBorder'
       )}
     >
-      {[
-        'top-[10px] start-[10px]',
-        'top-[10px] end-[10px]',
-        'bottom-[10px] start-[10px]',
-        'bottom-[10px] end-[10px]',
-      ].map((position) => (
-        <span
-          key={position}
-          className={clsx(
-            'absolute w-[8px] h-[8px] rounded-full border pointer-events-none',
-            position,
-            current
-              ? 'border-white/25 bg-white/10'
-              : 'border-newTableBorder bg-newBgColor'
-          )}
-        />
-      ))}
       <div className="flex items-center justify-between gap-[8px] min-h-[26px]">
         <div className="text-[18px] font-[600]">{pricing[name].name}</div>
         {current && (
-          <div className="flex items-center gap-[6px] h-[26px] px-[10px] rounded-full bg-white/15 text-[12px] font-[600] uppercase whitespace-nowrap">
-            <span className="w-[6px] h-[6px] rounded-full bg-[#32D583]" />
-            {t('active', 'Active')}
+          <div className="flex items-center gap-[6px] h-[26px] px-[10px] rounded-full bg-[#e6e6ff] text-btnPrimary text-[12px] font-[600] whitespace-nowrap">
+            {t('billing_your_plan', 'Your plan')}
           </div>
         )}
       </div>
       <div className="flex items-baseline gap-[6px]">
-        <div className="text-[40px] leading-[48px] font-[600] tracking-tight">
-          ${price}
+        <div className="text-[36px] leading-[48px] font-[600] tracking-tight whitespace-nowrap">
+          {priceLabel ?? `$${price}`}
         </div>
         <div
-          className={clsx(
-            'text-[14px]',
-            current ? 'text-white/70' : 'text-textItemBlur'
-          )}
+          className="text-[14px] text-textItemBlur"
         >
           {yearly
             ? t('billing_per_year', '/ year')
@@ -324,11 +305,7 @@ export const PlanCard: FC<{
           disabled={disabled}
           className={clsx(
             'h-[44px] px-[16px] rounded-[8px] text-[15px] font-[600] flex items-center justify-center transition-all',
-            current
-              ? action.variant === 'current'
-                ? 'bg-white/15 text-white'
-                : 'bg-white text-btnPrimary hover:bg-white/90'
-              : planButton[action.variant],
+            planButton[action.variant],
             disabled ? 'cursor-default' : 'cursor-pointer',
             disabled && action.variant !== 'current' && 'opacity-50'
           )}
@@ -348,27 +325,19 @@ export const PlanCard: FC<{
           <div
             className={clsx(
               'absolute top-full inset-x-0 h-[28px] flex items-center justify-center text-[12px]',
-              current ? 'text-white/70' : 'text-textItemBlur'
+              'text-textItemBlur'
             )}
           >
             {note}
           </div>
         )}
       </div>
-      <div
-        className={clsx(
-          'h-[1px]',
-          current ? 'bg-white/15' : 'bg-newTableBorder'
-        )}
-      />
+      <div className="h-[1px] bg-newTableBorder" />
       <div className="flex flex-col gap-[12px] text-[14px] leading-[20px]">
         {features.map((feature) => (
           <div
             key={feature.key}
-            className={clsx(
-              'flex gap-[10px]',
-              current ? 'text-white' : 'text-newTextColor/90'
-            )}
+            className="flex gap-[10px] text-newTextColor/90"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -376,10 +345,7 @@ export const PlanCard: FC<{
               height="20"
               viewBox="0 0 20 20"
               fill="none"
-              className={clsx(
-                'shrink-0',
-                current ? 'text-white/75' : 'text-[#524ff5]'
-              )}
+              className="shrink-0 text-btnPrimary"
             >
               <circle
                 cx="10"
@@ -417,13 +383,13 @@ const Accept: FC<{ resolve: (res: boolean) => void }> = ({ resolve }) => {
     });
 
     resolve(true);
-    toaster.show('50% discount applied successfully');
+    toaster.show(t('ui_50_discount_applied_successfully', '50% discount applied successfully'));
   }, []);
 
   return (
     <div>
       <div className="mb-[20px]">
-        Would you accept 50% discount for 3 months instead? 🙏🏻
+        {t('ui_would_you_accept_50_discount_for_3_months_instea', 'Would you accept 50% discount for 3 months instead? 🙏🏻')}
       </div>
       <div className="mb-[20px] text-[14px] text-textItemBlur">
         {t(
@@ -433,10 +399,10 @@ const Accept: FC<{ resolve: (res: boolean) => void }> = ({ resolve }) => {
       </div>
       <div className="flex gap-[10px]">
         <Button loading={loading} onClick={apply}>
-          Apply 50% discount for 3 months
+          {t('ui_apply_50_discount_for_3_months', 'Apply 50% discount for 3 months')}
         </Button>
-        <Button onClick={() => resolve(false)} className="!bg-red-800">
-          Cancel my subscription
+        <Button onClick={() => resolve(false)} secondary={true}>
+          {t('ui_cancel_my_subscription', 'Cancel my subscription')}
         </Button>
       </div>
     </div>
@@ -625,12 +591,15 @@ export const MainBillingComponent: FC<{
                       'billing_cancel_unpaid_confirmation',
                       'Your last payment did not go through, so cancelling takes effect immediately: you will lose access to Brandiome Social as soon as you confirm, are you sure?'
                     )
-                  : 'Are you sure you want to cancel your subscription?'
+                  : t(
+                      'ui_confirm_cancel_subscription',
+                      'Are you sure you want to cancel your subscription?'
+                    )
               }
               ${messages.join(', ')}`,
-              'Yes, cancel',
-              'Cancel Subscription',
-              'No, keep it'
+              t('ui_yes_cancel', 'Yes, cancel'),
+              t('cancel_subscription', 'Cancel Subscription'),
+              t('ui_no_keep_it', 'No, keep it')
             ))
           ) {
             try {
@@ -640,7 +609,7 @@ export const MainBillingComponent: FC<{
               if (checkDiscount.offerCoupon) {
                 const info = await new Promise((res) => {
                   modal.openModal({
-                    title: 'Before you cancel',
+                    title: t('ui_before_you_cancel', 'Before you cancel'),
                     withCloseButton: true,
                     onClose: () => {
                       toast.show(
@@ -704,7 +673,7 @@ export const MainBillingComponent: FC<{
         }
         if (
           messages.length &&
-          !(await deleteDialog(messages.join(' '), 'Yes, continue'))
+          !(await deleteDialog(messages.join(' '), t('ui_yes_continue', 'Yes, continue')))
         ) {
           return;
         }
@@ -750,9 +719,9 @@ export const MainBillingComponent: FC<{
         if (portal) {
           if (
             await deleteDialog(
-              'We could not charge your credit card, please update your payment method',
-              'Update',
-              'Payment Method Required'
+              t('ui_we_could_not_charge_your_credit_card_please_upda', 'We could not charge your credit card, please update your payment method'),
+              t('update', 'Update'),
+              t('ui_payment_method_required', 'Payment Method Required')
             )
           ) {
             window.open(portal);
@@ -788,7 +757,7 @@ export const MainBillingComponent: FC<{
             billing,
             monthlyOrYearly === 'on' ? 'YEARLY' : 'MONTHLY'
           );
-          toast.show('Subscription updated successfully');
+          toast.show(t('ui_subscription_updated_successfully', 'Subscription updated successfully'));
         }
         setLoading(false);
       },
@@ -849,7 +818,7 @@ export const MainBillingComponent: FC<{
       return {
         label: subscription?.cancelAt
           ? t('billing_downgrade_on', 'Downgrade on {{date}}', {
-              date: fromUtc(subscription.cancelAt).format('D MMM, YYYY'),
+              date: fromUtc(subscription.cancelAt).format('D MMM YYYY'),
             })
           : t('cancel_subscription_1', 'Cancel subscription'),
         onClick: moveToCheckout('FREE'),
@@ -917,7 +886,7 @@ export const MainBillingComponent: FC<{
             )}
           >
             {t('billing_yearly', 'Yearly')}
-            <div className="bg-[#AA0FA4] text-white text-[12px] px-[6px] rounded-[4px]">
+            <div className="bg-btnPrimary text-white text-[12px] px-[6px] rounded-[4px]">
               {t('billing_2_months_free', '2 months free')}
             </div>
           </div>
@@ -932,7 +901,7 @@ export const MainBillingComponent: FC<{
               'Your subscription will be canceled at'
             )}{' '}
             <bdi className="font-[600]">
-              {fromUtc(subscription.cancelAt).format('D MMM, YYYY')}
+              {fromUtc(subscription.cancelAt).format('D MMM YYYY')}
             </bdi>
             {'. '}
             {t(

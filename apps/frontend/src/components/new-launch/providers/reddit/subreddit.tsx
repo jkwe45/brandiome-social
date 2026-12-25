@@ -19,17 +19,18 @@ export const RenderOptions: FC<{
   onClick: (current: 'self' | 'link' | 'media') => void;
   value: 'self' | 'link' | 'media';
 }> = (props) => {
+  const t = useT();
   const { options, onClick, value } = props;
   const mapValues = useMemo(() => {
     return options?.map((p) => ({
       children: (
         <>
           {p === 'self'
-            ? 'Post'
+            ? t('post', 'Post')
             : p === 'link'
-            ? 'Link'
+            ? t('link', 'Link')
             : p === 'media'
-            ? 'Media'
+            ? t('media', 'Media')
             : ''}
         </>
       ),
@@ -228,7 +229,7 @@ export const Subreddit: FC<{
               date={date}
               error={errors?.url?.message}
               value={value.url}
-              label="URL"
+              label={t('url', 'URL')}
               name="url"
               disableForm={true}
               onChange={setURL}

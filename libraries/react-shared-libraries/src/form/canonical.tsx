@@ -12,6 +12,8 @@ import { useFormContext } from 'react-hook-form';
 import dayjs from 'dayjs';
 import { useShowPostSelector } from '../../../../apps/frontend/src/components/post-url-selector/post.url.selector';
 import { TranslatedLabel } from '../translation/translated-label';
+import { localizeMessage } from '../translation/localize.message';
+import { useT } from '../translation/get.transation.service.client';
 
 export const Canonical: FC<
   DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement> & {
@@ -34,6 +36,7 @@ export const Canonical: FC<
     translationParams,
     ...rest
   } = props;
+  const t = useT();
   const form = useFormContext();
   const err = useMemo(() => {
     if (error) return error;
@@ -90,7 +93,7 @@ export const Canonical: FC<
         )}
         {...rest}
       />
-      <div className="text-red-600 text-[12px]">{err || <>&nbsp;</>}</div>
+      <div className="text-red-600 text-[12px]">{localizeMessage(t, err) || <>&nbsp;</>}</div>
     </div>
   );
 };
