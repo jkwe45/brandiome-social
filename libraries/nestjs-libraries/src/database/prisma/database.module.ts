@@ -70,6 +70,12 @@ import { MetaCallbacksService } from '@gitroom/nestjs-libraries/database/prisma/
 import { AnalyticsRepository } from '@gitroom/nestjs-libraries/database/prisma/analytics/analytics.repository';
 import { AnalyticsService } from '@gitroom/nestjs-libraries/database/prisma/analytics/analytics.service';
 
+import { PaymentOrderRepository } from '@gitroom/nestjs-libraries/database/prisma/payment-orders/payment.order.repository';
+import { PaymentOrderService } from '@gitroom/nestjs-libraries/database/prisma/payment-orders/payment.order.service';
+import { PaymentSettlementService } from '@gitroom/nestjs-libraries/database/prisma/payment-orders/payment.settlement.service';
+import { PaymentReminderService } from '@gitroom/nestjs-libraries/database/prisma/payment-orders/payment.reminder.service';
+import { ProdamusProvider } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.provider';
+
 @Global()
 @Module({
   imports: [],
@@ -146,6 +152,11 @@ import { AnalyticsService } from '@gitroom/nestjs-libraries/database/prisma/anal
     LimitsService,
     AccessService,
     MetaCallbacksService,
+    PaymentOrderRepository,
+    PaymentOrderService,
+    PaymentSettlementService,
+    PaymentReminderService,
+    ProdamusProvider,
   ],
   get exports() {
     return this.providers;

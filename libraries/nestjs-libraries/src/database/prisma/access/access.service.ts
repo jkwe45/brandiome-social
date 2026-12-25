@@ -8,7 +8,11 @@ import {
   SetAccessDto,
 } from '@gitroom/nestjs-libraries/dtos/access/access.dto';
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
-import { AccessData, AccessRepository } from './access.repository';
+import {
+  AccessData,
+  AccessRepository,
+  planAccess,
+} from './access.repository';
 import { LimitsService } from './limits.service';
 import {
   defaultFreeLimits,
@@ -116,18 +120,7 @@ export class AccessService {
     const expiresAt = futureDate(body.expiresAt);
     const data: AccessData =
       body.type === 'PLAN'
-        ? {
-            type: 'PLAN',
-            plan: body.plan,
-            channels: 0,
-            postsPerMonth: null,
-            aiImages: 0,
-            xPosts: 0,
-            teamMembers: false,
-            textAi: false,
-            expiresAt,
-            note: body.note || null,
-          }
+        ? planAccess(body.plan, expiresAt, body.note || null)
         : {
             type: 'GRANT',
             plan: null,
@@ -286,7 +279,8 @@ export class AccessService {
     return { accepted: true };
   }
 
-  private async applyChange(organizationId: string, before: Limits) {
+  // what follows a change of access: `before` are the limits it replaced
+  async applyChange(organizationId: string, before: Limits) {
     if (!isBillingEnabled()) {
       return;
     }

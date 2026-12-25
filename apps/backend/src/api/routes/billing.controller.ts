@@ -40,6 +40,8 @@ import {
   isBillingEnabled,
   isPaymentAvailable,
 } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { canBuy } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.config';
+import { PAY_CURRENCIES } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 @ApiTags('Billing')
@@ -70,7 +72,10 @@ export class BillingController {
   // the four plans, what the organization may do and what it has used
   @Get('/overview')
   @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
-  async overview(@GetOrgFromRequest() org: Organization) {
+  async overview(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User
+  ) {
     if (!isBillingEnabled()) {
       return { billing: false };
     }
@@ -86,6 +91,8 @@ export class BillingController {
     return {
       billing: true,
       paymentsAvailable: isPaymentAvailable(),
+      // one-time payments, for whom they are switched on
+      prodamus: { available: canBuy(user), currencies: PAY_CURRENCIES },
       limits,
       usage,
       period,

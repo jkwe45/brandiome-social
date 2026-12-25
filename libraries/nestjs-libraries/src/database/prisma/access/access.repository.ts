@@ -23,6 +23,46 @@ export interface InviteData extends FreeLimits {
 
 const FREE_SETTINGS_ID = 'free';
 
+// a paid plan carries no limits of its own, pricing.ts has them
+export const planAccess = (
+  plan: AccessData['plan'],
+  expiresAt: Date | null,
+  note: string | null
+): AccessData => ({
+  type: 'PLAN',
+  plan,
+  channels: 0,
+  postsPerMonth: null,
+  aiImages: 0,
+  xPosts: 0,
+  teamMembers: false,
+  textAi: false,
+  expiresAt,
+  note,
+});
+
+// one active row per organization and type, the replaced one stays as history.
+// The update of the organization takes its row lock
+export const replaceAccessIn = async (
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  data: AccessData,
+  grantedById: string
+) => {
+  await tx.organization.update({
+    where: { id: organizationId },
+    data: { updatedAt: new Date() },
+    select: { id: true },
+  });
+  await tx.accessGrant.updateMany({
+    where: { organizationId, type: data.type, revokedAt: null },
+    data: { revokedAt: new Date(), revokedById: grantedById },
+  });
+  return tx.accessGrant.create({
+    data: { ...data, organizationId, grantedById },
+  });
+};
+
 // posts that count against the monthly limit: still scheduled, or published
 const countedPosts = (
   from: Date,
@@ -245,26 +285,14 @@ export class AccessRepository {
     });
   }
 
-  // one active row per organization and type, the replaced one stays as history
   replaceAccess(
     organizationId: string,
     data: AccessData,
     grantedById: string
   ) {
-    return this._transaction.model.$transaction(async (tx) => {
-      await tx.organization.update({
-        where: { id: organizationId },
-        data: { updatedAt: new Date() },
-        select: { id: true },
-      });
-      await tx.accessGrant.updateMany({
-        where: { organizationId, type: data.type, revokedAt: null },
-        data: { revokedAt: new Date(), revokedById: grantedById },
-      });
-      return tx.accessGrant.create({
-        data: { ...data, organizationId, grantedById },
-      });
-    });
+    return this._transaction.model.$transaction((tx) =>
+      replaceAccessIn(tx, organizationId, data, grantedById)
+    );
   }
 
   async revokeAccess(organizationId: string, id: string, revokedById: string) {

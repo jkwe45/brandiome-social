@@ -35,6 +35,49 @@ Do not push upstream tags to this repository: they start upstream's release work
 - Turning billing on does not turn off any channel by itself; limits apply to what is done afterwards. Give your own organization a grant first.
 - Tests: `pnpm test:billing`; the database ones need `BILLING_TEST_DATABASE_URL` pointing to a throwaway database with the schema (`prisma db push`).
 
+## Prodamus: one-time payments
+
+A plan is bought for a month or a year. Nothing renews and nothing is charged unless the buyer pays again. Prices are on the server (`subscriptions/plan.prices.ts`), in roubles as on the landing page, in dollars as in `pricing.ts`.
+
+Configuration (all optional):
+
+| Variable | Meaning |
+|---|---|
+| `PRODAMUS_URL` | the payment page, `https://<name>.payform.ru` (or `*.prodamus.ru`, `*.prodamus.tech`), no port or path. Without a valid one the feature is off |
+| `PRODAMUS_SECRET_KEY` | secret key of the page |
+| `PRODAMUS_WEBHOOK_SECRET_KEY` | only if notifications are signed with another key (a `sys` service key); falls back to the one above |
+| `PRODAMUS_SYS` | the integration id, if Prodamus gave one |
+| `PRODAMUS_MODE` | `off` (default), `admin` (only a superadmin sees the buttons), `on` |
+| `BILLING_ADMIN_EMAIL` | who is written about an order in review, a mailbox somebody reads; `EMAIL_FROM_ADDRESS` by default |
+
+It also needs `BILLING_ENABLED=true`, `FRONTEND_URL`, `NEXT_PUBLIC_BACKEND_URL` (the notification goes to `<it>/payment/prodamus`), `EMAIL_FROM_ADDRESS` and, for the reminder, `RUN_CRON`. Stripe keys switch Prodamus buying off. The schema gets a `PaymentOrder` table and `AccessGrant.remindedAt` (`prisma db push`).
+
+Notifications are accepted whenever the address and the key are set, in any mode: a paid order is honoured after the switch is turned off.
+
+What a payment gives (the same rules refuse an order that would end in review):
+
+- no paid plan: the plan from now for a month or a year;
+- the same plan with an end date: the period is added to that date;
+- a lower plan: the new plan from now, the unused time of the old one added by its value;
+- a higher plan, a plan without an end date, an active subscription, a deleted organization, or a sum or currency that differs from the order: status `REVIEW`, the plan is not given.
+
+The owner gets one email three days before a bought plan ends.
+
+### How to test
+
+1. `pnpm test:billing` with `BILLING_TEST_DATABASE_URL`.
+2. On the server set the address and key, `PRODAMUS_MODE=admin`, buy as a superadmin.
+3. `Refused a notification` in the backend log means the signature did not match: it lists the content type, field names and order number. Check the key first (`PRODAMUS_WEBHOOK_SECRET_KEY`).
+4. A notification marked `is_test=1` is answered 200 and gives nothing. Demo payments signed with another key are refused.
+
+### An order in REVIEW
+
+The admin gets an email with the order and organization ids and the sums. Nothing is retried by itself. Check the payment in the Prodamus cabinet, then either assign the plan with its end date at `/admin/access` or refund the money in the cabinet. A second payment of an already paid order is mailed the same way and changes nothing: refund it or extend the plan by hand. The order row keeps `REVIEW` and `reviewReason` as the record.
+
+### Refunds
+
+Refunds are made in the Prodamus cabinet. The app is not told about them: afterwards revoke the plan at `/admin/access`.
+
 ## Connecting a payment provider later
 
 A provider plugs in only through `services/payment` (`PaymentProviderAbstract`, registered in the provider manager). `isPaymentAvailable()` must then know its key. It must:

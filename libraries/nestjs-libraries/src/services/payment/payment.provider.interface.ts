@@ -33,6 +33,9 @@ export abstract class PaymentProviderAbstract {
   // subscribed on one platform at a time, the other platform is blocked.
   abstract platform: PaymentPlatform;
 
+  // false for a provider that must never be picked for new subscriptions
+  readonly canBeDefault: boolean = true;
+
   // Turn the raw webhook request into a trusted event (throw on bad signature / secret)
   abstract validateWebhook(
     rawBody: Buffer,

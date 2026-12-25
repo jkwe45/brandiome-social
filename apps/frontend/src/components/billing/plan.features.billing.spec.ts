@@ -3,7 +3,7 @@ import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions
 import landing from '../../../../../landing/content/ru.json';
 import { planFeatures } from './plan.features';
 import { isOpenEnded } from './open.ended';
-import { rublePrice } from './ruble.prices';
+import { rublePrice } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 
 const everything = { ai: true, x: true, pictureEditor: true };
 const keys = (tier: string, flags = everything) =>

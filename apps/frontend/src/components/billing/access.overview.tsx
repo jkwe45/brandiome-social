@@ -8,11 +8,13 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { isOpenEnded } from '@gitroom/frontend/components/billing/open.ended';
 import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
+import type { PayCurrency } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 import type { PricingInnerInterface } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 
 export interface BillingOverview {
   billing: boolean;
   paymentsAvailable?: boolean;
+  prodamus?: { available: boolean; currencies: PayCurrency[] };
   limits?: {
     plan: string;
     channels: number;
@@ -47,7 +49,7 @@ export const useBillingOverview = () => {
   return useSWR('/billing/overview', load);
 };
 
-const date = (value: string) => dayjs(value).format('D MMM YYYY');
+export const date = (value: string) => dayjs(value).format('D MMM YYYY');
 
 export const AccessOverview: FC<{ overview: BillingOverview }> = ({
   overview,

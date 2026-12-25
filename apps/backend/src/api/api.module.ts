@@ -66,6 +66,8 @@ import {
 } from '@gitroom/backend/api/routes/access.controller';
 import { MetaCallbacksController } from '@gitroom/backend/api/routes/meta.callbacks.controller';
 
+import { ProdamusBillingController } from '@gitroom/backend/api/routes/prodamus.billing.controller';
+
 const authenticatedController = [
   UsersController,
   AnalyticsController,
@@ -91,6 +93,7 @@ const authenticatedController = [
   InboxController,
   AdminAccessController,
   AccessAcceptController,
+  ProdamusBillingController,
 ];
 @Module({
   imports: [UploadModule],

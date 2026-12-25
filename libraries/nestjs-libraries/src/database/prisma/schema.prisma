@@ -52,6 +52,7 @@ model Organization {
   inboxSettings       InboxSettings?
   inboxSyncs          InboxSync[]
   accessGrants        AccessGrant[]
+  paymentOrders       PaymentOrder[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -2067,6 +2068,8 @@ model AccessGrant {
   revokedById    String?
   // set once the expiry was applied to the organization
   endedAt        DateTime?
+  // set when the "your plan ends soon" email went out
+  remindedAt     DateTime?
   organization   Organization      @relation(fields: [organizationId], references: [id])
 
   @@index([organizationId, revokedAt])
@@ -2106,6 +2109,41 @@ model FreePlanSettings {
   teamMembers   Boolean
   updatedById   String
   updatedAt     DateTime @updatedAt
+}
+
+// A one-time payment for a plan. The amount is set by the server, the order is
+// paid only by a signed notification of the payment provider
+model PaymentOrder {
+  id              String             @id @default(uuid())
+  organizationId  String
+  userId          String
+  provider        String             @default("prodamus")
+  plan            SubscriptionTier
+  period          Period
+  // minor units
+  amount          Int
+  currency        String
+  status          PaymentOrderStatus @default(PENDING)
+  language        String
+  providerOrderId String?            @unique
+  accessGrantId   String?
+  coversUntil     DateTime?
+  reviewReason    String?
+  receiptUrl      String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  paidAt          DateTime?
+  organization    Organization       @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([status, coversUntil])
+}
+
+enum PaymentOrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REVIEW
 }
 
 enum AccessGrantType {

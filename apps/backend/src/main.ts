@@ -22,6 +22,7 @@ import { ConfigurationChecker } from '@gitroom/helpers/configuration/configurati
 import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
 import { trustedOrigins } from '@gitroom/backend/services/auth/auth.middleware';
 import { hasMoreArrayItemsThan } from '@gitroom/helpers/utils/array.items.limit';
+import { rawFormBody } from '@gitroom/backend/services/payment/raw.form.body';
 
 async function start() {
   const app = await NestFactory.create(AppModule, {
@@ -99,6 +100,9 @@ async function start() {
       next(err);
     });
   });
+
+  // Prodamus may post multipart, which Nest keeps no raw body of
+  app.use('/payment/prodamus', rawFormBody);
 
   app.use(cookieParser());
   app.use(compression());
