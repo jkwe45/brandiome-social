@@ -72,6 +72,8 @@ export class MetaCallbacksService {
       )) {
         await this._postsService.deletePost(organizationId, group);
       }
+      // last: a retry only finds the channel while the steps above can fail
+      await this._integrationService.erasePlatformData(organizationId, id);
     });
 
     const base = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
@@ -99,7 +101,7 @@ export class MetaCallbacksService {
       status: 'completed',
       requestedAt: new Date(+issuedAt * 1000).toISOString(),
       message:
-        'The data deletion request was processed. Channels connected with this account were removed, together with their access tokens and synced comments.',
+        'The data deletion request was processed. For channels connected with this account we removed the access tokens, synced comments, automation history and saved plug data; erased the channel name, picture, profile, platform ids, permissions and settings; cleared published post ids, links and platform error messages; and deleted their posts from the workspace. We keep the text, media and settings of those posts as deleted records, the opt-outs from automated messages, and a one-way hash of the account id that prevents abuse of the free plan.',
     };
   }
 

@@ -91,7 +91,8 @@ describe.skipIf(!url)('Deleting channels (Postgres)', () => {
       model,
       model,
       model,
-      encryption
+      encryption,
+      {} as any
     );
     inbox = new InboxRepository(model, model, model, model);
     service = new IntegrationService(

@@ -39,6 +39,7 @@ describe('Meta callbacks API', () => {
     informAboutRefreshError: vi.fn(),
     deleteChannel: vi.fn(),
     getPostsForChannel: vi.fn(),
+    erasePlatformData: vi.fn(),
   };
   const posts = { deletePost: vi.fn() };
   const channel = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -257,6 +258,14 @@ describe('Meta callbacks API', () => {
         ['org-gone', 'gone'],
       ]);
       expect(posts.deletePost).toHaveBeenCalledWith('org-a', 'g1');
+      // erased last, a retry can no longer find an erased channel
+      expect(integrations.erasePlatformData.mock.calls).toEqual([
+        ['org-a', 'a'],
+        ['org-gone', 'gone'],
+      ]);
+      expect(
+        integrations.erasePlatformData.mock.invocationCallOrder[0]
+      ).toBeGreaterThan(posts.deletePost.mock.invocationCallOrder[0]);
     });
 
     it('answers with a status page address and a code without the user id', async () => {
@@ -282,6 +291,9 @@ describe('Meta callbacks API', () => {
       expect(response.status).toBe(500);
       expect(await response.text()).not.toContain('confirmation_code');
       expect(integrations.deleteChannel).toHaveBeenCalledTimes(2);
+      expect(integrations.erasePlatformData.mock.calls).toEqual([
+        ['org-b', 'b'],
+      ]);
     });
 
     it('shows the status of a code it issued and of no other', async () => {
