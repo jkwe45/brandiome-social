@@ -271,6 +271,15 @@ describe('VK community', () => {
   });
 });
 
+it('asks only for the rights that publishing uses', () => {
+  expect(make(new VkProvider()).scopes).toEqual([
+    'vkid.personal_info',
+    'wall',
+    'photos',
+    'video',
+  ]);
+});
+
 describe('VK errors', () => {
   const provider = () => make(new VkCommunityProvider());
   const fail = async (code: number, media: string[] = []) => {

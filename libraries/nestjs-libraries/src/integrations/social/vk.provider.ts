@@ -54,10 +54,7 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
   isBetweenSteps = false;
   scopes = [
     'vkid.personal_info',
-    'email',
     'wall',
-    'status',
-    'docs',
     'photos',
     'video',
   ];
