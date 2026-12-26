@@ -29,6 +29,7 @@ const pool = new SimplePool();
 export class NostrProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 5;
   identifier = 'nostr';
+  tokenCannotBeRenewed = true;
   name = 'Nostr';
   isBetweenSteps = false;
   scopes = [] as string[];

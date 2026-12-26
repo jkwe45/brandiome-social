@@ -92,6 +92,9 @@ services:
       # NEXT_PUBLIC_SENTRY_DSN: 'http://spotlight:8969/stream'
       # SENTRY_SPOTLIGHT: '1'
 
+      # Bot for failure alerts, not the one that publishes. Empty: the alerts are off
+      TELEGRAM_ALERTS_TOKEN: ''
+
       # === Misc Settings
       OPENAI_API_KEY: ''
       # Only this OAuth client can receive verified user email claims via OIDC.

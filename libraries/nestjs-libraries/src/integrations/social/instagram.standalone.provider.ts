@@ -38,6 +38,8 @@ export class InstagramStandaloneProvider
   implements SocialProvider
 {
   identifier = 'instagram-standalone';
+  splitsIntoSeveralPosts = (settings: any, mediaCount: number) =>
+    settings?.post_type === 'story' && mediaCount > 1;
   name = 'Instagram\n(Standalone)';
   // one Instagram webhook callback per Meta app, for both logins
   automationWebhookGroup = 'instagram';

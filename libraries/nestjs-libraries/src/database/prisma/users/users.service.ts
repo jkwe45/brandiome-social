@@ -12,6 +12,8 @@ import {
   ReviewAskLinkDto,
 } from '@gitroom/nestjs-libraries/dtos/users/review-ask.dto';
 import { ApprovalsRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approvals.repository';
+import { AlertsRepository } from '@gitroom/nestjs-libraries/database/prisma/channel-health/alerts.repository';
+import { ChannelHealthRepository } from '@gitroom/nestjs-libraries/database/prisma/channel-health/channel.health.repository';
 import { createHmac, timingSafeEqual } from 'crypto';
 import dayjs from 'dayjs';
 
@@ -22,7 +24,9 @@ export class UsersService {
     private _organizationRepository: OrganizationRepository,
     private _integrationService: IntegrationService,
     private _notificationService: NotificationService,
-    private _approvalsRepository: ApprovalsRepository
+    private _approvalsRepository: ApprovalsRepository,
+    private _alertsRepository: AlertsRepository,
+    private _channelHealthRepository: ChannelHealthRepository
   ) {}
 
   private readonly _logger = new Logger(UsersService.name);
@@ -148,12 +152,15 @@ export class UsersService {
 
         await this._integrationService.deleteIntegrationsForAccount(org.id);
         await this._approvalsRepository.deleteOrganizationData(org.id);
+        await this._channelHealthRepository.deleteOrganizationData(org.id);
+        await this._alertsRepository.deleteOrganizationData(org.id);
         await this._organizationRepository.deleteOrganization(org.id);
       } else {
         await this._organizationRepository.deleteTeamMember(org.id, userId);
       }
     }
 
+    await this._alertsRepository.deleteUserData(userId);
     await this._usersRepository.deleteAccount(userId);
 
     this._logger.log(

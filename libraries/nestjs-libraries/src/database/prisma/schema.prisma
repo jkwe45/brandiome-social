@@ -2206,3 +2206,61 @@ enum ApprovalStatus {
   APPROVED
   CHANGES
 }
+
+// Failure alerts in Telegram and channel health. Plain id columns, without a
+// foreign key onto Post or Integration
+model TelegramAlertLink {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  chatId    String
+  username  String?
+  language  String   @default("en")
+  createdAt DateTime @default(now())
+
+  @@index([chatId])
+}
+
+model TelegramAlertCode {
+  codeHash  String   @unique
+  userId    String
+  language  String   @default("en")
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+model PostFailure {
+  id             String             @id @default(uuid())
+  organizationId String
+  postId         String
+  integrationId  String
+  // one row per failed publishing run
+  runKey         String             @unique
+  outcome        PostFailureOutcome
+  reason         String
+  detail         String?
+  createdAt      DateTime           @default(now())
+  retriedAt      DateTime?
+  retriedBy      String?
+
+  @@index([organizationId, createdAt])
+  @@index([postId])
+}
+
+model ChannelWarning {
+  id             String   @id @default(uuid())
+  integrationId  String
+  organizationId String
+  kind           String
+  key            String
+  createdAt      DateTime @default(now())
+
+  @@unique([kind, key])
+  @@index([organizationId])
+}
+
+enum PostFailureOutcome {
+  NOT_PUBLISHED
+  UNKNOWN
+  PARTIAL
+}

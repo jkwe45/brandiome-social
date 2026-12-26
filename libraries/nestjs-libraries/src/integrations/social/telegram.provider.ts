@@ -27,6 +27,9 @@ const mediaStorage = process.env.STORAGE_PROVIDER || 'local';
 export class TelegramProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Telegram has moderate bot API limits
   identifier = 'telegram';
+  splitsIntoSeveralPosts = (_settings: any, mediaCount: number) =>
+    mediaCount > 10;
+  tokenCannotBeRenewed = true;
   name = 'Telegram';
   isBetweenSteps = false;
   isWeb3 = true;

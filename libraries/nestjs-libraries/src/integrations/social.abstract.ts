@@ -138,12 +138,20 @@ export function rangeReadFailure(response: {
 }
 
 export class BadBody extends ApplicationFailure {
-  constructor(identifier: string, json: string, body: BodyInit, message = '') {
+  constructor(
+    identifier: string,
+    json: string,
+    body: BodyInit,
+    message = '',
+    // the platform may have published it anyway: no retry is offered
+    unconfirmed = false
+  ) {
     super(truncateForTemporal(message, MAX_FAILURE_MESSAGE), 'bad_body', true, [
       {
         identifier,
         json: truncateForTemporal(json, MAX_FAILURE_FIELD),
         body: truncateForTemporal(body, MAX_FAILURE_FIELD),
+        ...(unconfirmed ? { unconfirmed } : {}),
       },
     ]);
   }
@@ -699,7 +707,13 @@ export abstract class SocialAbstract {
     if (totalRetries > 2) {
       // Include the platform's actual response body so the failure is
       // diagnosable, instead of an empty '{}'.
-      throw new BadBody(identifier, json, options.body || '{}', message);
+      throw new BadBody(
+        identifier,
+        json,
+        options.body || '{}',
+        message,
+        request.status >= 500
+      );
     }
 
     const handleError = this.handleErrors(
@@ -763,7 +777,8 @@ export abstract class SocialAbstract {
       identifier,
       json,
       options.body!,
-      handleError?.value || 'Unknown Error'
+      handleError?.value || 'Unknown Error',
+      request.status >= 500
     );
   }
 

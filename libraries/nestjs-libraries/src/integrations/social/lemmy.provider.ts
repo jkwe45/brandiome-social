@@ -22,6 +22,8 @@ import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 export class LemmyProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Lemmy instances typically have moderate limits
   identifier = 'lemmy';
+  splitsIntoSeveralPosts = (settings: any) => settings?.subreddit?.length > 1;
+  tokenCannotBeRenewed = true;
   name = 'Lemmy';
   isBetweenSteps = false;
   scopes = [] as string[];

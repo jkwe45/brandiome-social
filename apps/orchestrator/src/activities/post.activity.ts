@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Context } from '@temporalio/activity';
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
@@ -38,6 +38,9 @@ import {
   RefreshToken,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { ApprovalGateService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.gate.service';
+import { FailureReportService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/failure.report.service';
+import { ChannelWarningService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/channel.warning.service';
+import type { PostFailureReport } from '@gitroom/nestjs-libraries/database/prisma/channel-health/failure.types';
 
 // Drops fields the workflow and downstream activities never read — biggest wins are `error` (grows per retry) and `childrenPost` (Prisma side-loads it on every recursive row).
 function slimPost(post: any) {
@@ -111,8 +114,18 @@ export class PostActivity {
     private _temporalService: TemporalService,
     private _subscriptionService: SubscriptionService,
     private _limitsService: LimitsService,
-    private _approvalGateService: ApprovalGateService
+    private _approvalGateService: ApprovalGateService,
+    private _failureReportService: FailureReportService,
+    private _channelWarningService: ChannelWarningService
   ) {}
+
+  // one row and one alert per failed run, however often this is retried. The
+  // alert is not waited for: Telegram never holds up a workflow
+  @ActivityMethod()
+  async reportPostFailure(report: PostFailureReport) {
+    const { runId } = Context.current().info.workflowExecution;
+    await this._failureReportService.report(report, `${runId}_${report.postId}`);
+  }
 
   // true when the client has to approve the post first: it is a draft then and
   // nothing may be published. An error here fails the workflow, it never passes
@@ -164,6 +177,14 @@ export class PostActivity {
             },
           ]),
         });
+    }
+
+    // here and not as an activity of its own: running workflows must not get
+    // a new step. A failure waits for the next hour
+    try {
+      await this._channelWarningService.sweep();
+    } catch (err) {
+      new Logger(PostActivity.name).error('Could not send channel warnings');
     }
   }
 

@@ -9,6 +9,8 @@ import { useAdminMenu } from '@gitroom/frontend/components/admin/use.admin.menu'
 
 interface MenuItemInterface {
   name: string;
+  // for the narrow menu, where the name does not fit
+  shortName?: string;
   icon: ReactNode;
   path: string;
   role?: string[];
@@ -84,6 +86,7 @@ export const useMenuItem = () => {
     },
     {
       name: t('approvals', 'Approvals'),
+      shortName: t('approvals_short', 'Approvals'),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -102,6 +105,28 @@ export const useMenuItem = () => {
         </svg>
       ),
       path: '/approvals',
+    },
+    {
+      name: t('channel_health', 'Channel health'),
+      shortName: t('channel_health_short', 'Health'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="21"
+          height="21"
+          viewBox="0 0 21 21"
+          fill="none"
+        >
+          <path
+            d="M2 10.5H5.5L8 4.5L13 16.5L15.5 10.5H19"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/channel-health',
     },
     {
       name: t('analytics', 'Analytics'),
@@ -329,6 +354,7 @@ export const TopMenu: FC = () => {
                 <MenuItem
                   path={item.path}
                   label={item.name}
+                  shortLabel={item.shortName}
                   icon={item.icon}
                   key={item.name}
                   onClick={item.onClick}

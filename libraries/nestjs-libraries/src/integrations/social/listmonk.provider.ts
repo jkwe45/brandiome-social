@@ -21,6 +21,7 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
 export class ListmonkProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 100; // Bluesky has moderate rate limits
   identifier = 'listmonk';
+  tokenCannotBeRenewed = true;
   name = 'ListMonk';
   isBetweenSteps = false;
   scopes = [] as string[];

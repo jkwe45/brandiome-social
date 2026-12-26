@@ -71,6 +71,9 @@ const AI_VIDEO_WAIT = 7 * 60 * 1000;
 )
 export class FacebookProvider extends SocialAbstract implements SocialProvider {
   identifier = 'facebook';
+  splitsIntoSeveralPosts = (settings: any, mediaCount: number) =>
+    settings?.post_type === 'story' && mediaCount > 1;
+  tokenCannotBeRenewed = true;
   name = 'Facebook Page';
   isBetweenSteps = true;
   multiAdd = true;

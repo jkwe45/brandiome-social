@@ -44,6 +44,8 @@ export class FarcasterProvider
   implements SocialProvider
 {
   identifier = 'wrapcast';
+  splitsIntoSeveralPosts = (settings: any) => settings?.subreddit?.length > 1;
+  tokenCannotBeRenewed = true;
   name = 'Farcaster';
   isBetweenSteps = false;
   isWeb3 = true;

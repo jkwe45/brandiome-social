@@ -4,8 +4,9 @@ import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
 import Link from 'next/link';
 
-export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClick?: () => void }> = ({
+export const MenuItem: FC<{ label: string; shortLabel?: string; icon: ReactNode; path: string; onClick?: () => void }> = ({
   label,
+  shortLabel,
   icon,
   path,
   onClick,
@@ -30,7 +31,14 @@ export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClic
       {/* one line, a long label (a translation) ends with … rather than
           widening the menu, the full name is in the title */}
       <div className="min-w-0 truncate leading-[1.3] compact:w-full compact:text-center">
-        {label}
+        {shortLabel ? (
+          <>
+            <span className="compact:hidden">{label}</span>
+            <span className="hidden compact:inline">{shortLabel}</span>
+          </>
+        ) : (
+          label
+        )}
       </div>
     </>
   );

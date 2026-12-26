@@ -67,6 +67,9 @@ export class InstagramProvider
   implements SocialProvider
 {
   identifier = 'instagram';
+  splitsIntoSeveralPosts = (settings: any, mediaCount: number) =>
+    settings?.post_type === 'story' && mediaCount > 1;
+  tokenCannotBeRenewed = true;
   name = 'Instagram\n(Facebook Business)';
   // one Instagram webhook callback per Meta app, for both logins
   automationWebhookGroup = 'instagram';
@@ -1292,7 +1295,8 @@ export class InstagramProvider
         pendingData.type
       );
       if (!mediaId) {
-        throw err;
+        // Instagram sometimes publishes a container it refused as blocked
+        throw new BadBody(this.identifier, '{}', '{}', err.message, true);
       }
     }
 

@@ -20,6 +20,10 @@ import {
   TypedSearchAttributes,
 } from '@temporalio/common';
 import { postId as postIdSearchParam } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
+import type {
+  PostFailureOutcome,
+  PostFailureReason,
+} from '@gitroom/nestjs-libraries/database/prisma/channel-health/failure.types';
 
 // The publishing activities heartbeat every 15s (withHeartbeat sends its first
 // heartbeat at the first interval tick, not at entry), so a heartbeat timeout
@@ -111,6 +115,16 @@ const {
   },
 });
 
+// tells the team about a failed post, it must never change how the run ends
+const { reportPostFailure } = proxyActivities<PostActivity>({
+  startToCloseTimeout: '1 minute',
+  retry: {
+    maximumAttempts: 3,
+    backoffCoefficient: 1,
+    initialInterval: '10 seconds',
+  },
+});
+
 const poke = defineSignal('poke');
 
 const iterate = Array.from({ length: 5 });
@@ -152,17 +166,60 @@ export async function postWorkflowV113({
     poked = true;
   });
 
+  // which part is being sent: a failed comment means the post itself is out
+  let publishingComment = false;
+  // an earlier call ended without a clear answer, so a later refusal does not
+  // prove that nothing was published
+  let uncertain = false;
+
+  // patched: runs from before this report must replay as before. It is asked
+  // only after the post was marked as failed
+  const reportFailure = async (
+    outcome: PostFailureOutcome,
+    reason: PostFailureReason,
+    { error, sent = true }: { error?: string; sent?: boolean } = {}
+  ) => {
+    if (!patched('post-failure-alert')) {
+      return;
+    }
+    try {
+      await reportPostFailure({
+        organizationId,
+        postId,
+        outcome: publishingComment ? 'PARTIAL' : outcome,
+        reason: publishingComment ? 'comments_failed' : reason,
+        error,
+        sent,
+      });
+    } catch (err) {
+      /** the post keeps its state **/
+    }
+  };
+
+  // a refusal by the platform, or a token that could not be renewed
+  const reportRefusal = (
+    reason: 'rejected' | 'reconnect',
+    handle: { message: string; unconfirmed?: boolean }
+  ) =>
+    uncertain || handle.unconfirmed
+      ? reportFailure('UNKNOWN', 'unconfirmed')
+      : reportFailure('NOT_PUBLISHED', reason, {
+          error: reason === 'rejected' ? handle.message : undefined,
+        });
+
   // get all the posts and comments to post
   const firstPost = await getPost(organizationId, postId);
 
   // in case doesn't exists for some reason, fail it
   if (!firstPost) {
     await changeState(postId, 'ERROR', 'No Post');
+    await reportFailure('UNKNOWN', 'unknown', { sent: false });
     return;
   }
 
   if (!postNow && firstPost.state !== 'QUEUE') {
     await changeState(firstPost.id, 'ERROR', 'Already posted', [firstPost]);
+    await reportFailure('UNKNOWN', 'unknown', { sent: false });
     return;
   }
 
@@ -187,6 +244,7 @@ export async function postWorkflowV113({
 
   if (!post) {
     await changeState(postId, 'ERROR', 'No Post');
+    await reportFailure('UNKNOWN', 'unknown', { sent: false });
     return;
   }
 
@@ -216,6 +274,7 @@ export async function postWorkflowV113({
       'Refresh channel needed',
       postsListBefore
     );
+    await reportFailure('NOT_PUBLISHED', 'reconnect', { sent: false });
     return;
   }
 
@@ -236,6 +295,7 @@ export async function postWorkflowV113({
       'Channel disabled',
       postsListBefore
     );
+    await reportFailure('NOT_PUBLISHED', 'disabled', { sent: false });
     return;
   }
 
@@ -266,6 +326,7 @@ export async function postWorkflowV113({
   ): Promise<{
     type: 'retry' | 'stop' | 'bad-body' | 'timeout' | 'unknown';
     message: string;
+    unconfirmed?: boolean;
   }> => {
     if (
       err instanceof ActivityFailure &&
@@ -312,7 +373,13 @@ export async function postWorkflowV113({
     }
 
     if (cause?.type === 'bad_body') {
-      return { type: 'bad-body', message: cause.message || '' };
+      return {
+        type: 'bad-body',
+        message: cause.message || '',
+        // the provider cannot tell whether it was published
+        unconfirmed: !!(cause.details?.[0] as { unconfirmed?: boolean })
+          ?.unconfirmed,
+      };
     }
 
     return { type: 'unknown', message: '' };
@@ -323,6 +390,7 @@ export async function postWorkflowV113({
   // account before reposting manually and duplicating it.
   const markUnconfirmed = async (err: any) => {
     await changeState(postsList[0].id, 'ERROR', err, postsList);
+    await reportFailure('UNKNOWN', 'unconfirmed');
     await inAppNotification(
       post.organizationId,
       `We couldn't confirm your post on ${capitalize(
@@ -405,6 +473,7 @@ export async function postWorkflowV113({
         // the platform explicitly failed the post, it was not published
         if (handle.type === 'bad-body') {
           await changeState(postsList[0].id, 'ERROR', err, postsList);
+          await reportRefusal('rejected', handle);
           await inAppNotification(
             post.organizationId,
             `Error posting on ${post.integration?.providerIdentifier} for ${post?.integration?.name}`,
@@ -417,6 +486,9 @@ export async function postWorkflowV113({
           );
           return false;
         }
+
+        // finalizePost publishes: its unclear end stays unclear
+        uncertain = uncertain || heartbeats;
 
         // unknown error on a read-only check, retry a few more times
         errorAttempts++;
@@ -437,6 +509,7 @@ export async function postWorkflowV113({
   // iterate over the posts
   for (let i = 0; i < postsList.length; i++) {
     const before = postsResults.length;
+    publishingComment = i > 0;
     // once the platform accepted the post, the catch below must never retry
     // the publish - retrying after updatePost / notification errors would
     // duplicate the post
@@ -587,11 +660,16 @@ export async function postWorkflowV113({
         await changeState(postsList[0].id, 'ERROR', err, postsList);
 
         if (handle.type === 'stop') {
+          await reportRefusal('reconnect', handle);
           return false;
         }
 
+        // the platform may have published it, the next refusal proves nothing
+        uncertain = uncertain || handle.type === 'unknown';
+
         // specific case for bad body errors
         if (handle.type === 'bad-body') {
+          await reportRefusal('rejected', handle);
           await inAppNotification(
             post.organizationId,
             `Error posting${i === 0 ? ' ' : ' comments '}on ${

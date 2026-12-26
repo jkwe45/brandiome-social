@@ -21,6 +21,7 @@ import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashbo
 export class HashnodeProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Hashnode has lenient publishing limits
   identifier = 'hashnode';
+  tokenCannotBeRenewed = true;
   name = 'Hashnode';
   isBetweenSteps = false;
   scopes = [] as string[];

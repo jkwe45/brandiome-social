@@ -114,12 +114,24 @@ Public endpoints for the Meta app dashboards, `<app>` is `threads` or `facebook`
 
 They verify `signed_request` with `THREADS_APP_SECRET` or `FACEBOOK_APP_SECRET`. Instagram standalone (`INSTAGRAM_APP_ID`) is not covered. Tests: `pnpm test:meta`; the database ones need `META_TEST_DATABASE_URL` pointing to a throwaway database with the schema (`prisma db push`).
 
+## Failure alerts and channel health
+
+A user links their own Telegram in the settings; every linked member of an organization gets its alerts, on every plan: a failed post (with a Retry button), a disconnected channel, access that ends within 7 days and cannot be renewed, and a post still queued an hour after its time. The page `/channel-health` shows the same per channel.
+
+- `TELEGRAM_ALERTS_TOKEN` is a bot of its own. Unset, or equal to `TELEGRAM_TOKEN`, the alerts are off. It also needs an https `NEXT_PUBLIC_BACKEND_URL`: the backend sets the webhook `<it>/public/telegram-alerts/webhook` at start, with a secret derived from `JWT_SECRET`.
+- Retry is offered only when nothing was published for certain (`PostFailure.outcome` is `NOT_PUBLISHED`). It keeps the publish date, so a client approval stays valid.
+- `postWorkflowV113` calls `reportPostFailure` after a post is marked as failed (`patched('post-failure-alert')`). A later post workflow version must keep this. A provider that cannot tell whether it published throws `BadBody` with `unconfirmed`.
+- A provider whose `refreshToken()` cannot get a new token sets `tokenCannotBeRenewed`; one that publishes several times in one call has `splitsIntoSeveralPosts`.
+- The hourly warnings run inside the activity of `missingPostWorkflow` and need `RUN_CRON`.
+- The schema gets `TelegramAlertLink`, `TelegramAlertCode`, `PostFailure` and `ChannelWarning` (`prisma db push`).
+- Tests: `pnpm test:alerts`; the database ones need `ALERTS_TEST_DATABASE_URL` pointing to a throwaway database with the schema.
+
 ## Planned work
 
 In order. Nothing here is built unless it says so.
 
 1. Client approval by link: built, see "Client approval by link" above.
-2. Failure alerts in Telegram with the reason and a retry that never duplicates a post, plus a channel health page. In-app and email alerts exist already.
+2. Failure alerts in Telegram and channel health: built, see "Failure alerts and channel health" above.
 3. Team access per customer, enforced on the server. Channel groups are only a filter today.
 4. MAX provider.
 5. Odnoklassniki provider.

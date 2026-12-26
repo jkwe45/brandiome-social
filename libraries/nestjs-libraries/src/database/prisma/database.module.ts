@@ -80,6 +80,17 @@ import { ApprovalsService } from '@gitroom/nestjs-libraries/database/prisma/appr
 import { ApprovalStatusService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.status.service';
 import { ApprovalReviewService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.review.service';
 import { ApprovalGateService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.gate.service';
+import { AlertsRepository } from '@gitroom/nestjs-libraries/database/prisma/channel-health/alerts.repository';
+import { ChannelHealthRepository } from '@gitroom/nestjs-libraries/database/prisma/channel-health/channel.health.repository';
+import { AlertDeliveryService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/alert.delivery.service';
+import { FailureReportService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/failure.report.service';
+import { FailureRetryService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/failure.retry.service';
+import { ChannelHealthService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/channel.health.service';
+import { ChannelWarningService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/channel.warning.service';
+import { TelegramLinkService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/telegram.link.service';
+import { TelegramUpdatesService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/telegram.updates.service';
+import { TelegramAlertsClient } from '@gitroom/nestjs-libraries/services/telegram-alerts/telegram.alerts.client';
+import { TelegramAlertsWebhook } from '@gitroom/nestjs-libraries/services/telegram-alerts/telegram.alerts.webhook';
 
 @Global()
 @Module({
@@ -167,6 +178,17 @@ import { ApprovalGateService } from '@gitroom/nestjs-libraries/database/prisma/a
     ApprovalStatusService,
     ApprovalReviewService,
     ApprovalGateService,
+    AlertsRepository,
+    ChannelHealthRepository,
+    AlertDeliveryService,
+    FailureReportService,
+    FailureRetryService,
+    ChannelHealthService,
+    ChannelWarningService,
+    TelegramLinkService,
+    TelegramUpdatesService,
+    TelegramAlertsClient,
+    TelegramAlertsWebhook,
   ],
   get exports() {
     return this.providers;

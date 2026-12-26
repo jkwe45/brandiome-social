@@ -30,6 +30,7 @@ export class WordpressProvider
   implements SocialProvider
 {
   identifier = 'wordpress';
+  tokenCannotBeRenewed = true;
   name = 'WordPress';
   isBetweenSteps = false;
   editor = 'html' as const;

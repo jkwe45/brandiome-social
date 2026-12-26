@@ -71,6 +71,9 @@ import { ProdamusBillingController } from '@gitroom/backend/api/routes/prodamus.
 import { ApprovalsController } from '@gitroom/backend/api/routes/approvals.controller';
 import { PublicApprovalsController } from '@gitroom/backend/api/routes/public.approvals.controller';
 
+import { ChannelHealthController } from '@gitroom/backend/api/routes/channel-health.controller';
+import { PublicTelegramAlertsController } from '@gitroom/backend/api/routes/public.telegram.alerts.controller';
+
 const authenticatedController = [
   UsersController,
   AnalyticsController,
@@ -98,6 +101,7 @@ const authenticatedController = [
   AccessAcceptController,
   ProdamusBillingController,
   ApprovalsController,
+  ChannelHealthController,
 ];
 @Module({
   imports: [UploadModule],
@@ -120,6 +124,7 @@ const authenticatedController = [
         AccessInviteController,
         MetaCallbacksController,
         PublicApprovalsController,
+        PublicTelegramAlertsController,
         OAuthController,
         MediaWidgetController,
         ClippingWidgetController,
