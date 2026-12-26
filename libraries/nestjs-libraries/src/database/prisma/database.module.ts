@@ -75,6 +75,11 @@ import { PaymentOrderService } from '@gitroom/nestjs-libraries/database/prisma/p
 import { PaymentSettlementService } from '@gitroom/nestjs-libraries/database/prisma/payment-orders/payment.settlement.service';
 import { PaymentReminderService } from '@gitroom/nestjs-libraries/database/prisma/payment-orders/payment.reminder.service';
 import { ProdamusProvider } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.provider';
+import { ApprovalsRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approvals.repository';
+import { ApprovalsService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approvals.service';
+import { ApprovalStatusService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.status.service';
+import { ApprovalReviewService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.review.service';
+import { ApprovalGateService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.gate.service';
 
 @Global()
 @Module({
@@ -157,6 +162,11 @@ import { ProdamusProvider } from '@gitroom/nestjs-libraries/services/payment/pro
     PaymentSettlementService,
     PaymentReminderService,
     ProdamusProvider,
+    ApprovalsRepository,
+    ApprovalsService,
+    ApprovalStatusService,
+    ApprovalReviewService,
+    ApprovalGateService,
   ],
   get exports() {
     return this.providers;

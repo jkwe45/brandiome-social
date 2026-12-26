@@ -37,6 +37,7 @@ import {
   PublishedWithError,
   RefreshToken,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { ApprovalGateService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.gate.service';
 
 // Drops fields the workflow and downstream activities never read — biggest wins are `error` (grows per retry) and `childrenPost` (Prisma side-loads it on every recursive row).
 function slimPost(post: any) {
@@ -109,8 +110,16 @@ export class PostActivity {
     private _webhookService: WebhooksService,
     private _temporalService: TemporalService,
     private _subscriptionService: SubscriptionService,
-    private _limitsService: LimitsService
+    private _limitsService: LimitsService,
+    private _approvalGateService: ApprovalGateService
   ) {}
+
+  // true when the client has to approve the post first: it is a draft then and
+  // nothing may be published. An error here fails the workflow, it never passes
+  @ActivityMethod()
+  async holdForApproval(orgId: string, postId: string, posts: Post[]) {
+    return this._approvalGateService.hold(orgId, postId, posts);
+  }
 
   @ActivityMethod()
   async getIntegrationById(orgId: string, id: string) {

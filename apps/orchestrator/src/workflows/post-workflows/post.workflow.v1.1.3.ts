@@ -4,6 +4,7 @@ import {
   ApplicationFailure,
   startChild,
   proxyActivities,
+  patched,
   sleep,
   defineSignal,
   setHandler,
@@ -100,6 +101,7 @@ const {
   setPostNote,
   sendWebhooks,
   isCommentable,
+  holdForApproval,
 } = proxyActivities<PostActivity>({
   startToCloseTimeout: '10 minute',
   retry: {
@@ -185,6 +187,15 @@ export async function postWorkflowV113({
 
   if (!post) {
     await changeState(postId, 'ERROR', 'No Post');
+    return;
+  }
+
+  // a post the client has to approve goes nowhere without it. patched: runs
+  // that are past this point must replay as before
+  if (
+    patched('client-approval-gate') &&
+    (await holdForApproval(organizationId, postId, postsListBefore))
+  ) {
     return;
   }
 

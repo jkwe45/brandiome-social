@@ -69,6 +69,8 @@ import { postContentPlainText } from '@gitroom/helpers/utils/sanitize.post.conte
 import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { countLength } from '@gitroom/helpers/utils/count.length';
 import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
+import { ApprovalsRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approvals.repository';
+import { sameFile } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.hash';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -89,8 +91,23 @@ export class PostsService {
     private _refreshIntegrationService: RefreshIntegrationService,
     private _automationService: AutomationService,
     private _organizationService: OrganizationService,
-    private _limitsService: LimitsService
+    private _limitsService: LimitsService,
+    private _approvalsRepository: ApprovalsRepository
   ) {}
+
+  // a file the system swaps for one it made from it is not an edit of the post,
+  // an approval of the client stays valid
+  private async keepApproval(made: string, source: string) {
+    try {
+      await this._approvalsRepository.saveMediaAlias(made, source);
+    } catch (err) {
+      // the post then needs a new approval, publishing goes on
+      console.error(
+        'Could not record a converted media file:',
+        (err as Error)?.message
+      );
+    }
+  }
 
   searchForMissingThreeHoursPosts() {
     return this._postRepository.searchForMissingThreeHoursPosts();
@@ -723,6 +740,9 @@ export class PostsService {
               const fresh = await this._mediaService.getMediaById(p.id);
               if (fresh?.status === 'ready' && fresh.path !== p.path) {
                 imageUpdateNeeded = true;
+                if (sameFile(p.path, fresh.path)) {
+                  await this.keepApproval(fresh.path, p.path);
+                }
                 return { ...p, name: fresh.name, path: fresh.path };
               }
 
@@ -780,6 +800,12 @@ export class PostsService {
                 originalname: '',
                 encoding: '',
               });
+              await this.keepApproval(
+                path.indexOf('http') === -1
+                  ? process.env.UPLOAD_DIRECTORY + path
+                  : path,
+                m.path
+              );
 
               return {
                 ...m,
@@ -1443,6 +1469,13 @@ export class PostsService {
         content: removeLinks ? stripLinks(updateContent[i]) : updateContent[i],
       }));
 
+      const needApproval =
+        await this._approvalsRepository.findRequirementsBeforeSave(
+          orgId,
+          post.group,
+          postIds
+        );
+
       const { posts } = await this._postRepository.createOrUpdatePost(
         body.type,
         orgId,
@@ -1460,6 +1493,12 @@ export class PostsService {
       if (!posts?.length) {
         return [] as any[];
       }
+
+      await this._approvalsRepository.moveRequirement(
+        orgId,
+        needApproval,
+        posts[0].id
+      );
 
       // the platform sends the comments only to a subscribed channel, saving a
       // post is also the moment to renew a subscription the platform dropped

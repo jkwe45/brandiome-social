@@ -15,6 +15,7 @@ export enum Sections {
   AUTOMATIONS = 'automations',
   AUTO_POST = 'auto_post',
   X_POSTS = 'x_posts',
+  APPROVALS = 'approvals',
 }
 
 export enum AuthorizationActions {

@@ -23,6 +23,16 @@ export async function proxy(request: NextRequest) {
           request.headers.get('accept-language')
       );
 
+  // the approval page of a client, who has no account and no language cookie:
+  // the server renders it in the language of the browser
+  const guestLanguage =
+    nextUrl.pathname.startsWith('/approve/') &&
+    !request.cookies.has(cookieName) &&
+    !!lng;
+  if (guestLanguage) {
+    request.cookies.set(cookieName, lng);
+  }
+
   const requestHeaders = new Headers(request.headers);
   if (lng) {
     requestHeaders.set(headerName, lng);
@@ -37,6 +47,9 @@ export async function proxy(request: NextRequest) {
   if (lng) {
     topResponse.headers.set(cookieName, lng);
   }
+  if (guestLanguage) {
+    topResponse.cookies.set(cookieName, lng, { path: '/' });
+  }
 
   if (nextUrl.pathname.startsWith('/modal/') && !authCookie) {
     return NextResponse.redirect(new URL(`/auth/login-required`, nextUrl.href));
@@ -45,6 +58,7 @@ export async function proxy(request: NextRequest) {
   if (
     nextUrl.pathname.startsWith('/uploads/') ||
     nextUrl.pathname.startsWith('/p/') ||
+    nextUrl.pathname.startsWith('/approve/') ||
     nextUrl.pathname.startsWith('/provider/') ||
     nextUrl.pathname.startsWith('/icons/') ||
     // the links of the review ask email, signed in or not

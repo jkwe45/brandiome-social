@@ -79,6 +79,11 @@ const getErrorMessage = (error: {
         default:
           return 'You have reached the monthly limit of X posts for your plan. Every part of a thread counts. Choose a larger plan to post more on X.';
       }
+    case Sections.APPROVALS:
+      switch (error.action) {
+        default:
+          return 'Client approval is not included in your subscription. Please upgrade your subscription to send posts for approval.';
+      }
     case Sections.AI:
       switch (error.action) {
         default:

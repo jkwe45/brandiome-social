@@ -60,6 +60,12 @@ import {
 } from '@gitroom/frontend/components/layout/set.timezone';
 import { Button } from '@gitroom/react/form/button';
 import { ChevronUpIcon } from '@gitroom/frontend/components/ui/icons';
+import {
+  ApprovalBadgesProvider,
+  CalendarApprovalBadge,
+  SendForApprovalAction,
+  useCalendarApprovals,
+} from '@gitroom/frontend/components/approvals/approval.calendar';
 
 // Extend dayjs with necessary plugins
 extend(isSameOrAfter);
@@ -160,11 +166,13 @@ export const usePostActions = (
   const modal = useModals();
   const toaster = useToaster();
   const { integrations, reloadCalendarView } = useCalendar();
+  const { reload: reloadApprovals } = useCalendarApprovals();
 
   const mutate = useCallback(() => {
     reloadCalendarView();
+    reloadApprovals();
     onMutate?.();
-  }, [reloadCalendarView, onMutate]);
+  }, [reloadCalendarView, reloadApprovals, onMutate]);
 
   const editPost = useCallback(
     (loadPost: any, isDuplicate?: boolean) => async () => {
@@ -825,7 +833,7 @@ export const ListView = () => {
 export const Calendar = () => {
   const { display } = useCalendar();
   return (
-    <>
+    <ApprovalBadgesProvider>
       {display === 'list' ? (
         <ListView />
       ) : display === 'day' ? (
@@ -835,7 +843,7 @@ export const Calendar = () => {
       ) : (
         <MonthView />
       )}
-    </>
+    </ApprovalBadgesProvider>
   );
 };
 export const CalendarColumn: FC<{
@@ -1471,6 +1479,13 @@ export const CalendarItem: FC<{
         >
           {fromUtc(post.publishDate).format(isUSCitizen() ? 'h:mm A' : 'HH:mm')}
         </div>
+        <CalendarApprovalBadge
+          postId={post.id}
+          className={clsx(
+            'min-w-0 leading-[0] pe-[5px]',
+            display === 'month' && 'mobile:hidden'
+          )}
+        />
         <div
           className={clsx(
             'text-[12px] leading-[15px] text-start text-textColor line-clamp-2 break-words',
@@ -1525,6 +1540,7 @@ export const CalendarItem: FC<{
         >
           <Preview />
         </div>
+        <SendForApprovalAction postId={post.id} state={state} />
         <div
           className="hover:underline cursor-pointer"
           onClick={duplicatePost}

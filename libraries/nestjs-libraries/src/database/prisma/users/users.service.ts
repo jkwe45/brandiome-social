@@ -11,6 +11,7 @@ import {
   ReviewAskDto,
   ReviewAskLinkDto,
 } from '@gitroom/nestjs-libraries/dtos/users/review-ask.dto';
+import { ApprovalsRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approvals.repository';
 import { createHmac, timingSafeEqual } from 'crypto';
 import dayjs from 'dayjs';
 
@@ -20,7 +21,8 @@ export class UsersService {
     private _usersRepository: UsersRepository,
     private _organizationRepository: OrganizationRepository,
     private _integrationService: IntegrationService,
-    private _notificationService: NotificationService
+    private _notificationService: NotificationService,
+    private _approvalsRepository: ApprovalsRepository
   ) {}
 
   private readonly _logger = new Logger(UsersService.name);
@@ -145,6 +147,7 @@ export class UsersService {
         }
 
         await this._integrationService.deleteIntegrationsForAccount(org.id);
+        await this._approvalsRepository.deleteOrganizationData(org.id);
         await this._organizationRepository.deleteOrganization(org.id);
       } else {
         await this._organizationRepository.deleteTeamMember(org.id, userId);

@@ -2150,3 +2150,59 @@ enum AccessGrantType {
   GRANT
   PLAN
 }
+
+// Client approval of posts by link. Plain id columns, without a foreign key onto
+// Post, so adding these tables never locks the posts table
+
+// a post that may be published only when its current version is approved
+model PostApproval {
+  id                  String         @id @default(uuid())
+  organizationId      String
+  // the first post of the thread
+  postId              String         @unique
+  status              ApprovalStatus @default(PENDING)
+  contentHash         String?
+  // empty on an approved post: it holds for any date
+  approvedPublishDate DateTime?
+  decidedByName       String?
+  decidedAt           DateTime?
+  comment             String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([organizationId])
+}
+
+model ApprovalLink {
+  id             String    @id @default(uuid())
+  token          String    @unique
+  organizationId String
+  name           String?
+  createdById    String?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model ApprovalLinkPost {
+  linkId String
+  postId String
+
+  @@unique([linkId, postId])
+  @@index([postId])
+}
+
+// a media file the system made from another one (converted or normalized), so
+// that the rewrite does not read as an edit
+model ApprovalMediaAlias {
+  key       String   @id
+  origin    String
+  createdAt DateTime @default(now())
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  CHANGES
+}

@@ -89,6 +89,18 @@ A provider plugs in only through `services/payment` (`PaymentProviderAbstract`, 
 - take the organization id from data our server set when it created the checkout;
 - change subscriptions through `SubscriptionService`, which keeps what grants give.
 
+## Client approval by link
+
+A team member picks unpublished posts and creates a link (`/approvals` routes). The client opens `<FRONTEND_URL>/approve/<token>` without an account and approves each post or asks for changes (`/public/approvals` routes, rate limited per address). Creating links is a paid-plan feature (`approvals` in `pricing.ts`) when limits apply.
+
+- A post in a link needs approval until the team cancels that (`DELETE /approvals/posts/:postId`). Revoking a link only closes the page.
+- Nothing hooks the edit paths. An approval stores a hash of the thread (channel, settings, repeat interval, and text, delay and media of every part) and the publish time; a different hash or time reads as `OUTDATED`. Approval given after the time has passed holds for any time.
+- Files the system itself converts or normalizes are recorded in `ApprovalMediaAlias` and hashed as their source.
+- `postWorkflowV113` asks `holdForApproval` right before publishing (`patched('client-approval-gate')`). Without a valid approval the post becomes a draft and the team is told; if the check fails, nothing is published. A later post workflow version must keep this step.
+- Creating a link restarts the waiting workflows of its scheduled posts, so none stays in a version without the gate.
+- The schema gets `PostApproval`, `ApprovalLink`, `ApprovalLinkPost` and `ApprovalMediaAlias` (`prisma db push`).
+- Tests: `pnpm test:approvals`; the database ones need `APPROVALS_TEST_DATABASE_URL` pointing to a throwaway database with the schema (`prisma db push`).
+
 ## Meta callbacks
 
 Public endpoints for the Meta app dashboards, `<app>` is `threads` or `facebook` (`facebook` covers Facebook Pages and Instagram connected through Facebook):
@@ -106,7 +118,7 @@ They verify `signed_request` with `THREADS_APP_SECRET` or `FACEBOOK_APP_SECRET`.
 
 In order. Nothing here is built unless it says so.
 
-1. Client approval by link: approve or ask for changes without an account; a post that needs approval is not published without it, and an edit resets it. Guest preview and comments exist already.
+1. Client approval by link: built, see "Client approval by link" above.
 2. Failure alerts in Telegram with the reason and a retry that never duplicates a post, plus a channel health page. In-app and email alerts exist already.
 3. Team access per customer, enforced on the server. Channel groups are only a filter today.
 4. MAX provider.

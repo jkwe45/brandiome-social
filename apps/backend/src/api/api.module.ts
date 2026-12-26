@@ -68,6 +68,9 @@ import { MetaCallbacksController } from '@gitroom/backend/api/routes/meta.callba
 
 import { ProdamusBillingController } from '@gitroom/backend/api/routes/prodamus.billing.controller';
 
+import { ApprovalsController } from '@gitroom/backend/api/routes/approvals.controller';
+import { PublicApprovalsController } from '@gitroom/backend/api/routes/public.approvals.controller';
+
 const authenticatedController = [
   UsersController,
   AnalyticsController,
@@ -94,6 +97,7 @@ const authenticatedController = [
   AdminAccessController,
   AccessAcceptController,
   ProdamusBillingController,
+  ApprovalsController,
 ];
 @Module({
   imports: [UploadModule],
@@ -115,6 +119,7 @@ const authenticatedController = [
         NoAuthIntegrationsController,
         AccessInviteController,
         MetaCallbacksController,
+        PublicApprovalsController,
         OAuthController,
         MediaWidgetController,
         ClippingWidgetController,
