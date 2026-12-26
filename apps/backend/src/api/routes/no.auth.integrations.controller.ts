@@ -33,6 +33,9 @@ import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/s
 import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 
+import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.service';
+import { lockedReconnect } from '@gitroom/backend/services/auth/client-access/connect.state';
+
 @ApiTags('Integrations')
 @Controller('/integrations')
 export class NoAuthIntegrationsController {
@@ -41,7 +44,8 @@ export class NoAuthIntegrationsController {
     private _integrationService: IntegrationService,
     private _refreshIntegrationService: RefreshIntegrationService,
     private _organizationService: OrganizationService,
-    private _permissionsService: PermissionsService
+    private _permissionsService: PermissionsService,
+    private _clientAccessService: ClientAccessService
   ) {}
 
   @Get('/')
@@ -114,6 +118,14 @@ export class NoAuthIntegrationsController {
 
     const org = await this._organizationService.getOrgById(organization);
 
+    // before anything of the state is used up
+    const locked = await lockedReconnect(
+      this._clientAccessService,
+      body.state,
+      organization,
+      integration
+    );
+
     // The dashboard and the connect link page leave a cookie in the browser
     // that asked for the connection. A browser without it was only sent the
     // platform's link, so its owner is told where the channel goes and asked
@@ -143,7 +155,8 @@ export class NoAuthIntegrationsController {
       await ioRedis.del(`external:${body.state}`);
     }
 
-    const refresh = await ioRedis.get(`refresh:${body.state}`);
+    // a retry finds the refresh key used up, the locked one stays
+    const refresh = locked || (await ioRedis.get(`refresh:${body.state}`));
     if (refresh) {
       await ioRedis.del(`refresh:${body.state}`);
     }
@@ -304,6 +317,13 @@ export class NoAuthIntegrationsController {
             : 'We could not load the pages or accounts of this channel right now, please try connecting it again in a few minutes'
         );
       }
+    }
+
+    // a limited member never attaches or moves another account
+    if (locked && String(id) !== locked) {
+      throw new NotEnoughScopes(
+        'This sign-in belongs to another account than the channel being reconnected'
+      );
     }
 
     if (refresh && String(id) !== String(refresh)) {
@@ -532,6 +552,8 @@ export class NoAuthIntegrationsController {
     }
 
     const org = await this._organizationService.getOrgById(organization);
+    // choosing a page attaches a channel, a limited member only reconnects
+    await lockedReconnect(this._clientAccessService, body.state, organization);
 
     if (Array.isArray(body.pages)) {
       if (await ioRedis.get(`singlePage:${body.state}`)) {

@@ -3,7 +3,7 @@
 import { Button } from '@gitroom/react/form/button';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { capitalize } from 'lodash';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
@@ -18,6 +18,14 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import copy from 'copy-to-clipboard';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { uiKey } from '@gitroom/react/translation/ui.key';
+import { MemberAccess } from '@gitroom/frontend/components/client-access/member.access';
+import { ClientPicker } from '@gitroom/frontend/components/client-access/client.picker';
+import { useClients } from '@gitroom/frontend/components/client-access/use.clients';
+import {
+  Client,
+  initialAccess,
+  inviteBody,
+} from '@gitroom/frontend/components/client-access/access.utils';
 
 const roles = [
   {
@@ -49,11 +57,17 @@ export const AddMember = () => {
     control: form.control,
     name: 'sendEmail',
   });
+  const role = useWatch({
+    control: form.control,
+    name: 'role',
+  });
+  const [access, setAccess] = useState(() => initialAccess());
+  const { data: clients } = useClients();
   const submit = useCallback(
     async (values: { email: string; role: string; sendEmail: boolean }) => {
       const response = await fetch('/settings/team', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify(inviteBody(values, access, clients)),
       });
       if (!response.ok) {
         const { message } = await response.json().catch(() => ({} as any));
@@ -86,7 +100,7 @@ export const AddMember = () => {
       modals.closeAll();
       toast.show(t('link_copied_to_clipboard', 'Link copied to clipboard'));
     },
-    []
+    [access, clients]
   );
 
   const t = useT();
@@ -110,6 +124,9 @@ export const AddMember = () => {
               </option>
             ))}
           </Select>
+          {role === 'USER' && (
+            <ClientPicker access={access} onChange={setAccess} />
+          )}
           <div className="flex gap-[5px]">
             <div>
               <Checkbox name="sendEmail" />
@@ -118,7 +135,12 @@ export const AddMember = () => {
               {t('send_invitation_via_email', 'Send invitation via email?')}
             </div>
           </div>
-          <Button type="submit" className="mt-[18px]">
+          <Button
+            type="submit"
+            className="mt-[18px] whitespace-nowrap"
+            loading={form.formState.isSubmitting}
+            disabled={form.formState.isSubmitting}
+          >
             {sendEmail ? t('send_invitation_link', 'Send Invitation Link') : t('copy_link', 'Copy Link')}
           </Button>
         </div>
@@ -146,6 +168,8 @@ export const TeamsComponent = () => {
         email: string;
         id: string;
       };
+      limited?: boolean;
+      clients?: Client[];
     }>;
   }, []);
   const addMember = useCallback(() => {
@@ -249,7 +273,7 @@ export const TeamsComponent = () => {
       <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
         <div className="flex flex-col gap-[16px]">
           {(data || []).map((p) => (
-            <div key={p.user.id} className="flex items-center">
+            <div key={p.user.id} className="flex flex-wrap items-center gap-y-[8px]">
               <div className="flex-1">
                 {capitalize(p.user.email.split('@')[0]).split('.')[0]}
               </div>
@@ -303,6 +327,9 @@ export const TeamsComponent = () => {
               ) : (
                 <div className="flex-1" />
               )}
+              <div className="basis-full">
+                <MemberAccess member={p} onSaved={mutate} />
+              </div>
             </div>
           ))}
         </div>

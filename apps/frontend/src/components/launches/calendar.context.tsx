@@ -27,6 +27,7 @@ import {
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ReconnectFeature } from '@gitroom/frontend/components/launches/reconnect.suggested';
 import { expandPostsList, expandPosts } from '@gitroom/helpers/utils/posts.list.minify';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 extend(isoWeek);
 extend(weekOfYear);
 
@@ -175,6 +176,7 @@ export const CalendarWeekProvider: FC<{
   integrations: Integrations[];
 }> = ({ children, integrations }) => {
   const fetch = useFetch();
+  const limited = useLimited();
   const [internalData, setInternalData] = useState([] as any[]);
   const [trendings] = useState<string[]>([]);
   const searchParams = useSearchParams();
@@ -303,7 +305,8 @@ export const CalendarWeekProvider: FC<{
     return (await fetch('/sets')).json();
   }, []);
 
-  const { data: sets, mutate } = useSWR('sets', setList, {
+  // sets are not offered to a limited member
+  const { data: sets, mutate } = useSWR(limited ? null : 'sets', setList, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     revalidateIfStale: false,

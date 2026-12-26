@@ -166,6 +166,9 @@ model UserOrganization {
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id])
   user           User         @relation(fields: [userId], references: [id])
+  // a limited member sees only the channels of the clients listed here
+  limited        Boolean      @default(false)
+  clients        MemberClient[]
 
   @@unique([userId, organizationId])
   @@index([organizationId])
@@ -250,11 +253,26 @@ model Media {
   agencies           SocialMediaAgency[]
   userPicture        User[]
   oauthApps          OAuthApp[]
+  // the user who uploaded the file
+  uploadedBy         String?
 
   // The media library: the count is answered from this index alone and the
   // newest-first page is read in index order. With organizationId only, both
   // read every file of the organization from the table.
   @@index([organizationId, createdAt, deletedAt, status])
+  @@index([organizationId, uploadedBy, createdAt])
+}
+
+// The clients a limited member works with
+model MemberClient {
+  userOrganizationId String
+  customerId         String
+  createdAt          DateTime         @default(now())
+  member             UserOrganization @relation(fields: [userOrganizationId], references: [id], onDelete: Cascade)
+  customer           Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([userOrganizationId, customerId])
+  @@index([customerId])
 }
 
 model SocialMediaAgency {
@@ -381,6 +399,7 @@ model Customer {
   deletedAt    DateTime?
   organization Organization  @relation(fields: [orgId], references: [id])
   integrations Integration[]
+  members      MemberClient[]
 
   @@unique([orgId, name, deletedAt])
 }

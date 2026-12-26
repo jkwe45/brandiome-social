@@ -83,6 +83,8 @@ const browserSchemes = [
   'about:',
 ];
 
+import { memberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @Injectable()
 export class OAuthService {
   constructor(
@@ -840,7 +842,12 @@ export class OAuthService {
       return null;
     }
 
-    return { ...authorization, role: membership.role };
+    return {
+      ...authorization,
+      role: membership.role,
+      // asked at every use: a limit set after the approval counts
+      limited: !!memberScope(membership, authorization.userId),
+    };
   }
 
   async getOrgByOAuthToken(token: string) {

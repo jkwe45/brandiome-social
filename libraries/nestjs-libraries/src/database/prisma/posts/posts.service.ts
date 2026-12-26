@@ -1,3 +1,4 @@
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import {
   BadRequestException,
   Injectable,
@@ -703,20 +704,28 @@ export class PostsService {
     };
   }
 
-  async getPostsMinified(orgId: string, query: GetPostsDto) {
+  async getPostsMinified(
+    orgId: string,
+    query: GetPostsDto,
+    scope?: MemberScope
+  ) {
     return minifyPosts({
-      posts: await this._postRepository.getPosts(orgId, query),
+      posts: await this._postRepository.getPosts(orgId, query, false, scope),
     });
   }
 
-  async getPostsList(orgId: string, query: GetPostsListDto) {
+  async getPostsList(
+    orgId: string,
+    query: GetPostsListDto,
+    scope?: MemberScope
+  ) {
     return minifyPostsList(
-      await this._postRepository.getPostsList(orgId, query)
+      await this._postRepository.getPostsList(orgId, query, scope)
     );
   }
 
-  searchPosts(orgId: string, query: SearchPostsDto) {
-    return this._postRepository.searchPosts(orgId, query);
+  searchPosts(orgId: string, query: SearchPostsDto, scope?: MemberScope) {
+    return this._postRepository.searchPosts(orgId, query, scope);
   }
 
   async updateMedia(id: string, imagesList: any[], convertToJPEG = false) {
@@ -909,7 +918,7 @@ export class PostsService {
     };
   }
 
-  async getPostsByGroup(orgId: string, group: string) {
+  async getPostsByGroup(orgId: string, group: string, scope?: MemberScope) {
     const loadAll = await this._postRepository.getPostsByGroup(orgId, group);
     const posts = this.arrangePostsByGroup(loadAll, undefined);
     if (!posts.length) {
@@ -920,7 +929,8 @@ export class PostsService {
       ? await this._postRepository.getPostsByBatch(
           orgId,
           posts[0].batchId,
-          group
+          group,
+          scope
         )
       : [];
 
@@ -1014,8 +1024,8 @@ export class PostsService {
     return this.groupForEditor(posts, convertToJPEG);
   }
 
-  async getOldPosts(orgId: string, date: string) {
-    return this._postRepository.getOldPosts(orgId, date);
+  async getOldPosts(orgId: string, date: string, scope?: MemberScope) {
+    return this._postRepository.getOldPosts(orgId, date, scope);
   }
 
   public async updateTags(orgId: string, post: Post[]): Promise<Post[]> {
@@ -1953,16 +1963,22 @@ export class PostsService {
     return this._postRepository.findPopularPosts(category, topic);
   }
 
-  async findFreeDateTime(orgId: string, integrationId?: string) {
+  async findFreeDateTime(
+    orgId: string,
+    integrationId?: string,
+    scope?: MemberScope
+  ) {
     const findTimes = await this._integrationService.findFreeDateTime(
       orgId,
-      integrationId
+      integrationId,
+      scope
     );
     return this.findFreeDateTimeRecursive(
       orgId,
       findTimes.length ? findTimes : [120, 400, 700],
       dayjs.utc().startOf('day'),
-      0
+      0,
+      scope
     );
   }
 
@@ -1979,7 +1995,8 @@ export class PostsService {
     orgId: string,
     times: number[],
     date: dayjs.Dayjs,
-    daysChecked: number
+    daysChecked: number,
+    scope?: MemberScope
   ): Promise<string> {
     // stop searching after a year so an empty times list can never recurse forever
     if (daysChecked > 365) {
@@ -1992,7 +2009,8 @@ export class PostsService {
     const list = await this._postRepository.getPostsCountsByDates(
       orgId,
       times,
-      date
+      date,
+      scope
     );
 
     if (!list.length) {
@@ -2000,7 +2018,8 @@ export class PostsService {
         orgId,
         times,
         date.add(1, 'day'),
-        daysChecked + 1
+        daysChecked + 1,
+        scope
       );
     }
 

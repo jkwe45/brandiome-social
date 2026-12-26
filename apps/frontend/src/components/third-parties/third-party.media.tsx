@@ -19,6 +19,7 @@ import './providers/heygen.provider';
 import { thirdPartyList } from '@gitroom/frontend/components/third-parties/third-party.wrapper';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 const ThirdPartyContext = createContext({
   id: '',
@@ -158,6 +159,8 @@ export const ThirdPartyMedia: FC<{
 }> = (props) => {
   const { allData, onChange } = props;
   const t = useT();
+  // integrations are refused to a limited member
+  const limited = useLimited();
   const fetch = useFetch();
   const modals = useModals();
 
@@ -167,7 +170,7 @@ export const ThirdPartyMedia: FC<{
     );
   }, []);
 
-  const { data, isLoading, mutate } = useSWR('third-party', thirdParties, {
+  const { data, isLoading, mutate } = useSWR(limited ? null : 'third-party', thirdParties, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     revalidateIfStale: false,
@@ -176,7 +179,7 @@ export const ThirdPartyMedia: FC<{
     refreshWhenOffline: false,
   });
 
-  if (isLoading || !data.length) {
+  if (isLoading || !data?.length) {
     return null;
   }
 

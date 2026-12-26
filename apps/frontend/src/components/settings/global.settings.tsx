@@ -9,6 +9,7 @@ import { TelegramCard } from '@gitroom/frontend/components/channel-health/telegr
 import ShortlinkPreferenceComponent from '@gitroom/frontend/components/settings/shortlink-preference.component';
 import AutoLinkPreviewComponent from '@gitroom/frontend/components/settings/auto-link-preview.component';
 import DeleteAccountComponent from '@gitroom/frontend/components/settings/delete-account.component';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 const MetricComponent = dynamic(
   () => import('@gitroom/frontend/components/settings/metric.component'),
@@ -19,15 +20,22 @@ const MetricComponent = dynamic(
 
 export const GlobalSettings = () => {
   const t = useT();
+  // organization settings are not changed by a limited member
+  const limited = useLimited();
   return (
     <div className="flex flex-col">
       <h3 className="text-[20px]">{t('global_settings', 'Global Settings')}</h3>
       <AuthenticationComponent />
       <MetricComponent />
-      <EmailNotificationsComponent />
+      {/* no organization mail reaches a limited member */}
+      {!limited && <EmailNotificationsComponent />}
       <TelegramCard className="my-[16px]" />
-      <ShortlinkPreferenceComponent />
-      <AutoLinkPreviewComponent />
+      {!limited && (
+        <>
+          <ShortlinkPreferenceComponent />
+          <AutoLinkPreviewComponent />
+        </>
+      )}
       <DeleteAccountComponent />
     </div>
   );

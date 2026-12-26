@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  HttpException,
   Get,
   Param,
   Post,
@@ -21,11 +22,15 @@ import { ApiTags } from '@nestjs/swagger';
 import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
+import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.service';
+import { UpdateTeamMemberClientsDto } from '@gitroom/nestjs-libraries/dtos/settings/update.team.member.clients.dto';
+
 @ApiTags('Settings')
 @Controller('/settings')
 export class SettingsController {
   constructor(
-    private _organizationService: OrganizationService
+    private _organizationService: OrganizationService,
+    private _clientAccessService: ClientAccessService
   ) {}
 
   @Get('/team')
@@ -75,6 +80,28 @@ export class SettingsController {
       org,
       id,
       body.role as 'USER' | 'ADMIN'
+    );
+  }
+
+  @Put('/team/:id/clients')
+  @CheckPolicies(
+    [AuthorizationActions.Create, Sections.TEAM_MEMBERS],
+    [AuthorizationActions.Create, Sections.ADMIN]
+  )
+  updateTeamMemberClients(
+    @GetOrgFromRequest() org: Organization & { users: { role: string }[] },
+    @Param('id') id: string,
+    @Body() body: UpdateTeamMemberClientsDto
+  ) {
+    // asked again here: without billing the policies above let everyone pass
+    if (!['ADMIN', 'SUPERADMIN'].includes(org.users[0]?.role)) {
+      throw new HttpException('Only an admin can change access', 403);
+    }
+    return this._clientAccessService.setClients(
+      org.id,
+      id,
+      body.limited,
+      body.clientIds
     );
   }
 

@@ -1,3 +1,7 @@
+import {
+  channelsOf,
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import { Post as PostBody } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
@@ -101,10 +105,11 @@ export class PostsRepository {
     });
   }
 
-  getOldPosts(orgId: string, date: string) {
+  getOldPosts(orgId: string, date: string, scope?: MemberScope) {
     return this._post.model.post.findMany({
       where: {
         integration: {
+          ...channelsOf(scope),
           refreshNeeded: false,
           inBetweenSteps: false,
           disabled: false,
@@ -225,7 +230,8 @@ export class PostsRepository {
   async getPosts(
     orgId: string,
     query: GetPostsDto,
-    includeAttachments = false
+    includeAttachments = false,
+    scope?: MemberScope
   ) {
     // Use the provided start and end dates directly
     const startDate = dayjs.utc(query.startDate).toDate();
@@ -245,6 +251,7 @@ export class PostsRepository {
         deletedAt: null as any,
         organizationId: orgId,
         ...(query.customer ? { customerId: query.customer } : {}),
+        ...channelsOf(scope),
       },
       deletedAt: null as Date | null,
       parentPostId: null as string | null,
@@ -357,7 +364,11 @@ export class PostsRepository {
     return result;
   }
 
-  async getPostsList(orgId: string, query: GetPostsListDto) {
+  async getPostsList(
+    orgId: string,
+    query: GetPostsListDto,
+    scope?: MemberScope
+  ) {
     const page = query.page || 0;
     const limit = query.limit || 20;
     const skip = page * limit;
@@ -414,6 +425,7 @@ export class PostsRepository {
               id: { in: query.integrations },
             }
           : {}),
+        ...channelsOf(scope),
       },
     };
 
@@ -467,7 +479,11 @@ export class PostsRepository {
     };
   }
 
-  async searchPosts(orgId: string, query: SearchPostsDto) {
+  async searchPosts(
+    orgId: string,
+    query: SearchPostsDto,
+    scope?: MemberScope
+  ) {
     const limit = 20;
     const batch = 100;
     const rounds = 10;
@@ -515,6 +531,7 @@ export class PostsRepository {
         organizationId: orgId,
         ...(query.customer ? { customerId: query.customer } : {}),
         ...(query.integrations ? { id: { in: query.integrations } } : {}),
+        ...channelsOf(scope),
       },
     };
 
@@ -674,7 +691,12 @@ export class PostsRepository {
   }
 
   // the posts of the other channels in the batch, without the given group
-  getPostsByBatch(orgId: string, batchId: string, exceptGroup: string) {
+  getPostsByBatch(
+    orgId: string,
+    batchId: string,
+    exceptGroup: string,
+    scope?: MemberScope
+  ) {
     return this._post.model.post.findMany({
       where: {
         organizationId: orgId,
@@ -685,6 +707,7 @@ export class PostsRepository {
         deletedAt: null,
         integration: {
           deletedAt: null,
+          ...channelsOf(scope),
         },
       },
       orderBy: {
@@ -1310,10 +1333,13 @@ export class PostsRepository {
   async getPostsCountsByDates(
     orgId: string,
     times: number[],
-    date: dayjs.Dayjs
+    date: dayjs.Dayjs,
+    scope?: MemberScope
   ) {
     const dates = await this._post.model.post.findMany({
       where: {
+        // a free time says nothing about the posts of other clients
+        ...(scope ? { integration: channelsOf(scope) } : {}),
         deletedAt: null,
         organizationId: orgId,
         publishDate: {

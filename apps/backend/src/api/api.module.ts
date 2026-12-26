@@ -74,7 +74,7 @@ import { PublicApprovalsController } from '@gitroom/backend/api/routes/public.ap
 import { ChannelHealthController } from '@gitroom/backend/api/routes/channel-health.controller';
 import { PublicTelegramAlertsController } from '@gitroom/backend/api/routes/public.telegram.alerts.controller';
 
-const authenticatedController = [
+export const authenticatedController = [
   UsersController,
   AnalyticsController,
   IntegrationsController,

@@ -1,4 +1,8 @@
 import {
+  channelsOf,
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+import {
   PrismaRepository,
   PrismaTransaction,
 } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
@@ -873,9 +877,10 @@ export class IntegrationRepository {
     });
   }
 
-  customers(orgId: string) {
+  customers(orgId: string, scope?: MemberScope) {
     return this._customers.model.customer.findMany({
       where: {
+        ...(scope ? { id: { in: scope.customerIds } } : {}),
         orgId,
         deletedAt: null,
       },
@@ -885,9 +890,10 @@ export class IntegrationRepository {
   // Without the tokens: nothing that lists the channels uses them, and a list
   // that never decrypts can never fail on a token (it is also read while a
   // payment webhook changes a subscription)
-  getIntegrationsList(org: string) {
+  getIntegrationsList(org: string, scope?: MemberScope) {
     return this._integration.model.integration.findMany({
       where: {
+        ...channelsOf(scope),
         organizationId: org,
         deletedAt: null,
       },
@@ -1459,9 +1465,14 @@ export class IntegrationRepository {
     return count === 1;
   }
 
-  async getPostingTimes(orgId: string, integrationsId?: string) {
+  async getPostingTimes(
+    orgId: string,
+    integrationsId?: string,
+    scope?: MemberScope
+  ) {
     return this._integration.model.integration.findMany({
       where: {
+        ...channelsOf(scope),
         ...(integrationsId ? { id: integrationsId } : {}),
         organizationId: orgId,
         disabled: false,

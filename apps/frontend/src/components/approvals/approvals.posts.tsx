@@ -20,6 +20,7 @@ import {
   useApprovalCandidates,
   useApprovalCustomers,
 } from '@gitroom/frontend/components/approvals/use.approvals';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 const control =
   'h-[40px] min-w-0 px-[12px] rounded-[12px] border border-newTableBorder bg-newBgColorInner text-[14px] outline-none focus:border-btnPrimary';
@@ -186,6 +187,7 @@ export const ApprovalPosts: FC<{ created: () => void }> = ({ created }) => {
   const t = useT();
   const router = useRouter();
   const allowed = useApprovalsAllowed();
+  const limited = useLimited();
   const { data: customers } = useApprovalCustomers();
   const [customer, setCustomer] = useState('');
 
@@ -196,9 +198,11 @@ export const ApprovalPosts: FC<{ created: () => void }> = ({ created }) => {
         <div className="text-[24px]">
           {t('approval_needs_a_plan', 'Approvals are part of the paid plans')}
         </div>
-        <Button onClick={() => router.push('/billing')}>
-          {t('upgrade', 'Upgrade')}
-        </Button>
+        {!limited && (
+          <Button onClick={() => router.push('/billing')}>
+            {t('upgrade', 'Upgrade')}
+          </Button>
+        )}
       </div>
     );
   }

@@ -5,6 +5,9 @@ import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.reque
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { ApiTags } from '@nestjs/swagger';
 
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @ApiTags('Notifications')
 @Controller('/notifications')
 export class NotificationsController {
@@ -12,22 +15,26 @@ export class NotificationsController {
   @Get('/')
   async mainPageList(
     @GetUserFromRequest() user: User,
-    @GetOrgFromRequest() organization: Organization
+    @GetOrgFromRequest() organization: Organization,
+    @GetMemberScope() scope?: MemberScope
   ) {
     return this._notificationsService.getMainPageCount(
       organization.id,
-      user.id
+      user.id,
+      !!scope
     );
   }
 
   @Get('/list')
   async notifications(
     @GetUserFromRequest() user: User,
-    @GetOrgFromRequest() organization: Organization
+    @GetOrgFromRequest() organization: Organization,
+    @GetMemberScope() scope?: MemberScope
   ) {
     return this._notificationsService.getNotifications(
       organization.id,
-      user.id
+      user.id,
+      !!scope
     );
   }
 }

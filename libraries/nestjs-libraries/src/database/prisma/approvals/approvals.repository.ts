@@ -1,3 +1,7 @@
+import {
+  channelsOf,
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { Injectable } from '@nestjs/common';
 import { PostApproval } from '@prisma/client';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
@@ -100,7 +104,12 @@ export class ApprovalsRepository {
     return count === 1;
   }
 
-  findCandidates(orgId: string, customerId: string | undefined, now: Date) {
+  findCandidates(
+    orgId: string,
+    customerId: string | undefined,
+    now: Date,
+    scope?: MemberScope
+  ) {
     return this._post.model.post.findMany({
       where: {
         organizationId: orgId,
@@ -109,6 +118,7 @@ export class ApprovalsRepository {
         integration: {
           deletedAt: null,
           ...(customerId ? { customerId } : {}),
+          ...channelsOf(scope),
         },
         OR: [{ state: 'DRAFT' }, { state: 'QUEUE', publishDate: { gte: now } }],
       },
@@ -160,9 +170,13 @@ export class ApprovalsRepository {
     return link;
   }
 
-  findLinks(orgId: string) {
+  // `only` narrows before the page is cut
+  findLinks(orgId: string, only?: string[]) {
     return this._link.model.approvalLink.findMany({
-      where: { organizationId: orgId },
+      where: {
+        organizationId: orgId,
+        ...(only ? { id: { in: only } } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });

@@ -111,12 +111,27 @@ export class TelegramUpdatesService {
     const chatId = String(message.chat.id);
     const links = await this._alertsRepository.findLinksByChat(chatId);
     const failure = await this._healthRepository.findFailure(failureId);
+    // the post may have moved since the alert: both channels must be theirs
+    const target =
+      failure &&
+      (await this._healthRepository.findPost(
+        failure.organizationId,
+        failure.postId
+      ));
+    const channelIds = [
+      ...new Set(
+        [failure?.integrationId, target?.integration.id].filter(
+          (value): value is string => !!value
+        )
+      ),
+    ];
     let userId: string | undefined;
     for (const link of failure ? links : []) {
       if (
         await this._alertsRepository.isMember(
           link.userId,
-          failure!.organizationId
+          failure!.organizationId,
+          channelIds
         )
       ) {
         userId = link.userId;

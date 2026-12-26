@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Activity, ActivityMethod } from 'nestjs-temporal-core';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
+import { memberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 
 @Injectable()
@@ -25,7 +26,16 @@ export class EmailActivity {
 
   @ActivityMethod()
   async getUserOrgs(id: string) {
-    return this._organizationService.getTeam(id);
+    // a limited member gets no organization-wide mail: it names every client
+    const team = await this._organizationService.getTeam(id);
+    return (
+      team && {
+        ...team,
+        users: team.users.filter(
+          ({ role, limited, user }) => !memberScope({ role, limited }, user.id)
+        ),
+      }
+    );
   }
 
   @ActivityMethod()

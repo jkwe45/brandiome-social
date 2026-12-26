@@ -116,8 +116,9 @@ describe('channel health routes', () => {
       controller.unlink(user),
       controller.test(user),
     ]).toEqual([
-      ['channels', 'org'],
-      ['failures', 'org'],
+      // no scope for an unlimited member
+      ['channels', 'org', undefined],
+      ['failures', 'org', undefined],
       ['retry', 'org', 'f', 'user'],
       ['status', 'user'],
       ['createLink', 'user', 'ru'],

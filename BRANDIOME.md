@@ -126,13 +126,22 @@ A user links their own Telegram in the settings; every linked member of an organ
 - The schema gets `TelegramAlertLink`, `TelegramAlertCode`, `PostFailure` and `ChannelWarning` (`prisma db push`).
 - Tests: `pnpm test:alerts`; the database ones need `ALERTS_TEST_DATABASE_URL` pointing to a throwaway database with the schema.
 
+## Staff access per client
+
+- An admin can limit a member with role USER to chosen clients (`Customer`). The member sees and changes only the channels of these clients and what belongs to them. A channel without a client is hidden, and a limited member with no clients left sees nothing. Admins and owners cannot be limited; making a member ADMIN clears the limit.
+- Enforced on the server, read from the database on every request. `UserOrganization.limited`, `MemberClient` and `Media.uploadedBy` are the additions to the schema (`prisma db push`).
+- Default deny: `apps/backend/src/services/auth/client-access/access.routes.ts` classifies every authenticated route. A route that is not listed answers 403 to a limited member, and `pnpm test:access` fails until it is classified, so routes from upstream updates stay closed until somebody decides.
+- A new list takes the member's scope down to its query (`channelsOf`), a new route with ids names them in the table. Data that leaves without a request (mail, alerts) has to filter limited members itself.
+- A limited member sees only their own uploads in the media library, gets no in-app notifications or organization mail, never sees the API key, and apps they approved are refused on the public API and MCP.
+- Tests: `pnpm test:access`; the database ones need `ACCESS_TEST_DATABASE_URL` pointing to a throwaway database with the schema.
+
 ## Planned work
 
 In order. Nothing here is built unless it says so.
 
 1. Client approval by link: built, see "Client approval by link" above.
 2. Failure alerts in Telegram and channel health: built, see "Failure alerts and channel health" above.
-3. Team access per customer, enforced on the server. Channel groups are only a filter today.
+3. Team access per customer, enforced on the server: built, see "Staff access per client" above.
 4. MAX provider.
 5. Odnoklassniki provider.
 6. PDF report with the agency's logo.

@@ -500,7 +500,12 @@ describe('InboxService', () => {
     t.repository.getPostGroups.mockResolvedValue(groups);
 
     expect(await listed(query)).toEqual(expected);
-    expect(t.repository.getPostGroups).toHaveBeenCalledWith('org1', undefined);
+    expect(t.repository.getPostGroups).toHaveBeenCalledWith(
+      'org1',
+      undefined,
+      undefined,
+      undefined
+    );
   });
 
   it('pages the posts by their place, not by their number', async () => {

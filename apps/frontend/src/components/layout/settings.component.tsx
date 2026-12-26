@@ -35,6 +35,7 @@ import { AppsComponent } from '@gitroom/frontend/components/settings/apps.compon
 import { ThirdPartyComponent } from '@gitroom/frontend/components/third-parties/third-party.component';
 import { Plugs } from '@gitroom/frontend/components/plugs/plugs';
 import { SourceCodeNotice } from '@gitroom/frontend/components/brand/source.code.notice';
+import { isSettingsTabDenied } from '@gitroom/frontend/components/client-access/access.utils';
 export const SettingsPopup: FC<{
   getRef?: Ref<any>;
 }> = (props) => {
@@ -118,7 +119,9 @@ export const SettingsPopup: FC<{
     arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
     arr.push({ tab: 'apps', label: t('apps', 'Apps') });
 
-    return arr;
+    return user?.limited
+      ? arr.filter((item) => !isSettingsTabDenied(item.tab))
+      : arr;
   }, [user, isGeneral, hasPresets, showLogout, t]);
 
   const [tab, setTab] = useState(() => {

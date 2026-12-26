@@ -1,3 +1,6 @@
+import {
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Integration } from '@prisma/client';
 import { TemporalService } from 'nestjs-temporal-core';
@@ -127,10 +130,14 @@ export class InboxService {
       );
   }
 
-  async getChannels(organizationId: string) {
+  async getChannels(organizationId: string, scope?: MemberScope) {
     const [channels, waiting] = await Promise.all([
-      this._inboxRepository.getChannels(organizationId, this.providers()),
-      this._inboxRepository.getWaitingCounts(organizationId),
+      this._inboxRepository.getChannels(
+        organizationId,
+        this.providers(),
+        scope
+      ),
+      this._inboxRepository.getWaitingCounts(organizationId, scope),
     ]);
 
     return channels.map(({ inboxSync, providerIdentifier, ...channel }) => ({
@@ -194,13 +201,19 @@ export class InboxService {
     };
   }
 
-  async listPosts(organizationId: string, query: InboxPostsDto) {
+  async listPosts(
+    organizationId: string,
+    query: InboxPostsDto,
+    scope?: MemberScope
+  ) {
     const sort = query.sort || 'waiting';
     const after = query.cursor ? fromCursor(query.cursor) : null;
     const posts = (
       await this._inboxRepository.getPostGroups(
         organizationId,
-        query.integrationId
+        query.integrationId,
+        undefined,
+        scope
       )
     )
       .filter(STATE_FILTERS[query.state || 'all'])

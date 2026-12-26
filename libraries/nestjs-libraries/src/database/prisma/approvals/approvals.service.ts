@@ -1,4 +1,7 @@
 import {
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+import {
   BadRequestException,
   Injectable,
   Logger,
@@ -29,11 +32,16 @@ export class ApprovalsService {
     return this._statusService.getInfo(orgId, postIds);
   }
 
-  async candidates(orgId: string, customerId?: string) {
+  async candidates(
+    orgId: string,
+    customerId?: string,
+    scope?: MemberScope
+  ) {
     const posts = await this._approvalsRepository.findCandidates(
       orgId,
       customerId,
-      new Date()
+      new Date(),
+      scope
     );
     const info = await this._statusService.getInfo(
       orgId,
@@ -51,8 +59,8 @@ export class ApprovalsService {
     }));
   }
 
-  async links(orgId: string) {
-    const links = await this._approvalsRepository.findLinks(orgId);
+  async links(orgId: string, only?: string[]) {
+    const links = await this._approvalsRepository.findLinks(orgId, only);
     const linkPosts = await this._approvalsRepository.findLinkPosts(
       links.map((link) => link.id)
     );

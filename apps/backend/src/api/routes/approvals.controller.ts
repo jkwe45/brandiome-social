@@ -23,22 +23,36 @@ import {
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 
+import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.service';
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @ApiTags('Approvals')
 @Controller('/approvals')
 export class ApprovalsController {
-  constructor(private _approvalsService: ApprovalsService) {}
+  constructor(
+    private _approvalsService: ApprovalsService,
+    private _clientAccessService: ClientAccessService
+  ) {}
 
   @Get('/candidates')
   candidates(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: ApprovalCandidatesDto
+    @Query() query: ApprovalCandidatesDto,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._approvalsService.candidates(org.id, query.customer);
+    return this._approvalsService.candidates(org.id, query.customer, scope);
   }
 
   @Get('/links')
-  links(@GetOrgFromRequest() org: Organization) {
-    return this._approvalsService.links(org.id);
+  async links(
+    @GetOrgFromRequest() org: Organization,
+    @GetMemberScope() scope?: MemberScope
+  ) {
+    return this._approvalsService.links(
+      org.id,
+      scope && (await this._clientAccessService.visibleLinkIds(org.id, scope))
+    );
   }
 
   @Post('/links')

@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { DatabaseModule } from '@gitroom/nestjs-libraries/database/prisma/database.module';
 import { ApiModule } from '@gitroom/backend/api/api.module';
 import { APP_GUARD } from '@nestjs/core';
+import { ClientAccessGuard } from '@gitroom/backend/services/auth/client-access/client.access.guard';
 import { PoliciesGuard } from '@gitroom/backend/services/auth/permissions/permissions.guard';
 import { PublicApiModule } from '@gitroom/backend/public-api/public.api.module';
 import { ThrottlerBehindProxyGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
@@ -52,6 +53,11 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
     {
       provide: APP_GUARD,
       useClass: PoliciesGuard,
+    },
+    // a member limited to some clients: every route is closed unless listed
+    {
+      provide: APP_GUARD,
+      useClass: ClientAccessGuard,
     },
   ],
   exports: [

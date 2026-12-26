@@ -8,6 +8,8 @@ import { OAuthService } from '@gitroom/nestjs-libraries/database/prisma/oauth/oa
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { setSentryUserContext } from '@gitroom/nestjs-libraries/sentry/initialize.sentry';
 
+import { LIMITED_TOKEN_MESSAGE } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @Injectable()
 export class PublicAuthMiddleware implements NestMiddleware {
   private readonly _logger = new Logger(PublicAuthMiddleware.name);
@@ -45,6 +47,11 @@ export class PublicAuthMiddleware implements NestMiddleware {
           res
             .status(HttpStatus.UNAUTHORIZED)
             .json({ msg: 'Invalid OAuth token' });
+          return;
+        }
+
+        if (authorization.limited) {
+          res.status(HttpStatus.FORBIDDEN).json({ msg: LIMITED_TOKEN_MESSAGE });
           return;
         }
 

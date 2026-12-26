@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import useSWR from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 export interface AutomationActionInterface {
   type: 'reply' | 'dm';
@@ -64,12 +65,14 @@ const swrOptions = {
 export const useAutomationTypes = () => {
   const fetch = useFetch();
   const { automations } = useVariables();
+  const limited = useLimited();
   const load = useCallback(async () => {
     return (await fetch('/automations/types')).json();
   }, []);
-  // nothing to load when automations are off on this instance
+  // nothing to load when automations are off on this instance or closed to the
+  // member
   return useSWR<AutomationTypeInterface[]>(
-    automations ? 'automation-types' : null,
+    automations && !limited ? 'automation-types' : null,
     load,
     {
       ...swrOptions,

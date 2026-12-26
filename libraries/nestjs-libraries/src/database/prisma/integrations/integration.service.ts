@@ -1,3 +1,4 @@
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import {
   forwardRef,
   HttpException,
@@ -327,8 +328,8 @@ export class IntegrationService {
     return this._integrationRepository.updateOnCustomerName(org, id, name);
   }
 
-  getIntegrationsList(org: string) {
-    return this._integrationRepository.getIntegrationsList(org);
+  getIntegrationsList(org: string, scope?: MemberScope) {
+    return this._integrationRepository.getIntegrationsList(org, scope);
   }
 
   getChannelHealth(org: string, includeDeleted = false) {
@@ -1239,8 +1240,8 @@ export class IntegrationService {
     return String(sum);
   }
 
-  customers(orgId: string) {
-    return this._integrationRepository.customers(orgId);
+  customers(orgId: string, scope?: MemberScope) {
+    return this._integrationRepository.customers(orgId, scope);
   }
 
   async updateCustomerName(orgId: string, id: string, name: string) {
@@ -1477,11 +1478,13 @@ export class IntegrationService {
 
   async findFreeDateTime(
     orgId: string,
-    integrationsId?: string
+    integrationsId?: string,
+    scope?: MemberScope
   ): Promise<number[]> {
     const findTimes = await this._integrationRepository.getPostingTimes(
       orgId,
-      integrationsId
+      integrationsId,
+      scope
     );
     return uniq(
       findTimes.reduce((all: any, current: any) => {

@@ -12,10 +12,20 @@ import {
 } from '@copilotkit/react-core';
 import { CopilotTextarea } from '@copilotkit/react-textarea';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
+
+// the assistant is refused to a limited member. The limit is loaded with the
+// user, so the hook order stays as it is for aiEnabled
+export const useAiOn = () => {
+  const { aiEnabled } = useVariables();
+  const limited = useLimited();
+  return aiEnabled && !limited;
+};
 
 export const AiProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const { aiEnabled, backendUrl } = useVariables();
-  if (!aiEnabled) {
+  const { backendUrl } = useVariables();
+  const aiOn = useAiOn();
+  if (!aiOn) {
     return <>{children}</>;
   }
 
@@ -34,16 +44,16 @@ export const AiProvider: FC<{ children: ReactNode }> = ({ children }) => {
 };
 
 export const useAiReadable: typeof useCopilotReadable = (...args) => {
-  const { aiEnabled } = useVariables();
-  if (aiEnabled) {
+  const aiOn = useAiOn();
+  if (aiOn) {
     return useCopilotReadable(...args);
   }
   return undefined;
 };
 
 export const useAiAction = ((...args: Parameters<typeof useCopilotAction>) => {
-  const { aiEnabled } = useVariables();
-  if (aiEnabled) {
+  const aiOn = useAiOn();
+  if (aiOn) {
     useCopilotAction(...args);
   }
 }) as typeof useCopilotAction;
@@ -51,8 +61,8 @@ export const useAiAction = ((...args: Parameters<typeof useCopilotAction>) => {
 export const AiTextarea: FC<ComponentProps<typeof CopilotTextarea>> = (
   props
 ) => {
-  const { aiEnabled } = useVariables();
-  if (aiEnabled) {
+  const aiOn = useAiOn();
+  if (aiOn) {
     return <CopilotTextarea {...props} />;
   }
 

@@ -1,3 +1,6 @@
+import {
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { Organization } from '@prisma/client';
 import dayjs from 'dayjs';
@@ -85,17 +88,28 @@ export class AnalyticsService {
 
   // Only the database: what was published and the stored follower counts. The
   // platform numbers are asked per channel, see channelMetrics
-  async overview(organizationId: string, days: number, now = new Date()) {
+  async overview(
+    organizationId: string,
+    days: number,
+    now = new Date(),
+    scope?: MemberScope
+  ) {
     const from = dayjs(now).subtract(days, 'day').toDate();
     const previousFrom = dayjs(now)
       .subtract(days * 2, 'day')
       .toDate();
     const [channels, posts, followers] = await Promise.all([
-      this._analyticsRepository.getChannels(organizationId),
-      this._analyticsRepository.getPostDates(organizationId, previousFrom, now),
+      this._analyticsRepository.getChannels(organizationId, scope),
+      this._analyticsRepository.getPostDates(
+        organizationId,
+        previousFrom,
+        now,
+        scope
+      ),
       this._analyticsRepository.getFollowers(
         organizationId,
-        dayjs.utc(from).startOf('day').toDate()
+        dayjs.utc(from).startOf('day').toDate(),
+        scope
       ),
     ]);
     const byDay = (list: typeof posts) =>
@@ -209,7 +223,12 @@ export class AnalyticsService {
     };
   }
 
-  async posts(organizationId: string, query: PostsQuery, now = new Date()) {
+  async posts(
+    organizationId: string,
+    query: PostsQuery,
+    now = new Date(),
+    scope?: MemberScope
+  ) {
     const { total, posts } = await this._analyticsRepository.getPosts(
       organizationId,
       {
@@ -220,7 +239,8 @@ export class AnalyticsService {
         dir: query.dir,
         skip: query.page * POSTS_PAGE_SIZE,
         take: POSTS_PAGE_SIZE,
-      }
+      },
+      scope
     );
     return {
       total,
@@ -273,7 +293,8 @@ export class AnalyticsService {
     organizationId: string,
     days: number,
     integrationId?: string,
-    now = new Date()
+    now = new Date(),
+    scope?: MemberScope
   ) {
     const { total, posts } = await this._analyticsRepository.getPosts(
       organizationId,
@@ -285,7 +306,8 @@ export class AnalyticsService {
         dir: 'desc',
         skip: 0,
         take: EXPORT_MAX_POSTS,
-      }
+      },
+      scope
     );
     const metrics = await this.postMetrics(
       organizationId,

@@ -87,7 +87,10 @@ export class FailureReportService {
   }
 
   private async alert(failure: PostFailure, post: PostRow) {
-    const recipients = await this._delivery.recipients(failure.organizationId);
+    const recipients = await this._delivery.recipients(
+      failure.organizationId,
+      post.integration.id
+    );
     const retry = canRetry(failure, post, true);
 
     await this._delivery.sendTo(recipients, (to) => ({

@@ -21,6 +21,7 @@ import {
   stateInfo,
 } from '@gitroom/frontend/components/channel-health/channel.health.utils';
 import { ChannelIcon } from '@gitroom/frontend/components/channel-health/channel.icon';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 const linkButton =
   'ui-btn whitespace-nowrap rounded-[12px] px-[24px] h-[40px] flex items-center justify-center bg-btnSimple text-[14px] mobile:w-full';
@@ -88,11 +89,13 @@ const Action: FC<{ channel: Channel; hasFailures: boolean }> = ({
   hasFailures,
 }) => {
   const t = useT();
+  const limited = useLimited();
   const action = channelAction(channel.state);
   if (action === 'reconnect') {
     return <Reconnect channel={channel} />;
   }
-  if (action === 'calendar') {
+  // only turns a channel on, which a limited member cannot
+  if (action === 'calendar' && !limited) {
     return <CalendarLink label={t('health_open_calendar', 'Open calendar')} />;
   }
   if (action === 'failures' && hasFailures) {
@@ -110,6 +113,7 @@ const ChannelRow: FC<{ channel: Channel; hasFailures: boolean }> = ({
   hasFailures,
 }) => {
   const t = useT();
+  const limited = useLimited();
   const state = stateInfo(channel.state);
   const { expiresAt, lastFailure, lastPublishedAt } = channel;
   const expiry = expiresAt
@@ -171,7 +175,12 @@ const ChannelRow: FC<{ channel: Channel; hasFailures: boolean }> = ({
             </div>
           )}
           <div className="text-[13px]">
-            {t(state.advice.key, state.advice.fallback)}
+            {limited && channel.state === 'DISABLED'
+              ? t(
+                  'client_access_ask_to_turn_on',
+                  'Ask an administrator to turn the channel on.'
+                )
+              : t(state.advice.key, state.advice.fallback)}
           </div>
         </div>
       </div>

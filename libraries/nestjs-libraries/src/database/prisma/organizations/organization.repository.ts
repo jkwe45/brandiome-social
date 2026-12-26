@@ -1,3 +1,4 @@
+import { memberAccessSelect } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { Role, ShortLinkPreference } from '@prisma/client';
@@ -125,6 +126,7 @@ export class OrganizationRepository {
                 disabled: true,
                 role: true,
                 userId: true,
+                ...memberAccessSelect,
               },
             },
             subscription: {
@@ -273,6 +275,8 @@ export class OrganizationRepository {
           select: {
             disabled: true,
             role: true,
+            // read on every request: what a limited member may see
+            ...memberAccessSelect,
           },
         },
         subscription: {
@@ -413,11 +417,31 @@ export class OrganizationRepository {
     });
   }
 
+  // a client that is gone by now is left out, the limit stays
+  private async limitTo(orgId: string, clientIds: string[]) {
+    const found = await this._organization.model.organization.findUnique({
+      where: { id: orgId },
+      select: {
+        customers: {
+          where: { id: { in: clientIds }, deletedAt: null },
+          select: { id: true },
+        },
+      },
+    });
+    return {
+      limited: true,
+      clients: {
+        create: (found?.customers ?? []).map(({ id }) => ({ customerId: id })),
+      },
+    };
+  }
+
   async addUserToOrg(
     userId: string,
     id: string,
     orgId: string,
-    role: 'USER' | 'ADMIN'
+    role: 'USER' | 'ADMIN',
+    clientIds?: string[]
   ) {
     const checkIfInviteExists = await this._user.model.user.findFirst({
       where: {
@@ -448,6 +472,10 @@ export class OrganizationRepository {
         role,
         userId,
         organizationId: orgId,
+        // limited from the first moment, never open in between
+        ...(clientIds && role === 'USER'
+          ? await this.limitTo(orgId, clientIds)
+          : {}),
       },
     });
 
@@ -610,6 +638,11 @@ export class OrganizationRepository {
         users: {
           select: {
             role: true,
+            limited: true,
+            clients: {
+              where: { customer: { deletedAt: null } },
+              select: { customer: { select: { id: true, name: true } } },
+            },
             user: {
               select: {
                 email: true,
@@ -625,6 +658,8 @@ export class OrganizationRepository {
     });
   }
 
+  // who gets the organization's mail: a limited member would read about
+  // other clients in it
   getAllUsersOrgs(orgId: string) {
     return this._organization.model.organization.findUnique({
       where: {
@@ -632,6 +667,7 @@ export class OrganizationRepository {
       },
       select: {
         users: {
+          where: { OR: [{ limited: false }, { role: { not: Role.USER } }] },
           select: {
             user: {
               select: {
@@ -669,6 +705,10 @@ export class OrganizationRepository {
       },
       data: {
         role,
+        // admins cannot be limited
+        ...(role === 'ADMIN'
+          ? { limited: false, clients: { deleteMany: {} } }
+          : {}),
       },
       select: {
         id: true,

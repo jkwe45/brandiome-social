@@ -6,6 +6,8 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
 import { useAdminMenu } from '@gitroom/frontend/components/admin/use.admin.menu';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
+import { isPageDenied } from '@gitroom/frontend/components/client-access/access.utils';
 
 interface MenuItemInterface {
   name: string;
@@ -22,6 +24,9 @@ interface MenuItemInterface {
 export const useMenuItem = () => {
   const { isGeneral, automations, aiEnabled } = useVariables();
   const t = useT();
+  const limited = useLimited();
+  const allowed = (item: MenuItemInterface) =>
+    !limited || !isPageDenied(item.path);
 
   const firstMenu = [
     {
@@ -309,16 +314,16 @@ export const useMenuItem = () => {
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
+  // the agent cannot answer without an AI key on the server
+  const shownFirst = firstMenu.filter(
+    (item) => allowed(item) && (aiEnabled || item.path !== '/agents')
+  );
+  const shownSecond = secondMenu.filter(allowed);
+
   return {
-    all: [
-      ...firstMenu.filter((item) => aiEnabled || item.path !== '/agents'),
-      ...secondMenu,
-    ],
-    // the agent cannot answer without an AI key on the server
-    firstMenu: aiEnabled
-      ? firstMenu
-      : firstMenu.filter((item) => item.path !== '/agents'),
-    secondMenu,
+    all: [...shownFirst, ...shownSecond],
+    firstMenu: shownFirst,
+    secondMenu: shownSecond,
   };
 };
 

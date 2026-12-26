@@ -1,3 +1,4 @@
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { Injectable } from '@nestjs/common';
 import { PostFailure } from '@prisma/client';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
@@ -21,26 +22,31 @@ export class ChannelHealthService {
     private _integrationManager: IntegrationManager
   ) {}
 
-  async failures(organizationId: string) {
+  async failures(organizationId: string, scope?: MemberScope) {
+    const channels =
+      scope && (await this._repository.findChannels(organizationId, scope));
     const recent = await this._repository.findRecentFailures(
       organizationId,
       new Date(Date.now() - LIST_DAYS),
-      SCAN_SIZE
+      SCAN_SIZE,
+      channels?.map((channel) => channel.id)
     );
-    return { failures: (await this.views(recent)).slice(0, LIST_SIZE) };
+    const views = await this.views(recent, scope);
+    return { failures: views.slice(0, LIST_SIZE) };
   }
 
-  async channels(organizationId: string) {
-    const [channels, published, failures] = await Promise.all([
-      this._repository.findChannels(organizationId),
+  async channels(organizationId: string, scope?: MemberScope) {
+    const [channels, published] = await Promise.all([
+      this._repository.findChannels(organizationId, scope),
       this._repository.findLastPublished(organizationId),
-      this._repository.findRecentFailures(
-        organizationId,
-        new Date(0),
-        SCAN_SIZE
-      ),
     ]);
-    const views = await this.views(failures);
+    const failures = await this._repository.findRecentFailures(
+      organizationId,
+      new Date(0),
+      SCAN_SIZE,
+      scope && channels.map((channel) => channel.id)
+    );
+    const views = await this.views(failures, scope);
 
     return {
       channels: channels.map((channel) => {
@@ -96,7 +102,8 @@ export class ChannelHealthService {
   }
 
   // newest first, without the posts that are gone
-  private async views(failures: PostFailure[]) {
+  // a post moved to another client's channel takes its failures out of sight
+  private async views(failures: PostFailure[], scope?: MemberScope) {
     const postIds = [...new Set(failures.map((failure) => failure.postId))];
     const [posts, latest] = await Promise.all([
       this._repository.findPosts(postIds),
@@ -106,7 +113,10 @@ export class ChannelHealthService {
 
     return failures.flatMap((failure) => {
       const post = byId.get(failure.postId);
-      return post && !post.deletedAt
+      const visible =
+        !scope ||
+        scope.customerIds.includes(post?.integration.customer?.id ?? '');
+      return post && !post.deletedAt && visible
         ? [failureView(failure, post, latest.has(failure.id))]
         : [];
     });

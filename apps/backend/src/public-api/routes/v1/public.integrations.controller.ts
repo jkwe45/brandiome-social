@@ -85,7 +85,8 @@ export class PublicIntegrationsController {
   async uploadSimple(
     @GetOrgFromRequest() org: Organization,
     @UploadedFile('file') file: Express.Multer.File,
-    @Body('adjust') adjust: string = 'false'
+    @Body('adjust') adjust: string = 'false',
+    @GetOAuthUserIdFromRequest() userId?: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
     if (!file) {
@@ -96,24 +97,34 @@ export class PublicIntegrationsController {
       return this._mediaService.saveUploadedFile(
         org.id,
         file.filename,
-        file.path
+        file.path,
+        undefined,
+        userId
       );
     }
 
-    return this._mediaService.saveFile(org.id, file.filename, file.path);
+    return this._mediaService.saveFile(
+      org.id,
+      file.filename,
+      file.path,
+      undefined,
+      userId
+    );
   }
 
   @Post('/upload-from-url')
   async uploadsFromUrl(
     @GetOrgFromRequest() org: Organization,
-    @Body() body: UploadDto
+    @Body() body: UploadDto,
+    @GetOAuthUserIdFromRequest() userId?: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
     try {
       return await this._mediaService.uploadFromUrl(
         org.id,
         body.url,
-        body.adjust
+        body.adjust,
+        userId
       );
     } catch (err) {
       // Validation failures keep this route's { msg } error shape

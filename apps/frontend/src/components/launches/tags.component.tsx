@@ -19,6 +19,7 @@ import {
   CheckmarkIcon,
   PencilIcon,
 } from '@gitroom/frontend/components/ui/icons';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 export const TagsComponent: FC<{
   name: string;
@@ -63,6 +64,8 @@ export const TagsComponentInner: FC<{
 }> = ({ initial, onChange, name, mutate, allTags: data, list }) => {
   const t = useT();
   const fetch = useFetch();
+  // tags are shared, a limited member only creates and picks them
+  const limited = useLimited();
   const [isOpen, setIsOpen] = useState(false);
   const [allowClose, setAllowClose] = useState(true);
   const [tagValue, setTagValue] = useState<any[]>(
@@ -324,19 +327,23 @@ export const TagsComponentInner: FC<{
                   {p.name}
                 </span>
               </div>
-              <div
-                onClick={(e) => editTag(p, e)}
-                className="ms-auto me-[12px] transition-opacity cursor-pointer opacity-60 hover:opacity-100"
-              >
-                <PencilIcon size={12} />
-              </div>
-              {!tagValue.find((a) => a.id === p.id) && (
-                <div
-                  onClick={(e) => deleteTag(p, e)}
-                  className="transition-opacity cursor-pointer text-red-600 text-[14px] font-[600]"
-                >
-                  ×
-                </div>
+              {!limited && (
+                <>
+                  <div
+                    onClick={(e) => editTag(p, e)}
+                    className="ms-auto me-[12px] transition-opacity cursor-pointer opacity-60 hover:opacity-100"
+                  >
+                    <PencilIcon size={12} />
+                  </div>
+                  {!tagValue.find((a) => a.id === p.id) && (
+                    <div
+                      onClick={(e) => deleteTag(p, e)}
+                      className="transition-opacity cursor-pointer text-red-600 text-[14px] font-[600]"
+                    >
+                      ×
+                    </div>
+                  )}
+                </>
               )}
             </div>
           ))}

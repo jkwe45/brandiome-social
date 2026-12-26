@@ -34,6 +34,8 @@ import {
   suggestedFeatures,
   useReconnectSuggested,
 } from '@gitroom/frontend/components/launches/reconnect.suggested';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
+import { NoChannelsForYou } from '@gitroom/frontend/components/client-access/access.notice';
 
 // Every provider with channel analytics, for the empty state
 const useAnalyticsProviders = (enabled: boolean) => {
@@ -55,6 +57,7 @@ export const PlatformAnalytics = () => {
   const fetch = useFetch();
   const t = useT();
   const router = useRouter();
+  const limited = useLimited();
 
   // no channel chosen: the overview of all of them
   const [currentId, setCurrentId] = useState<string>();
@@ -85,7 +88,7 @@ export const PlatformAnalytics = () => {
     );
   }, [data]);
   const { data: analyticsProviders } = useAnalyticsProviders(
-    !isLoading && !sortedIntegrations.length
+    !limited && !isLoading && !sortedIntegrations.length
   );
   const currentIntegration = useMemo(
     () =>
@@ -110,6 +113,9 @@ export const PlatformAnalytics = () => {
         <LoadingComponent />
       </div>
     );
+  }
+  if (limited && !sortedIntegrations.length) {
+    return <NoChannelsForYou />;
   }
 
   if (!sortedIntegrations.length && !isLoading) {

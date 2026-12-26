@@ -6,7 +6,13 @@ import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/sa
 export class MediaRepository {
   constructor(private _media: PrismaRepository<'media'>) {}
 
-  saveFile(org: string, fileName: string, filePath: string, originalName?: string) {
+  saveFile(
+    org: string,
+    fileName: string,
+    filePath: string,
+    originalName?: string,
+    uploadedBy?: string
+  ) {
     return this._media.model.media.create({
       data: {
         organization: {
@@ -17,6 +23,7 @@ export class MediaRepository {
         name: fileName,
         path: filePath,
         originalName: originalName || null,
+        uploadedBy: uploadedBy || null,
       },
       select: {
         id: true,
@@ -137,7 +144,13 @@ export class MediaRepository {
     });
   }
 
-  async getMedia(org: string, page: number, search?: string) {
+  // ownedBy narrows the library to one member's files
+  async getMedia(
+    org: string,
+    page: number,
+    search?: string,
+    ownedBy?: string
+  ) {
     const pageNum = (page || 1) - 1;
     const trimmedSearch = search?.trim();
     const searchFilter = trimmedSearch
@@ -148,8 +161,10 @@ export class MediaRepository {
           },
         }
       : {};
+    const owned = ownedBy === undefined ? {} : { uploadedBy: ownedBy };
     const query = {
       where: {
+        ...owned,
         organization: {
           id: org,
         },
@@ -161,6 +176,7 @@ export class MediaRepository {
     const pages = Math.ceil((await this._media.model.media.count(query)) / 18);
     const results = await this._media.model.media.findMany({
       where: {
+        ...owned,
         organizationId: org,
         deletedAt: null,
         // still being normalized: it shows up once the workflow releases it

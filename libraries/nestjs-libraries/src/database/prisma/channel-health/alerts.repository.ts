@@ -1,5 +1,31 @@
 import { Injectable } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
+
+// Members who may hear about these channels. With no channel named a limited
+// member is left out
+const mayHear = (channelIds: string[]) => ({
+  OR: [
+    { limited: false },
+    { role: { not: Role.USER } },
+    ...(channelIds.length
+      ? [
+          {
+            AND: channelIds.map((id) => ({
+              clients: {
+                some: {
+                  customer: {
+                    deletedAt: null as Date | null,
+                    integrations: { some: { id } },
+                  },
+                },
+              },
+            })),
+          },
+        ]
+      : []),
+  ],
+});
 
 // Who is linked to the alert bot, the codes that link them and what was warned
 @Injectable()
@@ -69,13 +95,14 @@ export class AlertsRepository {
   }
 
   // the linked chats of the people who are in the organization now
-  async findRecipients(organizationId: string) {
+  async findRecipients(organizationId: string, integrationId?: string) {
     const members = await this._member.model.userOrganization.findMany({
       where: {
         organizationId,
         disabled: false,
         organization: { deletedAt: null },
         user: { deletedAt: null },
+        ...mayHear(integrationId ? [integrationId] : []),
       },
       select: { userId: true, user: { select: { timezoneName: true } } },
     });
@@ -90,7 +117,12 @@ export class AlertsRepository {
     }));
   }
 
-  async isMember(userId: string, organizationId: string) {
+  // asked at the moment of a tap, about the channels the answer acts on
+  async isMember(
+    userId: string,
+    organizationId: string,
+    channelIds: string[] = []
+  ) {
     return !!(await this._member.model.userOrganization.findFirst({
       where: {
         userId,
@@ -98,6 +130,7 @@ export class AlertsRepository {
         disabled: false,
         organization: { deletedAt: null },
         user: { deletedAt: null },
+        ...mayHear(channelIds),
       },
       select: { id: true },
     }));

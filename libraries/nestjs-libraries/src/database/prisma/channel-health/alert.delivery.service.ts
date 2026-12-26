@@ -22,11 +22,15 @@ export class AlertDeliveryService {
     private _client: TelegramAlertsClient
   ) {}
 
-  async recipients(organizationId: string) {
+  async recipients(organizationId: string, integrationId?: string) {
     if (!alertsToken()) {
       return [];
     }
-    const found = await this._alertsRepository.findRecipients(organizationId);
+    // filtered before chats are merged, so a limited account adds nothing
+    const found = await this._alertsRepository.findRecipients(
+      organizationId,
+      integrationId
+    );
     // one person with two accounts gets one message
     return [...new Map(found.map((r) => [r.chatId, r])).values()].map((r) => ({
       chatId: r.chatId,

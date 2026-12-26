@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 
+import { memberAccessSelect } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @Injectable()
 export class OAuthRepository {
   constructor(
@@ -282,6 +284,7 @@ export class OAuthRepository {
               select: {
                 organizationId: true,
                 role: true,
+                ...memberAccessSelect,
               },
             },
           },

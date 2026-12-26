@@ -15,6 +15,9 @@ import {
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @ApiTags('Inbox')
 @Controller('/inbox')
 export class InboxController {
@@ -23,9 +26,10 @@ export class InboxController {
   @Get('/posts')
   async posts(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: InboxPostsDto
+    @Query() query: InboxPostsDto,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._inboxService.listPosts(org.id, query);
+    return this._inboxService.listPosts(org.id, query, scope);
   }
 
   @Get('/posts/comments')
@@ -53,8 +57,11 @@ export class InboxController {
   }
 
   @Get('/channels')
-  async channels(@GetOrgFromRequest() org: Organization) {
-    return this._inboxService.getChannels(org.id);
+  async channels(
+    @GetOrgFromRequest() org: Organization,
+    @GetMemberScope() scope?: MemberScope
+  ) {
+    return this._inboxService.getChannels(org.id, scope);
   }
 
   @Post('/refresh')

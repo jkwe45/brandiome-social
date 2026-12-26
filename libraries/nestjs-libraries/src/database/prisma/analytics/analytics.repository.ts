@@ -1,3 +1,7 @@
+import {
+  channelsOf,
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
@@ -16,14 +20,15 @@ interface PostsQuery {
 const published = (
   organizationId: string,
   from: Date,
-  to: Date
+  to: Date,
+  scope?: MemberScope
 ): Prisma.PostWhereInput => ({
   organizationId,
   state: 'PUBLISHED',
   deletedAt: null,
   parentPostId: null,
   publishDate: { gte: from, lte: to },
-  integration: { deletedAt: null, type: 'social' },
+  integration: { deletedAt: null, type: 'social', ...channelsOf(scope) },
 });
 
 @Injectable()
@@ -34,9 +39,14 @@ export class AnalyticsRepository {
     private _followers: PrismaRepository<'followerSnapshot'>
   ) {}
 
-  getChannels(organizationId: string) {
+  getChannels(organizationId: string, scope?: MemberScope) {
     return this._integration.model.integration.findMany({
-      where: { organizationId, deletedAt: null, type: 'social' },
+      where: {
+        organizationId,
+        deletedAt: null,
+        type: 'social',
+        ...channelsOf(scope),
+      },
       orderBy: { createdAt: 'asc' },
       select: {
         id: true,
@@ -51,16 +61,25 @@ export class AnalyticsRepository {
     });
   }
 
-  getPostDates(organizationId: string, from: Date, to: Date) {
+  getPostDates(
+    organizationId: string,
+    from: Date,
+    to: Date,
+    scope?: MemberScope
+  ) {
     return this._post.model.post.findMany({
-      where: published(organizationId, from, to),
+      where: published(organizationId, from, to, scope),
       select: { integrationId: true, publishDate: true },
     });
   }
 
-  async getPosts(organizationId: string, query: PostsQuery) {
+  async getPosts(
+    organizationId: string,
+    query: PostsQuery,
+    scope?: MemberScope
+  ) {
     const where: Prisma.PostWhereInput = {
-      ...published(organizationId, query.from, query.to),
+      ...published(organizationId, query.from, query.to, scope),
       ...(query.integrationId ? { integrationId: query.integrationId } : {}),
     };
     const [total, posts] = await Promise.all([
@@ -110,11 +129,15 @@ export class AnalyticsRepository {
     });
   }
 
-  getFollowers(organizationId: string, since: Date) {
+  getFollowers(organizationId: string, since: Date, scope?: MemberScope) {
     return this._followers.model.followerSnapshot.findMany({
       where: {
         date: { gte: since },
-        integration: { organizationId, deletedAt: null },
+        integration: {
+          organizationId,
+          deletedAt: null,
+          ...channelsOf(scope),
+        },
       },
       orderBy: { date: 'asc' },
       select: { integrationId: true, date: true, followers: true },

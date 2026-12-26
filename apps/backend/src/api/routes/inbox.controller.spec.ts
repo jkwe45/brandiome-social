@@ -82,7 +82,12 @@ describe('Inbox API', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ items: [], nextCursor: null });
-    expect(repository.getPostGroups).toHaveBeenCalledWith('org1', undefined);
+    expect(repository.getPostGroups).toHaveBeenCalledWith(
+      'org1',
+      undefined,
+      undefined,
+      undefined
+    );
   });
 
   it.each(['state=unread', 'sort=random', `cursor=${'x'.repeat(301)}`])(

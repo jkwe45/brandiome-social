@@ -8,6 +8,9 @@ import { FailureRetryService } from '@gitroom/nestjs-libraries/database/prisma/c
 import { TelegramLinkService } from '@gitroom/nestjs-libraries/database/prisma/channel-health/telegram.link.service';
 import { TelegramLinkDto } from '@gitroom/nestjs-libraries/dtos/channel-health/channel.health.dto';
 
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @ApiTags('Channel health')
 @Controller('/channel-health')
 export class ChannelHealthController {
@@ -18,13 +21,19 @@ export class ChannelHealthController {
   ) {}
 
   @Get('/')
-  channels(@GetOrgFromRequest() org: Organization) {
-    return this._healthService.channels(org.id);
+  channels(
+    @GetOrgFromRequest() org: Organization,
+    @GetMemberScope() scope?: MemberScope
+  ) {
+    return this._healthService.channels(org.id, scope);
   }
 
   @Get('/failures')
-  failures(@GetOrgFromRequest() org: Organization) {
-    return this._healthService.failures(org.id);
+  failures(
+    @GetOrgFromRequest() org: Organization,
+    @GetMemberScope() scope?: MemberScope
+  ) {
+    return this._healthService.failures(org.id, scope);
   }
 
   @Post('/failures/:id/retry')

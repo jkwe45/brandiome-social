@@ -138,7 +138,12 @@ export class MediaService {
   // Streams the remote body straight into storage: only the sniffing prefix
   // and a few upload parts are ever in memory, so a 1 GB video does not cost
   // 1 GB of heap
-  async uploadFromUrl(org: string, url: string, adjust?: boolean) {
+  async uploadFromUrl(
+    org: string,
+    url: string,
+    adjust?: boolean,
+    uploadedBy?: string
+  ) {
     let response: globalThis.Response;
     try {
       response = await fetch(url, {
@@ -169,22 +174,30 @@ export class MediaService {
       response.body,
       declaredSize
     );
-    return adjust
-      ? this.saveUploadedFile(org, uploaded.originalname, uploaded.path)
-      : this.saveFile(org, uploaded.originalname, uploaded.path);
+    const save = adjust ? this.saveUploadedFile : this.saveFile;
+    return save.call(
+      this,
+      org,
+      uploaded.originalname,
+      uploaded.path,
+      undefined,
+      uploadedBy
+    ) as ReturnType<MediaService['saveFile']>;
   }
 
   saveFile(
     org: string,
     fileName: string,
     filePath: string,
-    originalName?: string
+    originalName?: string,
+    uploadedBy?: string
   ) {
     return this._mediaRepository.saveFile(
       org,
       fileName,
       filePath,
-      originalName
+      originalName,
+      uploadedBy
     );
   }
 
@@ -194,9 +207,16 @@ export class MediaService {
     org: string,
     fileName: string,
     filePath: string,
-    originalName?: string
+    originalName?: string,
+    uploadedBy?: string
   ) {
-    const media = await this.saveFile(org, fileName, filePath, originalName);
+    const media = await this.saveFile(
+      org,
+      fileName,
+      filePath,
+      originalName,
+      uploadedBy
+    );
     const client = this._temporalService.client.getRawClient();
     if (
       !this.processor ||
@@ -500,8 +520,8 @@ export class MediaService {
     );
   }
 
-  getMedia(org: string, page: number, search?: string) {
-    return this._mediaRepository.getMedia(org, page, search);
+  getMedia(org: string, page: number, search?: string, ownedBy?: string) {
+    return this._mediaRepository.getMedia(org, page, search, ownedBy);
   }
 
   saveMediaInformation(org: string, data: SaveMediaInformationDto) {
@@ -557,7 +577,11 @@ export class MediaService {
     return video;
   }
 
-  async generateVideo(org: Organization, body: VideoDto) {
+  async generateVideo(
+    org: Organization,
+    body: VideoDto,
+    uploadedBy?: string
+  ) {
     try {
       const video = await this.validateVideoRequest(org, body);
 
@@ -572,7 +596,13 @@ export class MediaService {
 
           const file = await this.storage.uploadSimple(loadedData);
           return {
-            media: await this.saveFile(org.id, file.split('/').pop(), file),
+            media: await this.saveFile(
+              org.id,
+              file.split('/').pop(),
+              file,
+              undefined,
+              uploadedBy
+            ),
             creditId,
           };
         }

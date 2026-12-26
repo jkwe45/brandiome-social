@@ -9,6 +9,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
 import { VideoFrame } from '@gitroom/react/helpers/video.frame';
 import { Pagination } from '@gitroom/frontend/components/media/media.component';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 const ThirdPartyMediaLibraryBrowser: FC<{
   integration: any;
@@ -230,6 +231,8 @@ const ThirdPartyMediaLibraryPicker: FC<{
 export const ThirdPartyMediaLibrary: FC<{
   onImported: () => void;
 }> = ({ onImported }) => {
+  // integrations are refused to a limited member
+  const limited = useLimited();
   const fetch = useFetch();
   const t = useT();
   const modals = useModals();
@@ -241,7 +244,7 @@ export const ThirdPartyMediaLibrary: FC<{
   }, []);
 
   const { data, isLoading } = useSWR(
-    'third-party-media-library',
+    limited ? null : 'third-party-media-library',
     loadThirdParties,
     {
       revalidateOnFocus: false,

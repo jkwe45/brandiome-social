@@ -40,6 +40,9 @@ import {
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @ApiTags('User')
 @Controller('/user')
 export class UsersController {
@@ -93,7 +96,8 @@ export class UsersController {
   async getSelf(
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() organization: Organization,
-    @Req() req: Request
+    @Req() req: Request,
+    @GetMemberScope() scope?: MemberScope
   ) {
     if (!organization) {
       throw new HttpForbiddenException();
@@ -124,6 +128,7 @@ export class UsersController {
         : {}),
       // @ts-ignore
       role: organization?.users[0]?.role,
+      limited: !!scope,
       // @ts-ignore
       isLifetime: !!organization?.subscription?.isLifetime,
       admin: !!user.isSuperAdmin,
@@ -307,7 +312,8 @@ export class UsersController {
       user.id,
       getOrgFromCookie.id,
       getOrgFromCookie.orgId,
-      getOrgFromCookie.role
+      getOrgFromCookie.role,
+      getOrgFromCookie
     );
 
     response.status(200).json({
@@ -322,7 +328,7 @@ export class UsersController {
       .map((p) => ({
         id: p.id,
         name: p.name,
-        users: p.users,
+        users: p.users.map(({ disabled, role }) => ({ disabled, role })),
         subscription: p.subscription,
       }));
   }

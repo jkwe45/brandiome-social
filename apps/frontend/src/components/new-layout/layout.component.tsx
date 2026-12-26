@@ -33,6 +33,7 @@ import { TrialTracker } from '@gitroom/frontend/components/layout/gtm.component'
 import { setSentryUser } from '@gitroom/react/sentry/initialize.sentry.client';
 import { setUserTimezone } from '@gitroom/frontend/components/layout/set.timezone';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { PageGate } from '@gitroom/frontend/components/client-access/page.gate';
 
 export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   const t = useT();
@@ -132,7 +133,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                     </div>
                   </div>
                   <div className="app-page flex flex-1 min-w-0 gap-[1px] mobile:flex-col">
-                    {children}
+                    <PageGate>{children}</PageGate>
                   </div>
                 </div>
               </div>

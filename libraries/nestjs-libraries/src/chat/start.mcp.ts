@@ -1,3 +1,4 @@
+import { LIMITED_TOKEN_MESSAGE } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { INestApplication } from '@nestjs/common';
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
@@ -69,10 +70,25 @@ export const startMcp = async (app: INestApplication) => {
   const resolveAuth = async (token: string) => {
     if (token.startsWith('pos_')) {
       const authorization = await oauthService.getOrgByOAuthToken(token);
-      if (!authorization) return null;
+      if (!authorization || authorization.limited) return null;
       return authorization.organization;
     }
     return organizationService.getOrgByApiKey(token);
+  };
+
+  // says why, where resolveAuth alone would only call the token invalid
+  const refuseLimited = async (req: Request, res: Response) => {
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
+    if (
+      req.method === 'OPTIONS' ||
+      !token?.startsWith('pos_') ||
+      !(await oauthService.getOrgByOAuthToken(token))?.limited
+    ) {
+      return false;
+    }
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.status(403).json({ error: 'access_denied', error_description: LIMITED_TOKEN_MESSAGE });
+    return true;
   };
 
   // PublicAuthMiddleware refuses an organization without a subscription. The
@@ -465,6 +481,8 @@ export const startMcp = async (app: INestApplication) => {
       return;
     }
 
+    if (await refuseLimited(req, res)) return;
+
     // baseUrl is the mount path that matched, e.g. /mcp-oauth-claude
     const { middleware, mcpServer, selfHostedServer } = oauthResources[req.baseUrl];
     const url = new URL(req.baseUrl, process.env.NEXT_PUBLIC_BACKEND_URL);
@@ -503,6 +521,8 @@ export const startMcp = async (app: INestApplication) => {
       next();
       return;
     }
+
+    if (await refuseLimited(req, res)) return;
 
     // @ts-ignore
     res.setHeader('Access-Control-Allow-Origin', '*');

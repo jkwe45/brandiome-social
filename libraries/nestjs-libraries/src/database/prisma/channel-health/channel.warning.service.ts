@@ -73,7 +73,8 @@ export class ChannelWarningService {
       }
       try {
         const recipients = await this._delivery.recipients(
-          warning.organizationId
+          warning.organizationId,
+          warning.integrationId
         );
         if (
           recipients.length &&

@@ -44,6 +44,11 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
 import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
+import { rememberConnectMember } from '@gitroom/backend/services/auth/client-access/connect.state';
+
 @ApiTags('Integrations')
 @Controller('/integrations')
 export class IntegrationsController {
@@ -85,8 +90,11 @@ export class IntegrationsController {
   }
 
   @Get('/customers')
-  getCustomers(@GetOrgFromRequest() org: Organization) {
-    return this._integrationService.customers(org.id);
+  getCustomers(
+    @GetOrgFromRequest() org: Organization,
+    @GetMemberScope() scope?: MemberScope
+  ) {
+    return this._integrationService.customers(org.id, scope);
   }
 
   @Put('/customers/:id')
@@ -130,8 +138,14 @@ export class IntegrationsController {
   }
 
   @Get('/list')
-  async getIntegrationList(@GetOrgFromRequest() org: Organization) {
-    const list = await this._integrationService.getIntegrationsList(org.id);
+  async getIntegrationList(
+    @GetOrgFromRequest() org: Organization,
+    @GetMemberScope() scope?: MemberScope
+  ) {
+    const list = await this._integrationService.getIntegrationsList(
+      org.id,
+      scope
+    );
 
     // the permissions of channels connected before they were saved, read in
     // the background: the next load has them
@@ -258,7 +272,8 @@ export class IntegrationsController {
     @Query('onboarding') onboarding: string,
     @GetOrgFromRequest() org: Organization,
     @Req() req: Request,
-    @Res({ passthrough: true }) response: Response
+    @Res({ passthrough: true }) response: Response,
+    @GetUserFromRequest() user: User
   ) {
     if (
       !this._integrationManager
@@ -306,6 +321,7 @@ export class IntegrationsController {
         await ioRedis.set(`redirect:${state}`, redirectUrl, 'EX', 3600);
       }
 
+      await rememberConnectMember(state, user.id, refresh);
       await ioRedis.set(`organization:${state}`, org.id, 'EX', 3600);
       await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
       await ioRedis.set(

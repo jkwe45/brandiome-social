@@ -29,6 +29,7 @@ import {
   useInboxChannels,
   useInboxPosts,
 } from '@gitroom/frontend/components/inbox/use.inbox';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 // the screen reads the database, so it only polls fast right after a refresh
 const POLL = 60_000;
@@ -47,6 +48,7 @@ export const Inbox = () => {
   const fetch = useFetch();
   const toaster = useToaster();
   const t = useT();
+  const limited = useLimited();
   const problemOf = useInboxProblem();
   const modals = useModals();
   const selected = useSearchParams().get('post');
@@ -163,10 +165,15 @@ export const Inbox = () => {
   if (!channels.length) {
     return (
       <div className="bg-newBgColorInner flex-1 flex items-center justify-center p-[20px] text-center text-textItemBlur">
-        {t(
-          'inbox_no_channels',
-          'Connect a YouTube, Instagram or Threads channel to see its comments here'
-        )}
+        {limited
+          ? t(
+              'client_access_no_inbox_channels',
+              'Your chosen clients have no YouTube, Instagram or Threads channels'
+            )
+          : t(
+              'inbox_no_channels',
+              'Connect a YouTube, Instagram or Threads channel to see its comments here'
+            )}
       </div>
     );
   }

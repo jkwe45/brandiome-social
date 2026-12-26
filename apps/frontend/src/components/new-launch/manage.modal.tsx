@@ -79,9 +79,11 @@ import {
   MediaSettingsSection,
   useMediaSettingsValues,
 } from '@gitroom/frontend/components/new-launch/media.settings.section';
+import { useAiOn } from '@gitroom/frontend/components/ai/ai';
 
 export const ManageModal: FC<AddEditModalProps> = (props) => {
   const { aiEnabled } = useVariables();
+  const aiOn = useAiOn();
   const t = useT();
   const fetch = useFetch();
   const ref = useRef(null);
@@ -1523,7 +1525,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
           />
         </BottomSheet>
       )}
-      {aiEnabled && (
+      {aiOn && (
         <CopilotPopup
           className="!bottom-[140px] mobile:!z-[460] mobile:!bottom-[112px]"
           hitEscapeToClose={false}

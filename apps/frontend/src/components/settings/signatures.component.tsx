@@ -13,6 +13,7 @@ import { Select } from '@gitroom/react/form/select';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 export const SignaturesComponent: FC<{
   appendSignature?: (value: string) => void;
 }> = (props) => {
@@ -20,6 +21,8 @@ export const SignaturesComponent: FC<{
   const fetch = useFetch();
   const modal = useModals();
   const toaster = useToaster();
+  // signatures are shared, a limited member only uses them
+  const limited = useLimited();
   const load = useCallback(async () => {
     return (await fetch('/signatures')).json();
   }, []);
@@ -72,7 +75,9 @@ export const SignaturesComponent: FC<{
           {!!data?.length && (
             <div
               className={`grid ${
-                !!appendSignature
+                limited
+                  ? 'grid-cols-[1fr,1fr,1fr]'
+                  : !!appendSignature
                   ? 'grid-cols-[1fr,1fr,1fr,1fr,1fr]'
                   : 'grid-cols-[1fr,1fr,1fr,1fr]'
               } mobile:grid-cols-1 w-full gap-y-[10px] mobile:gap-y-[8px]`}
@@ -86,10 +91,16 @@ export const SignaturesComponent: FC<{
                   {t('actions', 'Actions')}
                 </div>
               )}
-              <div className="text-center mobile:hidden">{t('edit', 'Edit')}</div>
-              <div className="text-center mobile:hidden">
-                {t('delete', 'Delete')}
-              </div>
+              {!limited && (
+                <>
+                  <div className="text-center mobile:hidden">
+                    {t('edit', 'Edit')}
+                  </div>
+                  <div className="text-center mobile:hidden">
+                    {t('delete', 'Delete')}
+                  </div>
+                </>
+              )}
               {data?.map((p: any) => (
                 // a row of the table, a card on phones
                 <div
@@ -119,41 +130,47 @@ export const SignaturesComponent: FC<{
                       </Button>
                     </div>
                   )}
-                  <div className="flex justify-center mobile:flex-1">
-                    <div className="mobile:w-full">
-                      <Button
-                        className="mobile:w-full mobile:px-[12px]"
-                        onClick={addSignature(p)}
-                      >
-                        {t('edit', 'Edit')}
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="flex justify-center mobile:flex-1">
-                    <div className="mobile:w-full">
-                      <Button
-                        className="mobile:w-full mobile:px-[12px]"
-                        onClick={deleteSignature(p)}
-                      >
-                        {t('delete', 'Delete')}
-                      </Button>
-                    </div>
-                  </div>
+                  {!limited && (
+                    <>
+                      <div className="flex justify-center mobile:flex-1">
+                        <div className="mobile:w-full">
+                          <Button
+                            className="mobile:w-full mobile:px-[12px]"
+                            onClick={addSignature(p)}
+                          >
+                            {t('edit', 'Edit')}
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="flex justify-center mobile:flex-1">
+                        <div className="mobile:w-full">
+                          <Button
+                            className="mobile:w-full mobile:px-[12px]"
+                            onClick={deleteSignature(p)}
+                          >
+                            {t('delete', 'Delete')}
+                          </Button>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               ))}
             </div>
           )}
-          <div>
-            <Button
-              onClick={addSignature()}
-              className={clsx(
-                (data?.length || 0) > 0 && 'my-[16px]',
-                'mobile:w-full'
-              )}
-            >
-              {t('add_a_signature', 'Add a signature')}
-            </Button>
-          </div>
+          {!limited && (
+            <div>
+              <Button
+                onClick={addSignature()}
+                className={clsx(
+                  (data?.length || 0) > 0 && 'my-[16px]',
+                  'mobile:w-full'
+                )}
+              >
+                {t('add_a_signature', 'Add a signature')}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>

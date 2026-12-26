@@ -42,6 +42,9 @@ import { RealIP } from 'nestjs-real-ip';
 import { ExtractContentService } from '@gitroom/nestjs-libraries/openai/extract.content.service';
 import { LinkPreviewDto } from '@gitroom/nestjs-libraries/dtos/posts/link.preview.dto';
 
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @ApiTags('Posts')
 @Controller('/posts')
 export class PostsController {
@@ -149,38 +152,53 @@ export class PostsController {
   @Get('/')
   async getPosts(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: GetPostsDto
+    @Query() query: GetPostsDto,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._postsService.getPostsMinified(org.id, query);
+    return this._postsService.getPostsMinified(org.id, query, scope);
   }
 
   @Get('/find-slot')
-  async findSlot(@GetOrgFromRequest() org: Organization) {
-    return { date: await this._postsService.findFreeDateTime(org.id) };
+  async findSlot(
+    @GetOrgFromRequest() org: Organization,
+    @GetMemberScope() scope?: MemberScope
+  ) {
+    return {
+      date: await this._postsService.findFreeDateTime(
+        org.id,
+        undefined,
+        scope
+      ),
+    };
   }
 
   @Get('/find-slot/:id')
   async findSlotIntegration(
     @GetOrgFromRequest() org: Organization,
-    @Param('id') id?: string
+    @Param('id') id?: string,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return { date: await this._postsService.findFreeDateTime(org.id, id) };
+    return {
+      date: await this._postsService.findFreeDateTime(org.id, id, scope),
+    };
   }
 
   @Get('/list')
   async getPostsList(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: GetPostsListDto
+    @Query() query: GetPostsListDto,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._postsService.getPostsList(org.id, query);
+    return this._postsService.getPostsList(org.id, query, scope);
   }
 
   @Get('/search')
   searchPosts(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: SearchPostsDto
+    @Query() query: SearchPostsDto,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._postsService.searchPosts(org.id, query);
+    return this._postsService.searchPosts(org.id, query, scope);
   }
 
   @Get('/link-preview')
@@ -193,9 +211,10 @@ export class PostsController {
   @Get('/old')
   oldPosts(
     @GetOrgFromRequest() org: Organization,
-    @Query('date') date: string
+    @Query('date') date: string,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._postsService.getOldPosts(org.id, date);
+    return this._postsService.getOldPosts(org.id, date, scope);
   }
 
   @Get('/group/:group/debug-export')
@@ -213,9 +232,10 @@ export class PostsController {
   @Get('/group/:group')
   getPostsByGroup(
     @GetOrgFromRequest() org: Organization,
-    @Param('group') group: string
+    @Param('group') group: string,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._postsService.getPostsByGroup(org.id, group);
+    return this._postsService.getPostsByGroup(org.id, group, scope);
   }
 
   @Get('/:id')
@@ -292,11 +312,16 @@ export class PostsController {
   async generatePosts(
     @GetOrgFromRequest() org: Organization,
     @Body() body: GeneratorDto,
-    @Res({ passthrough: false }) res: Response
+    @Res({ passthrough: false }) res: Response,
+    @GetUserFromRequest() user: User
   ) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     try {
-      for await (const event of this._agentGraphService.start(org.id, body)) {
+      for await (const event of this._agentGraphService.start(
+        org.id,
+        body,
+        user.id
+      )) {
         res.write(JSON.stringify(event) + '\n');
       }
     } catch (err) {

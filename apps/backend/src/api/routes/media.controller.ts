@@ -16,7 +16,7 @@ import {
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { Request, Response } from 'express';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
-import { Organization } from '@prisma/client';
+import { Organization, User } from '@prisma/client';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { ApiTags } from '@nestjs/swagger';
 import handleR2Upload from '@gitroom/nestjs-libraries/upload/r2.uploader';
@@ -27,6 +27,11 @@ import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
 import { VideoDto } from '@gitroom/nestjs-libraries/dtos/videos/video.dto';
 import { VideoFunctionDto } from '@gitroom/nestjs-libraries/dtos/videos/video.function.dto';
+
+import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
+
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 
 @ApiTags('Media')
 @Controller('/media')
@@ -45,10 +50,11 @@ export class MediaController {
   @Post('/generate-video')
   generateVideo(
     @GetOrgFromRequest() org: Organization,
-    @Body() body: VideoDto
+    @Body() body: VideoDto,
+    @GetUserFromRequest() user: User
   ) {
     console.log('hello');
-    return this._mediaService.generateVideo(org, body);
+    return this._mediaService.generateVideo(org, body, user.id);
   }
 
   @Post('/generate-image')
@@ -97,7 +103,8 @@ export class MediaController {
   async generateImageFromText(
     @GetOrgFromRequest() org: Organization,
     @Req() req: Request,
-    @Body('prompt') prompt: string
+    @Body('prompt') prompt: string,
+    @GetUserFromRequest() user: User
   ) {
     const image = await this.generateImage(org, req, prompt, true);
     if (!image) {
@@ -109,7 +116,9 @@ export class MediaController {
     const media = await this._mediaService.saveFile(
       org.id,
       file.split('/').pop(),
-      file
+      file,
+      undefined,
+      user.id
     );
     await this._subscriptionService.linkCreditsToMedia(
       org.id,
@@ -124,7 +133,8 @@ export class MediaController {
   @UseInterceptors(FileInterceptor('file', streamUploadOptions()))
   async uploadServer(
     @GetOrgFromRequest() org: Organization,
-    @UploadedFile() file: Express.Multer.File
+    @UploadedFile() file: Express.Multer.File,
+    @GetUserFromRequest() user: User
   ) {
     if (!file) {
       throw new BadRequestException('No file provided');
@@ -133,7 +143,8 @@ export class MediaController {
       org.id,
       file.filename,
       file.path,
-      file.originalname
+      file.originalname,
+      user.id
     );
   }
 
@@ -151,7 +162,8 @@ export class MediaController {
     @GetOrgFromRequest() org: Organization,
     @UploadedFile('file') file: Express.Multer.File,
     @Body('preventSave') preventSave: string = 'false',
-    @Body('creditIds') creditIds?: string
+    @Body('creditIds') creditIds?: string,
+    @GetUserFromRequest() user?: User
   ) {
     if (!file) {
       throw new BadRequestException('No file provided');
@@ -165,7 +177,8 @@ export class MediaController {
       org.id,
       file.filename,
       file.path,
-      file.originalname
+      file.originalname,
+      user?.id
     );
 
     // the AI images the design editor generated and kept in this design
@@ -185,7 +198,8 @@ export class MediaController {
     @GetOrgFromRequest() org: Organization,
     @Req() req: Request,
     @Res() res: Response,
-    @Param('endpoint') endpoint: string
+    @Param('endpoint') endpoint: string,
+    @GetUserFromRequest() user: User
   ) {
     const upload = await handleR2Upload(endpoint, req, res, org.id);
     // a rejected or failed completion has already answered with its own status
@@ -202,7 +216,8 @@ export class MediaController {
       name,
       // @ts-ignore
       upload.Location,
-      originalName || undefined
+      originalName || undefined,
+      user.id
     );
 
     res.status(200).json({ ...upload, saved: saveFile });
@@ -220,9 +235,10 @@ export class MediaController {
   getMedia(
     @GetOrgFromRequest() org: Organization,
     @Query('page') page: number,
-    @Query('search') search?: string
+    @Query('search') search?: string,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._mediaService.getMedia(org.id, page, search);
+    return this._mediaService.getMedia(org.id, page, search, scope?.userId);
   }
 
   @Get('/video-options')

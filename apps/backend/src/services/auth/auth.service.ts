@@ -103,7 +103,15 @@ export class AuthService {
     body: CreateOrgUserDto | LoginUserDto,
     ip: string,
     userAgent: string,
-    addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string },
+    addToOrg?:
+      | boolean
+      | {
+          orgId: string;
+          role: 'USER' | 'ADMIN';
+          id: string;
+          limited?: boolean;
+          clientIds?: string[];
+        },
     pixel?: ReturnType<TrackService['identify']>,
     inviteToken?: string
   ) {
@@ -146,7 +154,8 @@ export class AuthService {
                 create.users[0].user.id,
                 addToOrg.id,
                 addToOrg.orgId,
-                addToOrg.role
+                addToOrg.role,
+                addToOrg
               )
             : false;
 
@@ -176,7 +185,8 @@ export class AuthService {
               user.id,
               addToOrg.id,
               addToOrg.orgId,
-              addToOrg.role
+              addToOrg.role,
+              addToOrg
             )
           : false;
 
@@ -202,7 +212,8 @@ export class AuthService {
             user.id,
             addToOrg.id,
             addToOrg.orgId,
-            addToOrg.role
+            addToOrg.role,
+            addToOrg
           )
         : false;
     return { addedOrg, jwt: await this.jwt(user) };
@@ -230,6 +241,9 @@ export class AuthService {
         role: 'USER' | 'ADMIN';
         orgId: string;
         id: string;
+        // the limit the invitation was signed with
+        limited?: boolean;
+        clientIds?: string[];
       };
     } catch (err) {
       return false;
@@ -598,7 +612,15 @@ export class AuthService {
     redirectUri?: string,
     state?: string,
     stateCookie?: string,
-    addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string }
+    addToOrg?:
+      | boolean
+      | {
+          orgId: string;
+          role: 'USER' | 'ADMIN';
+          id: string;
+          limited?: boolean;
+          clientIds?: string[];
+        }
   ) {
     // the mobile app keeps no cookies and passes the backend's mobile callback
     // as redirect_uri, the web flow never passes one, so the state nonce is
@@ -632,7 +654,8 @@ export class AuthService {
               checkExists.id,
               addToOrg.id,
               addToOrg.orgId,
-              addToOrg.role
+              addToOrg.role,
+              addToOrg
             )
           : false;
       return { jwt: await this.jwt(checkExists), addedOrg };

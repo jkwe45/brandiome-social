@@ -45,6 +45,9 @@ import { ReviewAskBanner } from '@gitroom/frontend/components/launches/review.as
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { Input } from '@gitroom/react/form/input';
 import { Button } from '@gitroom/react/form/button';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
+import { NoChannelsForYou } from '@gitroom/frontend/components/client-access/access.notice';
+import { HealthLoadError } from '@gitroom/frontend/components/channel-health/health.load.error';
 
 export const SVGLine = () => {
   return (
@@ -219,6 +222,7 @@ export const MenuGroupComponent: FC<
   const t = useT();
   const modals = useModals();
   const toaster = useToaster();
+  const limited = useLimited();
   const [isOpen, setIsOpen] = useState(
     !!+(localStorage.getItem(group.name + '_isOpen') || '1')
   );
@@ -263,7 +267,9 @@ export const MenuGroupComponent: FC<
       },
       monitor
     ) => {
-      changeItemGroup(item.id, group.id);
+      if (!limited) {
+        changeItemGroup(item.id, group.id);
+      }
     },
     collect: (monitor) => ({
       isOver: !!monitor.isOver(),
@@ -301,7 +307,7 @@ export const MenuGroupComponent: FC<
           >
             {group.name}
           </div>
-          {!collapsed && (
+          {!collapsed && !limited && (
             <div
               className="hidden group-hover:block hover:opacity-70"
               onClick={editGroupName}
@@ -355,9 +361,12 @@ export const MenuComponent: FC<
   } = props;
   const user = useUser();
   const t = useT();
+  const limited = useLimited();
   const reconnectSuggested = useReconnectSuggested('calendar');
   const [collected, drag, dragPreview] = useDrag(() => ({
     type: 'menu',
+    // moving a channel to another client
+    canDrag: !limited,
     item: {
       id: integration.id,
     },
@@ -505,7 +514,13 @@ export const LaunchesComponent = () => {
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
   const [channelsOpen, setChannelsOpen] = useState(false);
   const mode = useThemeMode();
-  const { isLoading, data: integrations, mutate } = useIntegrationList();
+  const limited = !!user?.limited;
+  const {
+    isLoading,
+    data: integrations,
+    mutate,
+    error,
+  } = useIntegrationList();
 
   const totalNonDisabledChannels = useMemo(() => {
     return (
@@ -606,6 +621,8 @@ export const LaunchesComponent = () => {
                 identifier={integration.identifier}
                 gotoUrl={(url: string) => router.push(url)}
                 variables={integration.customFields || []}
+                // a new connection is refused to a limited member
+                refresh={limited ? integration.internalId : undefined}
               />
             ),
           });
@@ -667,10 +684,20 @@ export const LaunchesComponent = () => {
     );
   }
 
+  if (limited && !integrations?.length) {
+    return error ? (
+      <div className="bg-newBgColorInner flex flex-1 flex-col items-center justify-center p-[20px]">
+        <HealthLoadError retry={mutate} />
+      </div>
+    ) : (
+      <NoChannelsForYou />
+    );
+  }
+
   // @ts-ignore
   return (
     <DNDProvider>
-      <Onboarding />
+      {!limited && <Onboarding />}
       <ChannelsAfterPayment integrations={integrations} />
       <HubspotInstalled />
       <CalendarWeekProvider integrations={sortedIntegrations}>
@@ -743,10 +770,13 @@ export const LaunchesComponent = () => {
               </div>
             </div>
             <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
-              <AddProviderButton update={() => update(true)} />
+              {!limited && (
+                <AddProviderButton update={() => update(true)} />
+              )}
               <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
                 {sortedIntegrations?.length > 0 && <NewPost />}
                 {sortedIntegrations?.length > 0 &&
+                  !limited &&
                   user?.tier?.ai &&
                   billingEnabled &&
                   aiEnabled && <GeneratorComponent />}
@@ -827,7 +857,7 @@ export const LaunchesComponent = () => {
             {sortedIntegrations?.length > 0 ? (
               <>
                 <NewPost />
-                {user?.tier?.ai && billingEnabled && aiEnabled && (
+                {!limited && user?.tier?.ai && billingEnabled && aiEnabled && (
                   <GeneratorComponent />
                 )}
               </>

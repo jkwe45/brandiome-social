@@ -17,7 +17,15 @@ export class NotificationService {
     private _temporalService: TemporalService
   ) {}
 
-  getMainPageCount(organizationId: string, userId: string) {
+  // a notification names no channel, so a limited member gets none
+  async getMainPageCount(
+    organizationId: string,
+    userId: string,
+    limited = false
+  ) {
+    if (limited) {
+      return { total: 0 };
+    }
     return this._notificationRepository.getMainPageCount(
       organizationId,
       userId
@@ -31,7 +39,14 @@ export class NotificationService {
     );
   }
 
-  getNotifications(organizationId: string, userId: string) {
+  async getNotifications(
+    organizationId: string,
+    userId: string,
+    limited = false
+  ) {
+    if (limited) {
+      return { lastReadNotifications: new Date(), notifications: [] };
+    }
     return this._notificationRepository.getNotifications(
       organizationId,
       userId

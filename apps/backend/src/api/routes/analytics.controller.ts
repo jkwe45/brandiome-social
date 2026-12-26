@@ -11,6 +11,9 @@ import {
   AnalyticsRangeDto,
 } from '@gitroom/nestjs-libraries/dtos/analytics/analytics.dto';
 
+import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
+import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+
 @ApiTags('Analytics')
 @Controller('/analytics')
 export class AnalyticsController {
@@ -24,9 +27,15 @@ export class AnalyticsController {
   @Get('/overview')
   async getOverview(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: AnalyticsRangeDto
+    @Query() query: AnalyticsRangeDto,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._analyticsService.overview(org.id, query.date);
+    return this._analyticsService.overview(
+      org.id,
+      query.date,
+      undefined,
+      scope
+    );
   }
 
   @Get('/overview/:integration')
@@ -41,15 +50,21 @@ export class AnalyticsController {
   @Get('/posts')
   async getPosts(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: AnalyticsPostsDto
+    @Query() query: AnalyticsPostsDto,
+    @GetMemberScope() scope?: MemberScope
   ) {
-    return this._analyticsService.posts(org.id, {
-      days: query.date,
-      page: query.page || 0,
-      sort: query.sort || 'date',
-      dir: query.dir || 'desc',
-      integrationId: query.integration,
-    });
+    return this._analyticsService.posts(
+      org.id,
+      {
+        days: query.date,
+        page: query.page || 0,
+        sort: query.sort || 'date',
+        dir: query.dir || 'desc',
+        integrationId: query.integration,
+      },
+      undefined,
+      scope
+    );
   }
 
   @Get('/posts/metrics')
@@ -63,12 +78,15 @@ export class AnalyticsController {
   @Get('/posts/export')
   async getPostsExport(
     @GetOrgFromRequest() org: Organization,
-    @Query() query: AnalyticsPostsDto
+    @Query() query: AnalyticsPostsDto,
+    @GetMemberScope() scope?: MemberScope
   ) {
     return this._analyticsService.exportPosts(
       org.id,
       query.date,
-      query.integration
+      query.integration,
+      undefined,
+      scope
     );
   }
 

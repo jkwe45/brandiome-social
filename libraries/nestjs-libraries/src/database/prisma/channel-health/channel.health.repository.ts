@@ -1,3 +1,7 @@
+import {
+  channelsOf,
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { Injectable } from '@nestjs/common';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { PostFailureOutcome, PostFailureReason } from './failure.types';
@@ -82,9 +86,18 @@ export class ChannelHealthRepository {
     return this._failure.model.postFailure.findUnique({ where: { id } });
   }
 
-  findRecentFailures(organizationId: string, since: Date, take: number) {
+  findRecentFailures(
+    organizationId: string,
+    since: Date,
+    take: number,
+    channelIds?: string[]
+  ) {
     return this._failure.model.postFailure.findMany({
-      where: { organizationId, createdAt: { gte: since } },
+      where: {
+        organizationId,
+        createdAt: { gte: since },
+        ...(channelIds ? { integrationId: { in: channelIds } } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       take,
     });
@@ -125,9 +138,9 @@ export class ChannelHealthRepository {
     });
   }
 
-  findChannels(organizationId: string) {
+  findChannels(organizationId: string, scope?: MemberScope) {
     return this._integration.model.integration.findMany({
-      where: { ...live, organizationId },
+      where: { ...live, organizationId, ...channelsOf(scope) },
       orderBy: { createdAt: 'asc' },
       select: channelSelect,
     });

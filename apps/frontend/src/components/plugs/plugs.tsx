@@ -15,8 +15,10 @@ import { PlugsContext } from '@gitroom/frontend/components/plugs/plugs.context';
 import { Plug } from '@gitroom/frontend/components/plugs/plug';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 export const Plugs = () => {
   const fetch = useFetch();
+  const limited = useLimited();
   const router = useRouter();
   const [current, setCurrent] = useState(0);
   const [refresh, setRefresh] = useState(false);
@@ -106,12 +108,14 @@ export const Plugs = () => {
               'You have to add: X, LinkedIn Page, Threads or Bluesky'
             )}
           </div>
-          <Button onClick={() => router.push('/launches')}>
-            {t(
-              'go_to_the_calendar_to_add_channels',
-              'Go to the calendar to add channels'
-            )}
-          </Button>
+          {!limited && (
+            <Button onClick={() => router.push('/launches')}>
+              {t(
+                'go_to_the_calendar_to_add_channels',
+                'Go to the calendar to add channels'
+              )}
+            </Button>
+          )}
         </div>
       ) : (
         <>

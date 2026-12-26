@@ -1,3 +1,7 @@
+import {
+  channelsOf,
+  MemberScope,
+} from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
@@ -22,9 +26,9 @@ const channelSelect = {
 export const INBOX_REREAD_AFTER = 25 * 24 * 3600_000;
 
 // every read is of one organization and never of a deleted channel
-const ofOrganization = (organizationId: string) => ({
+const ofOrganization = (organizationId: string, scope?: MemberScope) => ({
   organizationId,
-  integration: { deletedAt: null as Date | null },
+  integration: { deletedAt: null as Date | null, ...channelsOf(scope) },
 });
 
 // A comment that waits for an answer. The one definition: counters, the state
@@ -79,9 +83,14 @@ export class InboxRepository {
     });
   }
 
-  getChannels(organizationId: string, providers: string[]) {
+  getChannels(
+    organizationId: string,
+    providers: string[],
+    scope?: MemberScope
+  ) {
     return this._integrations.model.integration.findMany({
       where: {
+        ...channelsOf(scope),
         organizationId,
         providerIdentifier: { in: providers },
         type: 'social',
@@ -332,10 +341,11 @@ export class InboxRepository {
   async getPostGroups(
     organizationId: string,
     integrationId?: string,
-    postId?: string
+    postId?: string,
+    memberScope?: MemberScope
   ) {
     const scope = {
-      ...ofOrganization(organizationId),
+      ...ofOrganization(organizationId, memberScope),
       isOwn: false,
       ...(integrationId ? { integrationId } : {}),
       ...(postId ? { postId } : {}),
@@ -504,10 +514,10 @@ export class InboxRepository {
     return claimed;
   }
 
-  async getWaitingCounts(organizationId: string) {
+  async getWaitingCounts(organizationId: string, scope?: MemberScope) {
     const groups = await this._items.model.inboxItem.groupBy({
       by: ['integrationId'],
-      where: { ...ofOrganization(organizationId), ...INBOX_WAITING },
+      where: { ...ofOrganization(organizationId, scope), ...INBOX_WAITING },
       _count: { _all: true },
     });
     return Object.fromEntries(

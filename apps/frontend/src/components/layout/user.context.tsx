@@ -22,6 +22,7 @@ export const UserContext = createContext<
       allowTrial: boolean;
       isTrailing: boolean;
       streakSince: string | null;
+      limited?: boolean;
     })
 >(undefined);
 // the plan of the organization, with what a grant or the edited free plan add

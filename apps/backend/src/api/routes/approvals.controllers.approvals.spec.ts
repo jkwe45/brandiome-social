@@ -10,6 +10,7 @@ import {
   setup,
 } from '@gitroom/nestjs-libraries/database/prisma/approvals/test.approvals.db';
 import { CHECK_POLICIES_KEY } from '@gitroom/backend/services/auth/permissions/permissions.ability';
+import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.service';
 import { ApprovalsController } from './approvals.controller';
 import { PublicApprovalsController } from './public.approvals.controller';
 
@@ -37,6 +38,8 @@ describe.skipIf(!databaseUrl)('approval routes (Postgres)', () => {
       providers: [
         { provide: ApprovalsService, useValue: ctx.team },
         { provide: ApprovalReviewService, useValue: ctx.review },
+        // only asked for a limited member
+        { provide: ClientAccessService, useValue: {} },
       ],
     }).compile();
     app = module.createNestApplication({ logger: false });

@@ -191,7 +191,8 @@ describe('posts', () => {
       expect.objectContaining({
         skip: 2 * POSTS_PAGE_SIZE,
         take: POSTS_PAGE_SIZE,
-      })
+      }),
+      undefined
     );
     expect(result.pages).toBe(3);
     expect(result.posts[0].content).toHaveLength(200);

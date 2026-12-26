@@ -13,9 +13,11 @@ import { ChannelList } from '@gitroom/frontend/components/channel-health/channel
 import { FailureList } from '@gitroom/frontend/components/channel-health/failure.list';
 import { TelegramCard } from '@gitroom/frontend/components/channel-health/telegram.card';
 import { HealthLoadError } from '@gitroom/frontend/components/channel-health/health.load.error';
+import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 
 export const ChannelHealth = () => {
   const t = useT();
+  const limited = useLimited();
   const health = useChannelHealth();
   const failed = useChannelFailures();
   const channels = health.data?.channels;
@@ -54,9 +56,16 @@ export const ChannelHealth = () => {
         ) : !channels.length ? (
           <div className="text-[14px] text-textItemBlur py-[12px]">
             {t('health_no_channels', 'No channels yet.')}{' '}
-            <Link href="/launches" className="text-btnPrimary underline">
-              {t('health_add_channel', 'Add a channel in the calendar')}
-            </Link>
+            {limited ? (
+              t(
+                'client_access_no_channels_text',
+                'You see only the channels of the clients chosen for you, and there are none. Ask an administrator to add a channel to your client or to change your access.'
+              )
+            ) : (
+              <Link href="/launches" className="text-btnPrimary underline">
+                {t('health_add_channel', 'Add a channel in the calendar')}
+              </Link>
+            )}
           </div>
         ) : (
           <ChannelList channels={channels} hasFailures={!!failures?.length} />
