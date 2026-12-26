@@ -54,6 +54,7 @@ describe('siteAddresses', () => {
   it('keeps the configured values on the main host', () => {
     expect(siteAddresses('app.example.com')).toEqual({
       backendUrl: `${MAIN}/api`,
+      otherSiteUrl: RU,
       frontEndUrl: MAIN,
       mcpUrl: undefined,
     });
@@ -62,6 +63,7 @@ describe('siteAddresses', () => {
   it('is same origin on the Russian host, MCP stays on the main one', () => {
     expect(siteAddresses('app.example.ru')).toEqual({
       backendUrl: `${RU}/api`,
+      otherSiteUrl: MAIN,
       frontEndUrl: RU,
       mcpUrl: `${MAIN}/api`,
     });

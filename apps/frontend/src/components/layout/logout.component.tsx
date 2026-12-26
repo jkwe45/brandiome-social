@@ -6,10 +6,11 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { setCookie } from '@gitroom/frontend/components/layout/layout.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { otherSiteAnswers } from '@gitroom/frontend/components/auth/other.site.login';
 import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
 export const LogoutComponent: FC<{ isShort?: boolean }> = ({ isShort }) => {
   const fetch = useFetch();
-  const { isSecured } = useVariables();
+  const { isSecured, otherSiteUrl } = useVariables();
   const t = useT();
 
   const logout = useCallback(async () => {
@@ -29,7 +30,11 @@ export const LogoutComponent: FC<{ isShort?: boolean }> = ({ isShort }) => {
           method: 'POST',
         });
       }
-      window.location.href = '/';
+      // the session of the second address ends too, then back to this site
+      window.location.href =
+        otherSiteUrl && (await otherSiteAnswers(otherSiteUrl))
+          ? `${otherSiteUrl}/auth/logout?from=site`
+          : '/';
     }
   }, []);
   return (

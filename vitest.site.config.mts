@@ -20,6 +20,7 @@ export default defineConfig({
       include: [
         'libraries/helpers/src/subdomain/site.ts',
         'apps/frontend/src/proxy.ts',
+        'apps/backend/src/api/routes/site.login.controller.ts',
         'apps/frontend/src/components/launches/callback.params.ts',
         'apps/backend/src/services/auth/client-access/connect.state.ts',
       ],

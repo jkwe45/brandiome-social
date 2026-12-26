@@ -134,3 +134,43 @@ describe('redirects into the app', () => {
     );
   });
 });
+
+describe('signing out', () => {
+  const signedIn = { cookie: 'auth=jwt; showorg=o; impersonate=i' };
+
+  it('ends the session here and does not take the other one back', async () => {
+    const response = await visit(`${MAIN}/auth/logout`, signedIn);
+    expect(response.headers.get('location')).toBe(`${MAIN}/auth/login`);
+    expect(response.cookies.get('auth')?.value).toBe('');
+    expect(response.cookies.get('site_checked')?.value).toBe('1');
+  });
+
+  it('returns to the address that started it', async () => {
+    const response = await visit(`${RU}/auth/logout?from=site`, signedIn);
+    expect(response.headers.get('location')).toBe(`${MAIN}/`);
+    for (const name of ['auth', 'showorg', 'impersonate']) {
+      expect(response.cookies.get(name)?.value).toBe('');
+    }
+  });
+});
+
+describe('with registration closed', () => {
+  beforeEach(() => vi.stubEnv('DISABLE_REGISTRATION', 'true'));
+
+  it('opens the sign-in form for a page of the app', async () => {
+    expect(await location(visit(`${RU}/settings?tab=team`))).toBe(
+      `${RU}/auth/login?tab=team`
+    );
+  });
+
+  it('leaves provider sign-ins and invitations on their way', async () => {
+    expect(
+      await location(
+        visit(`${RU}/integrations/social/youtube?code=c&state=login-x&scope=google`)
+      )
+    ).toContain(`${RU}/auth?code=c`);
+    expect(
+      await location(visit(`${RU}/launches`, { cookie: 'accessinvite=t' }))
+    ).toBe(`${RU}/auth`);
+  });
+});

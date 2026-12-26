@@ -7,7 +7,9 @@ import {
   isMainHost,
   isRussianHost,
   isRussianLoginState,
+  otherSite,
   russianOrigin,
+  SITE_CHECKED_COOKIE,
   toRussianSite,
 } from '@gitroom/helpers/subdomain/site';
 import acceptLanguage from 'accept-language';
@@ -116,21 +118,30 @@ export async function proxy(request: NextRequest) {
 
   // If the URL is logout, delete the cookie and redirect to login
   if (nextUrl.href.indexOf('/auth/logout') > -1) {
+    // the other address signed out and sends the visitor through this one
+    const other =
+      nextUrl.searchParams.get('from') === 'site' ? otherSite(host) : undefined;
     const response = NextResponse.redirect(
-      new URL('/auth/login', nextUrl.href)
+      other ? `${other}/` : new URL('/auth/login', nextUrl.href)
     );
-    response.cookies.set('auth', '', {
+    const options = {
       path: '/',
       ...(!process.env.NOT_SECURED
         ? {
             secure: true,
             httpOnly: true,
-            sameSite: false,
+            sameSite: false as const,
           }
         : {}),
-      maxAge: -1,
       domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
-    });
+    };
+    for (const name of other ? ['auth', 'showorg', 'impersonate'] : ['auth']) {
+      response.cookies.set(name, '', { ...options, maxAge: -1 });
+    }
+    if (!other && otherSite(host)) {
+      // or the login page would sign the person in again from there
+      response.cookies.set(SITE_CHECKED_COOKIE, '1', { ...options, maxAge: 60 });
+    }
     return response;
   }
 
@@ -145,6 +156,15 @@ export async function proxy(request: NextRequest) {
   const org = nextUrl.searchParams.get('org');
   const url = new URL(nextUrl).search;
   if (!nextUrl.pathname.startsWith('/auth') && !authCookie) {
+    // with registration closed the sign-up page only sends people to sign in
+    if (
+      process.env.DISABLE_REGISTRATION === 'true' &&
+      !invited &&
+      !org &&
+      !nextUrl.searchParams.has('code')
+    ) {
+      return NextResponse.redirect(new URL(`/auth/login${url}`, nextUrl.href));
+    }
     const providers = ['google', 'settings'];
     const findIndex = providers.find((p) => nextUrl.href.indexOf(p) > -1);
     const additional = !findIndex

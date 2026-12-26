@@ -640,10 +640,11 @@ export class AuthService {
     if (!user || !user.id) {
       throw new HttpException('Sign-in expired, please sign in again', 400);
     }
-    const checkExists = await this._userService.getUserByProvider(
-      user.id,
-      provider as Provider
-    );
+    const checkExists =
+      (await this._userService.getUserByProvider(
+        user.id,
+        provider as Provider
+      )) || (await this.passwordAccountOf(user));
     if (checkExists) {
       // Existing user signing in via OAuth while holding a valid team invite.
       // This path bypasses routeAuth, so join the inviting org here too (OAuth
@@ -662,6 +663,58 @@ export class AuthService {
     }
 
     return { token: await this.storeProviderToken(provider, token) };
+  }
+
+  // The account made with an email and a password, when both sides confirmed
+  // the same address: the provider vouches for it, and the account was
+  // activated by a letter. Without letters anyone could have taken the address
+  private async passwordAccountOf(user: {
+    email: string;
+    emailVerified?: boolean;
+  }) {
+    if (!user.email || !user.emailVerified || !this._emailService.hasProvider()) {
+      return null;
+    }
+    const account = await this._userService.getUserByEmail(
+      user.email.toLowerCase()
+    );
+    return account?.activated ? account : null;
+  }
+
+  // The person a session cookie belongs to, by the rules of AuthMiddleware
+  async sessionUser(token?: string) {
+    if (!token) {
+      return null;
+    }
+    try {
+      const payload = AuthChecker.verifyJWT(token) as
+        | (Partial<User> & { type?: string; iat?: number })
+        | null;
+      if (
+        typeof payload?.id !== 'string' ||
+        payload.type ||
+        payload.activated === false
+      ) {
+        return null;
+      }
+      return await this.activeUser(payload.id, payload.iat);
+    } catch {
+      return null;
+    }
+  }
+
+  // A new session, unless the password was changed since `iat` (seconds)
+  async sessionFor(userId: string, iat: number) {
+    const user = await this.activeUser(userId, iat);
+    return user && this.jwt(user);
+  }
+
+  private async activeUser(id: string, iat?: number) {
+    const user = await this._userService.getUserById(id);
+    return user?.activated &&
+      !AuthChecker.issuedBefore({ iat }, user.sessionsValidAfter)
+      ? user
+      : null;
   }
 
   private async jwt(user: User) {

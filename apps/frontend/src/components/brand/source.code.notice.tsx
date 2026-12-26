@@ -16,7 +16,12 @@ export const SourceCodeNotice = () => {
     >
       {t('ui_source_code', 'Source code')}
     </a>
-    <div>{t('ui_based_on_postiz_agpl_3_0', 'Based on Postiz, AGPL-3.0')}</div>
+    <div>
+      {t(
+        'ui_based_on_postiz_with_love',
+        'Based on Postiz (AGPL-3.0), improved with love'
+      )}
+    </div>
   </div>
 );
 };

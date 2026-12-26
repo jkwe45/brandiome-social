@@ -408,7 +408,12 @@ export class AuthController {
     );
 
     if (token) {
-      return response.json({ token });
+      // nobody has this sign-in yet: say so instead of a form that is refused
+      const register = await this._authService.canRegister(
+        provider.toUpperCase(),
+        req?.cookies?.[INVITE_COOKIE]
+      );
+      return response.json(register ? { token } : { unknownAccount: true });
     }
 
     response.cookie('auth', jwt, {

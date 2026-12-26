@@ -1,4 +1,5 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { SiteLoginController } from '@gitroom/backend/api/routes/site.login.controller';
 import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
 import { AuthService } from '@gitroom/backend/services/auth/auth.service';
 import { UsersController } from '@gitroom/backend/api/routes/users.controller';
@@ -120,6 +121,7 @@ export const authenticatedController = [
         PaymentController,
         StripeController,
         AuthController,
+        SiteLoginController,
         PublicController,
         MonitorController,
         EnterpriseController,

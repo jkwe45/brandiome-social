@@ -31,7 +31,8 @@ The public site is at `/` of both addresses (`landing/`), signed in or not. The 
 
 - `FRONTEND_URL` is the main address. The networks' redirect URLs, e-mails, webhooks, approval, connect and invitation links, uploads, MCP and OAuth discovery use it.
 - `RU_FRONTEND_URL` (optional) is the second one, Russian until a language is chosen. Unset, nothing changes. The frontend and the backend both need it. Code is in `libraries/helpers/src/subdomain/site.ts`.
-- Pages of the second address call the API on their own host. The app sets cookies for the main domain; the proxy rewrites their `Domain` there. So the sessions are separate: a person signs in once per address.
+- Pages of the second address call the API on their own host. The app sets cookies for the main domain; the proxy rewrites their `Domain` there. So each address has its own session, and the login page takes it from the other one: `/auth/site/start` → `issue` (there) → `finish`, with a one-time code (`site.login.controller.ts`). Only an address that answers is asked. Signing out in the menu ends both sessions.
+- A Google sign-in opens the account made with a password when Google confirms the same email and accounts are confirmed by letters.
 - A network returns the browser to the main address. A channel connection started on the second one is remembered by its state (`site:<state>` in Redis) and the callback page sends the browser back. A sign-in with a provider carries it in its state (`login-ru.`).
 - The payment page returns the buyer to the address they started on.
 - The proxy (`landing/Caddyfile`) lets the second address read `/uploads/*` from scripts, the design editor needs it.

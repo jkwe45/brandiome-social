@@ -28,6 +28,33 @@ export const isMainHost = (host?: string | null) =>
 export const siteOrigin = (host?: string | null) =>
   isRussianHost(host) ? russianOrigin()! : process.env.FRONTEND_URL!;
 
+// the address of the app the visitor is not on, undefined with only one
+export const otherSite = (host?: string | null) =>
+  isRussianHost(host)
+    ? parse(process.env.FRONTEND_URL)?.origin
+    : isMainHost(host)
+    ? russianOrigin()
+    : undefined;
+
+// The other address was asked for a session a moment ago
+export const SITE_CHECKED_COOKIE = 'site_checked';
+
+// A path of the app to come back to, null for anything that leads elsewhere
+export const localPath = (host?: string | null, to?: unknown) => {
+  if (typeof to !== 'string' || !to.startsWith('/') || to.length > 1000) {
+    return null;
+  }
+  const { backendUrl, frontEndUrl } = siteAddresses(host);
+  const url = parse(to.replace(/^\/*/, `${parse(frontEndUrl)?.origin}/`));
+  const api = parse(backendUrl)?.pathname.replace(/\/+$/, '');
+  return !url ||
+    url.origin !== parse(frontEndUrl)?.origin ||
+    url.pathname.startsWith('//') ||
+    (api && url.pathname.startsWith(`${api}/`))
+    ? null
+    : url.pathname + url.search;
+};
+
 // Cookies belong to one domain, so a page calls the API on its own address.
 // MCP discovery is advertised on the main address only
 export const siteAddresses = (host?: string | null) => {
@@ -38,12 +65,14 @@ export const siteAddresses = (host?: string | null) => {
       backendUrl: api,
       frontEndUrl: process.env.FRONTEND_URL!,
       mcpUrl,
+      otherSiteUrl: otherSite(host),
     };
   }
   return {
     backendUrl: russianOrigin() + new URL(api).pathname.replace(/\/+$/, ''),
     frontEndUrl: russianOrigin()!,
     mcpUrl: mcpUrl || api,
+    otherSiteUrl: otherSite(host),
   };
 };
 

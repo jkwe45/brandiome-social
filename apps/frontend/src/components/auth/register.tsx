@@ -55,6 +55,7 @@ export function Register() {
   const [state] = useState(getQuery?.get('state') || '');
   const [show, setShow] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [unknownAccount, setUnknownAccount] = useState(false);
   useEffect(() => {
     if (provider && code) {
       load();
@@ -76,7 +77,8 @@ export function Register() {
         setFailed(true);
         return;
       }
-      const { token } = await response.json();
+      const { token, unknownAccount } = await response.json();
+      setUnknownAccount(!!unknownAccount);
       if (token) {
         setCode(token);
         setShow(true);
@@ -94,6 +96,20 @@ export function Register() {
         {t(
           'sign_in_failed_try_again',
           'We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.'
+        )}
+        <br />
+        <Link className="underline hover:font-bold" href="/auth/login">
+          {t('sign_in', 'Sign In')}
+        </Link>
+      </div>
+    );
+  }
+  if (unknownAccount) {
+    return (
+      <div className="text-center flex-1">
+        {t(
+          'ui_sign_in_unknown_account',
+          'No account uses this sign-in, and registration is closed. If you have an account, sign in with its email and password.'
         )}
         <br />
         <Link className="underline hover:font-bold" href="/auth/login">

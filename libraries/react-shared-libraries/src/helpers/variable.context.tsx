@@ -16,6 +16,8 @@ interface VariableContextInterface {
   cloudflareUrl: string;
   mainUrl: string;
   frontEndUrl: string;
+  // the second address of the same app, when there is one
+  otherSiteUrl?: string;
   plontoKey: string;
   storageProvider: 'local' | 'cloudflare';
   backendUrl: string;
