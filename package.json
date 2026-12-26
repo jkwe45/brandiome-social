@@ -45,6 +45,7 @@
     "test:meta": "vitest run --config vitest.meta.config.mts",
     "test:billing": "vitest run --config vitest.billing.config.mts",
     "test:approvals": "vitest run --config vitest.approvals.config.mts",
+    "test:reports": "vitest run --config vitest.reports.config.mts",
     "test:analytics": "vitest run -c vitest.analytics.config.mts"
   },
   "dependencies": {
@@ -63,6 +64,8 @@
     "@copilotkit/runtime": "1.72.0",
     "@copilotkit/runtime-client-gql": "1.72.0",
     "@dub/analytics": "^0.0.32",
+    "@expo-google-fonts/geologica": "^0.4.2",
+    "@expo-google-fonts/onest": "^0.4.2",
     "@hookform/resolvers": "^3.3.4",
     "@langchain/community": "^1.1.27",
     "@langchain/core": "^1.1.39",
@@ -193,6 +196,7 @@
     "openai": "^6.2.0",
     "p-limit": "^3.1.0",
     "parse5": "^6.0.1",
+    "pdfkit": "^0.21.0",
     "polotno": "^3.0.0-beta.25",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
@@ -256,6 +260,7 @@
     "@types/jest": "29.5.12",
     "@types/node": "18.16.9",
     "@types/node-telegram-bot-api": "^0.64.7",
+    "@types/pdfkit": "^0.17.7",
     "@types/qrcode": "^1.5.5",
     "@types/react": "19.1.8",
     "@types/react-dom": "19.1.6",

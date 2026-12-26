@@ -74,6 +74,8 @@ import { PublicApprovalsController } from '@gitroom/backend/api/routes/public.ap
 import { ChannelHealthController } from '@gitroom/backend/api/routes/channel-health.controller';
 import { PublicTelegramAlertsController } from '@gitroom/backend/api/routes/public.telegram.alerts.controller';
 
+import { ReportsController } from '@gitroom/backend/api/routes/reports.controller';
+
 export const authenticatedController = [
   UsersController,
   AnalyticsController,
@@ -102,6 +104,7 @@ export const authenticatedController = [
   ProdamusBillingController,
   ApprovalsController,
   ChannelHealthController,
+  ReportsController,
 ];
 @Module({
   imports: [UploadModule],

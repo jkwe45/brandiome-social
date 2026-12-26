@@ -101,6 +101,18 @@ A team member picks unpublished posts and creates a link (`/approvals` routes). 
 - The schema gets `PostApproval`, `ApprovalLink`, `ApprovalLinkPost` and `ApprovalMediaAlias` (`prisma db push`).
 - Tests: `pnpm test:approvals`; the database ones need `APPROVALS_TEST_DATABASE_URL` pointing to a throwaway database with the schema (`prisma db push`).
 
+## PDF report
+
+A team member makes a PDF for a client from the analytics page: all channels, one client or one channel, 7, 30 or 90 days, in Russian or English (`/reports` routes). It carries the agency's name and logo and names no software, also not in the file properties. Making reports and changing the branding are paid-plan features (`reports` in `pricing.ts`) when limits apply; only admins change the branding, and a limited member gets reports for their clients only.
+
+- Missing is never 0. A sum over part of the channels says how many, and it is compared with the previous period only over the channels that have both values. Follower change needs two daily counts of a channel.
+- The data comes from `AnalyticsService`. `report.data.ts` turns it into a plain object and `report.pdf.ts` draws it with pdfkit and the Onest and Geologica fonts, without a browser or the network.
+- One failing platform stays in its row. Platforms get 30 seconds for channel figures and 45 in all for posts, so the answer arrives before the proxy gives up; what is late is shown as not loaded.
+- Characters the fonts lack (emoji, other scripts) and control and direction characters are left out of the drawn text.
+- The logo (PNG, JPEG or WebP by content, 2 MB) is re-encoded to PNG and kept in the database.
+- The schema gets `ReportBranding` (`prisma db push`).
+- Tests: `pnpm test:reports`; the database ones need `REPORTS_TEST_DATABASE_URL` pointing to a throwaway database with the schema.
+
 ## Meta callbacks
 
 Public endpoints for the Meta app dashboards, `<app>` is `threads` or `facebook` (`facebook` covers Facebook Pages and Instagram connected through Facebook):
@@ -142,9 +154,9 @@ In order. Nothing here is built unless it says so.
 1. Client approval by link: built, see "Client approval by link" above.
 2. Failure alerts in Telegram and channel health: built, see "Failure alerts and channel health" above.
 3. Team access per customer, enforced on the server: built, see "Staff access per client" above.
-4. MAX provider.
-5. Odnoklassniki provider.
-6. PDF report with the agency's logo.
+4. MAX provider: postponed until a client needs it.
+5. Odnoklassniki provider: postponed together with MAX.
+6. PDF report with the agency's logo: built, see "PDF report" above.
 7. Bulk scheduling from CSV, with a preview of errors.
 8. Comment automations by keyword: upstream code, off. Needs the Meta webhooks and permissions, and `automation_runs` above 0 in `pricing.ts`.
 9. AI features: upstream code, off without keys. Needs limits per plan first.

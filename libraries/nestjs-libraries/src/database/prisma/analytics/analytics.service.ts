@@ -11,7 +11,10 @@ import {
   postTotals,
 } from '@gitroom/helpers/analytics/metrics';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
-import { AnalyticsRepository } from '@gitroom/nestjs-libraries/database/prisma/analytics/analytics.repository';
+import {
+  AnalyticsRepository,
+  ChannelFilter,
+} from '@gitroom/nestjs-libraries/database/prisma/analytics/analytics.repository';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
@@ -92,24 +95,27 @@ export class AnalyticsService {
     organizationId: string,
     days: number,
     now = new Date(),
-    scope?: MemberScope
+    scope?: MemberScope,
+    filter?: ChannelFilter
   ) {
     const from = dayjs(now).subtract(days, 'day').toDate();
     const previousFrom = dayjs(now)
       .subtract(days * 2, 'day')
       .toDate();
     const [channels, posts, followers] = await Promise.all([
-      this._analyticsRepository.getChannels(organizationId, scope),
+      this._analyticsRepository.getChannels(organizationId, scope, filter),
       this._analyticsRepository.getPostDates(
         organizationId,
         previousFrom,
         now,
-        scope
+        scope,
+        filter
       ),
       this._analyticsRepository.getFollowers(
         organizationId,
         dayjs.utc(from).startOf('day').toDate(),
-        scope
+        scope,
+        filter
       ),
     ]);
     const byDay = (list: typeof posts) =>
@@ -248,6 +254,30 @@ export class AnalyticsService {
       pages: Math.ceil(total / POSTS_PAGE_SIZE),
       posts: posts.map(toPost),
     };
+  }
+
+  // The newest posts of a period, for a report on one client or channel
+  async newestPosts(
+    organizationId: string,
+    query: ChannelFilter & { days: number; take: number },
+    now = new Date(),
+    scope?: MemberScope
+  ) {
+    const { total, posts } = await this._analyticsRepository.getPosts(
+      organizationId,
+      {
+        from: dayjs(now).subtract(query.days, 'day').toDate(),
+        to: now,
+        integrationId: query.integrationId,
+        customerId: query.customerId,
+        sort: 'date',
+        dir: 'desc',
+        skip: 0,
+        take: query.take,
+      },
+      scope
+    );
+    return { total, posts: posts.map(toPost) };
   }
 
   // The numbers of a page of posts. One channel's posts one after another, so

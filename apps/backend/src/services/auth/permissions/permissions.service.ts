@@ -183,6 +183,11 @@ export class PermissionsService {
         continue;
       }
 
+      if (section === Sections.REPORTS && options.reports) {
+        can(action, section);
+        continue;
+      }
+
       if (section === Sections.AI && options.ai) {
         can(action, section);
         continue;

@@ -84,6 +84,11 @@ const getErrorMessage = (error: {
         default:
           return 'Client approval is not included in your subscription. Please upgrade your subscription to send posts for approval.';
       }
+    case Sections.REPORTS:
+      switch (error.action) {
+        default:
+          return 'PDF reports are not included in your subscription. Please upgrade your subscription to make reports.';
+      }
     case Sections.AI:
       switch (error.action) {
         default:

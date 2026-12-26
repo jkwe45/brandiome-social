@@ -45,6 +45,8 @@ async function start() {
           'reload',
           'onboarding',
           'activate',
+          // the name of a downloaded report
+          'content-disposition',
           'x-copilotkit-runtime-client-gql-version',
           ...(process.env.NOT_SECURED ? ['auth', 'showorg', 'impersonate'] : []),
         ],

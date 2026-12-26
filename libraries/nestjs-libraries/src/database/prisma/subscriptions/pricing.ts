@@ -22,6 +22,7 @@ export interface PricingInnerInterface {
   webhooks: number;
   autoPost: boolean;
   approvals: boolean; // links on which clients approve posts
+  reports: boolean; // PDF reports with the agency's own logo
 }
 export interface PricingInterface {
   [key: string]: PricingInnerInterface;
@@ -52,6 +53,7 @@ export const pricing: PricingInterface = {
     webhooks: 0,
     autoPost: false,
     approvals: false,
+    reports: false,
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
@@ -77,6 +79,7 @@ export const pricing: PricingInterface = {
     webhooks: 2,
     autoPost: true,
     approvals: true,
+    reports: true,
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
@@ -102,6 +105,7 @@ export const pricing: PricingInterface = {
     webhooks: 10,
     autoPost: true,
     approvals: true,
+    reports: true,
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
@@ -127,6 +131,7 @@ export const pricing: PricingInterface = {
     webhooks: 10,
     autoPost: true,
     approvals: true,
+    reports: true,
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
@@ -152,6 +157,7 @@ export const pricing: PricingInterface = {
     webhooks: 40,
     autoPost: true,
     approvals: true,
+    reports: true,
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,

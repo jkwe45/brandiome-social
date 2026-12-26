@@ -53,6 +53,7 @@ model Organization {
   inboxSyncs          InboxSync[]
   accessGrants        AccessGrant[]
   paymentOrders       PaymentOrder[]
+  reportBranding      ReportBranding?
 
   @@index([apiKey])
   @@index([streakSince])
@@ -2282,4 +2283,15 @@ enum PostFailureOutcome {
   NOT_PUBLISHED
   UNKNOWN
   PARTIAL
+}
+
+// The agency's own name and logo for the reports it gives to clients
+model ReportBranding {
+  id             String       @id @default(uuid())
+  organizationId String       @unique
+  name           String?
+  logo           Bytes?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }

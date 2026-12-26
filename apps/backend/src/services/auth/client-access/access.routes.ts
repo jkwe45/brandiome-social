@@ -244,6 +244,16 @@ const table: Record<string, Record<string, RouteRule>> = {
     badges: resource(query('post', 'ids', { many: 'comma' })),
     cancel: resource(param('post', 'postId')),
   },
+  ReportsController: {
+    // the organization's name and logo, no client data
+    branding: open,
+    saveBranding: denied,
+    uploadLogo: denied,
+    removeLogo: denied,
+    options: scoped(),
+    // a client is checked against the scope by the service
+    pdf: scoped(query('channel', 'integration', { optional: true })),
+  },
   ChannelHealthController: {
     channels: scoped(),
     failures: scoped(),

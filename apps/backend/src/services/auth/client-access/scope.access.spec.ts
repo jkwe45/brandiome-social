@@ -13,6 +13,8 @@ import { IntegrationsController } from '@gitroom/backend/api/routes/integrations
 import { MediaController } from '@gitroom/backend/api/routes/media.controller';
 import { NotificationsController } from '@gitroom/backend/api/routes/notifications.controller';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
+import { ReportsController } from '@gitroom/backend/api/routes/reports.controller';
+import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.service';
 import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { ClientAccessGuard } from './client.access.guard';
@@ -46,6 +48,8 @@ const routes: [string, string, unknown][] = [
   ['/approvals/links', 'ApprovalsController.links', ['link-a']],
   ['/channel-health', 'ChannelHealthController.channels', scope],
   ['/channel-health/failures', 'ChannelHealthController.failures', scope],
+  ['/reports/options', 'ReportsController.options', scope],
+  ['/reports/pdf?date=7&lang=en', 'ReportsController.pdf', scope],
 ];
 
 const hooks = [
@@ -89,10 +93,16 @@ describe('scoped routes', () => {
         MediaController,
         NotificationsController,
         PostsController,
+        ReportsController,
       ],
       providers: [
         { provide: ClientAccessService, useValue: access },
         { provide: APP_GUARD, useClass: ClientAccessGuard },
+        // the report options also ask what the plan allows
+        {
+          provide: PermissionsService,
+          useValue: { check: async () => ({ can: () => true }) },
+        },
       ],
     })
       .useMocker(() => recorder())

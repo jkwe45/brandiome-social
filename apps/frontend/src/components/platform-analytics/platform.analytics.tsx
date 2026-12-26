@@ -36,6 +36,7 @@ import {
 } from '@gitroom/frontend/components/launches/reconnect.suggested';
 import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 import { NoChannelsForYou } from '@gitroom/frontend/components/client-access/access.notice';
+import { ReportButton } from '@gitroom/frontend/components/reports/report.button';
 
 // Every provider with channel analytics, for the empty state
 const useAnalyticsProviders = (enabled: boolean) => {
@@ -318,7 +319,10 @@ export const PlatformAnalytics = () => {
               {dayjs().format(dayMonthYearFormat())}
             </div>
           </div>
-          <Segmented options={options} selected={keys} onSelect={setKey} />
+          <div className="flex items-center gap-[8px] mobile:flex-col mobile:items-stretch">
+            <ReportButton channelId={currentIntegration?.id} period={keys} />
+            <Segmented options={options} selected={keys} onSelect={setKey} />
+          </div>
         </div>
         {!!currentIntegration?.analyticsDays?.length &&
           !currentIntegration.refreshNeeded &&

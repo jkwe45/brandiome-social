@@ -10,25 +10,44 @@ interface PostsQuery {
   from: Date;
   to: Date;
   integrationId?: string;
+  customerId?: string;
   sort: 'date' | 'channel';
   dir: 'asc' | 'desc';
   skip: number;
   take: number;
 }
 
+// One client or one channel, inside what the member may see
+export interface ChannelFilter {
+  customerId?: string;
+  integrationId?: string;
+}
+
+// under AND in channelsOf, so this never replaces the member's scope
+const selected = (filter?: ChannelFilter) => ({
+  ...(filter?.customerId ? { customerId: filter.customerId } : {}),
+  ...(filter?.integrationId ? { id: filter.integrationId } : {}),
+});
+
 // What was published through this service, deleted channels aside
 const published = (
   organizationId: string,
   from: Date,
   to: Date,
-  scope?: MemberScope
+  scope?: MemberScope,
+  filter?: ChannelFilter
 ): Prisma.PostWhereInput => ({
   organizationId,
   state: 'PUBLISHED',
   deletedAt: null,
   parentPostId: null,
   publishDate: { gte: from, lte: to },
-  integration: { deletedAt: null, type: 'social', ...channelsOf(scope) },
+  integration: {
+    deletedAt: null,
+    type: 'social',
+    ...channelsOf(scope),
+    ...selected(filter),
+  },
 });
 
 @Injectable()
@@ -39,13 +58,18 @@ export class AnalyticsRepository {
     private _followers: PrismaRepository<'followerSnapshot'>
   ) {}
 
-  getChannels(organizationId: string, scope?: MemberScope) {
+  getChannels(
+    organizationId: string,
+    scope?: MemberScope,
+    filter?: ChannelFilter
+  ) {
     return this._integration.model.integration.findMany({
       where: {
         organizationId,
         deletedAt: null,
         type: 'social',
         ...channelsOf(scope),
+        ...selected(filter),
       },
       orderBy: { createdAt: 'asc' },
       select: {
@@ -57,6 +81,7 @@ export class AnalyticsRepository {
         disabled: true,
         refreshNeeded: true,
         inBetweenSteps: true,
+        customerId: true,
       },
     });
   }
@@ -65,10 +90,11 @@ export class AnalyticsRepository {
     organizationId: string,
     from: Date,
     to: Date,
-    scope?: MemberScope
+    scope?: MemberScope,
+    filter?: ChannelFilter
   ) {
     return this._post.model.post.findMany({
-      where: published(organizationId, from, to, scope),
+      where: published(organizationId, from, to, scope, filter),
       select: { integrationId: true, publishDate: true },
     });
   }
@@ -79,7 +105,9 @@ export class AnalyticsRepository {
     scope?: MemberScope
   ) {
     const where: Prisma.PostWhereInput = {
-      ...published(organizationId, query.from, query.to, scope),
+      ...published(organizationId, query.from, query.to, scope, {
+        customerId: query.customerId,
+      }),
       ...(query.integrationId ? { integrationId: query.integrationId } : {}),
     };
     const [total, posts] = await Promise.all([
@@ -129,7 +157,12 @@ export class AnalyticsRepository {
     });
   }
 
-  getFollowers(organizationId: string, since: Date, scope?: MemberScope) {
+  getFollowers(
+    organizationId: string,
+    since: Date,
+    scope?: MemberScope,
+    filter?: ChannelFilter
+  ) {
     return this._followers.model.followerSnapshot.findMany({
       where: {
         date: { gte: since },
@@ -137,6 +170,7 @@ export class AnalyticsRepository {
           organizationId,
           deletedAt: null,
           ...channelsOf(scope),
+          ...selected(filter),
         },
       },
       orderBy: { date: 'asc' },

@@ -95,6 +95,10 @@ import { TelegramAlertsWebhook } from '@gitroom/nestjs-libraries/services/telegr
 import { ClientAccessRepository } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.repository';
 import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.service';
 
+import { BrandingRepository } from '@gitroom/nestjs-libraries/database/prisma/reports/branding.repository';
+import { BrandingService } from '@gitroom/nestjs-libraries/database/prisma/reports/branding.service';
+import { ReportsService } from '@gitroom/nestjs-libraries/database/prisma/reports/reports.service';
+
 @Global()
 @Module({
   imports: [],
@@ -194,6 +198,9 @@ import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/c
     TelegramAlertsWebhook,
     ClientAccessRepository,
     ClientAccessService,
+    BrandingRepository,
+    BrandingService,
+    ReportsService,
   ],
   get exports() {
     return this.providers;
