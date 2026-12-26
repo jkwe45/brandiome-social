@@ -101,3 +101,22 @@ Public endpoints for the Meta app dashboards, `<app>` is `threads` or `facebook`
   - kept: an MD5 hash of the account that connected the channel (free plan check; a numeric id can be guessed from it), opt-outs from automated messages (they hold the platform account id), post text, media and settings, plugs, automations, the customer group. Earlier profile pictures of the channel that were replaced by reconnects stay in storage, nothing references them.
 
 They verify `signed_request` with `THREADS_APP_SECRET` or `FACEBOOK_APP_SECRET`. Instagram standalone (`INSTAGRAM_APP_ID`) is not covered. Tests: `pnpm test:meta`; the database ones need `META_TEST_DATABASE_URL` pointing to a throwaway database with the schema (`prisma db push`).
+
+## Planned work
+
+In order. Nothing here is built unless it says so.
+
+1. Client approval by link: approve or ask for changes without an account; a post that needs approval is not published without it, and an edit resets it. Guest preview and comments exist already.
+2. Failure alerts in Telegram with the reason and a retry that never duplicates a post, plus a channel health page. In-app and email alerts exist already.
+3. Team access per customer, enforced on the server. Channel groups are only a filter today.
+4. MAX provider.
+5. Odnoklassniki provider.
+6. PDF report with the agency's logo.
+7. Bulk scheduling from CSV, with a preview of errors.
+8. Comment automations by keyword: upstream code, off. Needs the Meta webhooks and permissions, and `automation_runs` above 0 in `pricing.ts`.
+9. AI features: upstream code, off without keys. Needs limits per plan first.
+10. Our own referral programme, after payments are live. The upstream one stays hidden.
+11. Hints for labelling ads.
+12. More networks, switched on only by the owner's decision (`HIDDEN_PROVIDERS`).
+
+Before `PRODAMUS_MODE=on`, check that the wallet button does not appear on the sign-in and sign-up pages: it follows `paymentsAvailable`.
