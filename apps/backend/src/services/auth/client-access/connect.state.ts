@@ -1,6 +1,10 @@
 import { HttpException } from '@nestjs/common';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.service';
+import {
+  isRussianHost,
+  russianOrigin,
+} from '@gitroom/helpers/subdomain/site';
 
 // who asked for a connection, the callback itself has nobody signed in
 export const rememberConnectMember = (
@@ -14,6 +18,21 @@ export const rememberConnectMember = (
     'EX',
     3600
   );
+
+// the platform returns to the main address, the callback has to know that
+// the connection started on the Russian one
+export const rememberConnectSite = async (state: string, host?: string) => {
+  if (isRussianHost(host)) {
+    await ioRedis.set(`site:${state}`, 'ru', 'EX', 3600);
+  }
+};
+
+export const connectSite = async (state: unknown) =>
+  (typeof state === 'string' &&
+    !!state &&
+    (await ioRedis.get(`site:${state}`)) === 'ru' &&
+    russianOrigin()) ||
+  process.env.FRONTEND_URL!;
 
 const refused = () =>
   new HttpException('Your access does not include this action', 403);

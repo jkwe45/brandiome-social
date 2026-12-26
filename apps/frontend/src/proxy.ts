@@ -2,6 +2,14 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
 import { internalFetch } from '@gitroom/helpers/utils/internal.fetch';
+import {
+  appHome,
+  isMainHost,
+  isRussianHost,
+  isRussianLoginState,
+  russianOrigin,
+  toRussianSite,
+} from '@gitroom/helpers/subdomain/site';
 import acceptLanguage from 'accept-language';
 import {
   cookieName,
@@ -13,11 +21,28 @@ acceptLanguage.languages(languages);
 // This function can be marked `async` if using `await` inside
 export async function proxy(request: NextRequest) {
   const nextUrl = request.nextUrl;
+  const host = request.headers.get('host');
+  // a sign-in started on the Russian address: its cookies are there
+  if (
+    russianOrigin() &&
+    isMainHost(host) &&
+    isRussianLoginState(nextUrl.searchParams.get('state'))
+  ) {
+    return NextResponse.redirect(
+      toRussianSite(nextUrl.pathname, nextUrl.search)
+    );
+  }
   // the mobile app's ?loggedAuth= only signs in its /provider/ pages, which
   // are let through below
   const authCookie = request.cookies.get('auth') || request.headers.get('auth');
+  const approval = nextUrl.pathname.startsWith('/approve/');
+  // the Russian address is in Russian until the person chooses a language
+  const russianDefault =
+    !approval && isRussianHost(host) && !request.cookies.has(cookieName);
   const lng = request.cookies.has(cookieName)
     ? acceptLanguage.get(request.cookies.get(cookieName).value)
+    : russianDefault
+    ? 'ru'
     : acceptLanguage.get(
         request.headers.get('Accept-Language') ||
           request.headers.get('accept-language')
@@ -26,9 +51,8 @@ export async function proxy(request: NextRequest) {
   // the approval page of a client, who has no account and no language cookie:
   // the server renders it in the language of the browser
   const guestLanguage =
-    nextUrl.pathname.startsWith('/approve/') &&
-    !request.cookies.has(cookieName) &&
-    !!lng;
+    russianDefault ||
+    (approval && !request.cookies.has(cookieName) && !!lng);
   if (guestLanguage) {
     request.cookies.set(cookieName, lng);
   }
@@ -137,16 +161,21 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  // If the url is /auth and the cookie exists, redirect to /
+  const home = appHome(!!process.env.IS_GENERAL);
+
+  // signed in already: to the app, not through "/" (the public site there)
   if (nextUrl.pathname.startsWith('/auth') && authCookie) {
     // signed in through an invitation link: back to it, to accept
     return NextResponse.redirect(
-      new URL(invited ? '/invite' : `/${url}`, nextUrl.href)
+      new URL(
+        invited ? '/invite' : org ? `${home}${url}` : home,
+        nextUrl.href
+      )
     );
   }
   if (nextUrl.pathname.startsWith('/auth') && !authCookie) {
     if (org) {
-      const redirect = NextResponse.redirect(new URL(`/`, nextUrl.href));
+      const redirect = NextResponse.redirect(new URL(`/auth`, nextUrl.href));
       redirect.cookies.set('org', org, {
         ...(!process.env.NOT_SECURED
           ? {
@@ -176,9 +205,7 @@ export async function proxy(request: NextRequest) {
           headers: { showorg: '' },
         })
       ).json();
-      const redirect = NextResponse.redirect(
-        new URL(`/?added=true`, nextUrl.href)
-      );
+      const redirect = NextResponse.redirect(new URL(home, nextUrl.href));
       if (id) {
         redirect.cookies.set('showorg', id, {
           ...(!process.env.NOT_SECURED
@@ -196,12 +223,7 @@ export async function proxy(request: NextRequest) {
       return redirect;
     }
     if (nextUrl.pathname === '/') {
-      return NextResponse.redirect(
-        new URL(
-          !!process.env.IS_GENERAL ? '/launches' : `/analytics`,
-          nextUrl.href
-        )
-      );
+      return NextResponse.redirect(new URL(home, nextUrl.href));
     }
 
     return topResponse;

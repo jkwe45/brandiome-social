@@ -5,6 +5,8 @@ import Link from 'next/link';
 import dayjs from 'dayjs';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
+import { appHome } from '@gitroom/helpers/subdomain/site';
 import { Button } from '@gitroom/react/form/button';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
@@ -27,6 +29,7 @@ const Card: FC<{ children: ReactNode }> = ({ children }) => (
 );
 
 export const InviteComponent: FC<{ logged: boolean }> = ({ logged }) => {
+  const { isGeneral } = useVariables();
   const fetch = useFetch();
   const t = useT();
   const [invite, setInvite] = useState<Invite | null>();
@@ -83,7 +86,7 @@ export const InviteComponent: FC<{ logged: boolean }> = ({ logged }) => {
         <div>
           {t('invite_not_valid', 'This invitation is not valid any more.')}
         </div>
-        <Link className="underline" href="/">
+        <Link className="underline" href={appHome(isGeneral)}>
           {t('invite_go_home', 'Go to the app')}
         </Link>
       </Card>

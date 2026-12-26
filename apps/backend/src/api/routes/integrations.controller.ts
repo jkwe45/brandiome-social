@@ -47,7 +47,10 @@ import { PermissionsService } from '@gitroom/backend/services/auth/permissions/p
 import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
 import { MemberScope } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 
-import { rememberConnectMember } from '@gitroom/backend/services/auth/client-access/connect.state';
+import {
+  rememberConnectMember,
+  rememberConnectSite,
+} from '@gitroom/backend/services/auth/client-access/connect.state';
 
 @ApiTags('Integrations')
 @Controller('/integrations')
@@ -322,6 +325,7 @@ export class IntegrationsController {
       }
 
       await rememberConnectMember(state, user.id, refresh);
+      await rememberConnectSite(state, req.headers.host);
       await ioRedis.set(`organization:${state}`, org.id, 'EX', 3600);
       await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
       await ioRedis.set(

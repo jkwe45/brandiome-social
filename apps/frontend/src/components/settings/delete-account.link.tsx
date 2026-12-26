@@ -3,6 +3,8 @@
 import { FC, useCallback, useEffect, useState } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
+import { appHome } from '@gitroom/helpers/subdomain/site';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { Button } from '@gitroom/react/form/button';
 import { useDeleteAccountConfirm } from '@gitroom/frontend/components/settings/delete-account.component';
@@ -25,6 +27,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
 }) => {
   const fetch = useFetch();
   const t = useT();
+  const { isGeneral } = useVariables();
   const confirmDelete = useDeleteAccountConfirm();
   const [link, setLink] = useState<DeletionLink>();
   const [deleting, setDeleting] = useState(false);
@@ -152,7 +155,9 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
             </div>
             <Button
               onClick={() =>
-                (window.location.href = logged ? '/' : '/auth/login')
+                (window.location.href = logged
+                  ? appHome(isGeneral)
+                  : '/auth/login')
               }
               className="rounded-[4px]"
             >

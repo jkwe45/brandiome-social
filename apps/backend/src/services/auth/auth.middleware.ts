@@ -9,6 +9,10 @@ import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/excep
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { setSentryUserContext } from '@gitroom/nestjs-libraries/sentry/initialize.sentry';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
+import {
+  isRussianHost,
+  russianOrigin,
+} from '@gitroom/helpers/subdomain/site';
 
 export const removeAuth = (res: Response) => {
   res.cookie('auth', '', {
@@ -99,6 +103,12 @@ const crossSiteWrite = (req: Request) => {
   if (!origin) {
     // not a browser, unless it says where the request came from
     return req.headers['sec-fetch-site'] === 'cross-site';
+  }
+
+  // the Russian address calls its own host. Only that pair passes, so it gets
+  // no cross-origin access to the main one
+  if (isRussianHost(req.headers.host) && origin === russianOrigin()) {
+    return false;
   }
 
   return !trustedOrigins(req.originalUrl.split('?')[0]).includes(origin);

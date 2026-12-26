@@ -20,7 +20,8 @@ import { FacebookComponent } from '@gitroom/frontend/components/layout/facebook.
 import { XPixelComponent } from '@gitroom/frontend/components/layout/x.pixel.component';
 import { LinkedInPixelComponent } from '@gitroom/frontend/components/layout/linkedin.pixel.component';
 import { GoogleTagManagerComponent } from '@gitroom/frontend/components/layout/gtm.component';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { siteAddresses } from '@gitroom/helpers/subdomain/site';
 import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import {
   cookieName,
@@ -38,6 +39,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const Plausible = !!process.env.PLAUSIBLE_DOMAIN
     ? PlausibleProvider
     : Fragment;
+  const addresses = siteAddresses((await headers()).get('host'));
   return (
     <html className={fontVariables}>
       <head>
@@ -60,7 +62,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             process.env.STORAGE_PROVIDER! as 'local' | 'cloudflare'
           }
           environment={process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV!}
-          backendUrl={process.env.NEXT_PUBLIC_BACKEND_URL!}
+          {...addresses}
           plontoKey={process.env.NEXT_PUBLIC_POLOTNO!}
           stripeClient={process.env.STRIPE_PUBLISHABLE_KEY!}
           isChatBase={!!process.env.CHATBASE_TOKEN}
@@ -71,7 +73,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             .includes('x')}
           paymentsAvailable={isPaymentAvailable()}
           discordUrl={process.env.NEXT_PUBLIC_DISCORD_SUPPORT!}
-          frontEndUrl={process.env.FRONTEND_URL!}
           isGeneral={!!process.env.IS_GENERAL}
           aiEnabled={!!process.env.OPENAI_API_KEY}
           genericOauth={!!process.env.POSTIZ_GENERIC_OAUTH}
@@ -80,7 +81,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           uploadDirectory={process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY!}
           cloudflareUrl={process.env.CLOUDFLARE_BUCKET_URL || ''}
           mainUrl={process.env.MAIN_URL || ''}
-          mcpUrl={process.env.MCP_URL}
           dub={false}
           facebookPixel={process.env.NEXT_PUBLIC_FACEBOOK_PIXEL!}
           xPixel={process.env.NEXT_PUBLIC_X_PIXEL || ''}

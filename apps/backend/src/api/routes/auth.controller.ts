@@ -25,6 +25,7 @@ import { ForgotPasswordDto } from '@gitroom/nestjs-libraries/dtos/auth/forgot.pa
 import { ResendActivationDto } from '@gitroom/nestjs-libraries/dtos/auth/resend-activation.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
+import { loginState } from '@gitroom/helpers/subdomain/site';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { RealIP } from 'nestjs-real-ip';
 import { UserAgent } from '@gitroom/nestjs-libraries/user/user.agent';
@@ -265,7 +266,7 @@ export class AuthController {
       provider !== 'WALLET' &&
       req?.cookies?.oauth_state?.startsWith?.('login-')
         ? req.cookies.oauth_state
-        : `login-${makeSecureId(16)}`;
+        : loginState(req?.headers?.host, makeSecureId(16));
     response.cookie('oauth_state', state, {
       domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
       ...(!process.env.NOT_SECURED

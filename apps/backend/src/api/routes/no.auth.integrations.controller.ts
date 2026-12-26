@@ -5,6 +5,7 @@ import {
   HttpException,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseFilters,
@@ -34,7 +35,10 @@ import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/thrott
 import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 
 import { ClientAccessService } from '@gitroom/nestjs-libraries/database/prisma/client-access/client.access.service';
-import { lockedReconnect } from '@gitroom/backend/services/auth/client-access/connect.state';
+import {
+  connectSite,
+  lockedReconnect,
+} from '@gitroom/backend/services/auth/client-access/connect.state';
 
 @ApiTags('Integrations')
 @Controller('/integrations')
@@ -51,6 +55,13 @@ export class NoAuthIntegrationsController {
   @Get('/')
   getIntegrations() {
     return this._integrationManager.getAllIntegrations();
+  }
+
+  // which of the two addresses a connection started on. Two segments, so the
+  // signed-in routes of /integrations/:id do not match it
+  @Get('/public/site')
+  async siteOfConnection(@Query('state') state: string) {
+    return { site: await connectSite(state) };
   }
 
   @Post('/social-connect/:integration')

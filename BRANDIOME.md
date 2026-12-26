@@ -25,6 +25,18 @@ Do not push upstream tags to this repository: they start upstream's release work
   are not rewritten by a script: search for `Postiz`.
 - `node brandiome/make-logos.mjs` writes the logo files in `apps/frontend/public`.
 
+## Two addresses
+
+The public site is at `/` of both addresses (`landing/`), signed in or not. The app works on both too.
+
+- `FRONTEND_URL` is the main address. The networks' redirect URLs, e-mails, webhooks, approval, connect and invitation links, uploads, MCP and OAuth discovery use it.
+- `RU_FRONTEND_URL` (optional) is the second one, Russian until a language is chosen. Unset, nothing changes. The frontend and the backend both need it. Code is in `libraries/helpers/src/subdomain/site.ts`.
+- Pages of the second address call the API on their own host. The app sets cookies for the main domain; the proxy rewrites their `Domain` there. So the sessions are separate: a person signs in once per address.
+- A network returns the browser to the main address. A channel connection started on the second one is remembered by its state (`site:<state>` in Redis) and the callback page sends the browser back. A sign-in with a provider carries it in its state (`login-ru.`).
+- The payment page returns the buyer to the address they started on.
+- The proxy (`landing/Caddyfile`) lets the second address read `/uploads/*` from scripts, the design editor needs it.
+- Tests: `pnpm test:site`.
+
 ## Plans, limits and access grants
 
 - Limits apply when `BILLING_ENABLED=true` or a payment provider is configured (`services/billing/billing.enabled.ts`). With both off nothing is limited. No provider is connected: paid plans are shown with prices and "Payments are not available yet".

@@ -24,6 +24,7 @@ import useSWR, { useSWRConfig } from 'swr';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
+import { appHome } from '@gitroom/helpers/subdomain/site';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
 import { useUtmUrl } from '@gitroom/helpers/utils/utm.saver';
@@ -764,7 +765,7 @@ export const MainBillingComponent: FC<{
     [monthlyOrYearly, subscription, user, utm, paymentAction, renewal]
   );
   if (user?.isLifetime) {
-    router.replace('/');
+    router.replace(appHome(isGeneral));
     return null;
   }
   if (subscription?.platform && subscription.platform !== 'web') {

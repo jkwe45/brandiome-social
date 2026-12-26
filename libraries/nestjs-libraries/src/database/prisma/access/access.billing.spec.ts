@@ -178,7 +178,12 @@ describe.skipIf(!databaseUrl)('access and limits (Postgres)', () => {
 
     expect(await ctx.enabled(org.id)).toEqual([`${org.id}-c0`]);
     expect(ctx.notifications.sendEmail).toHaveBeenCalledTimes(1);
-    expect(ctx.integrations.changeActiveCron).toHaveBeenCalledTimes(1);
+    // other spec files expire plans in the same database at the same time
+    expect(
+      (ctx.integrations.changeActiveCron.mock.calls as unknown[][]).filter(
+        ([id]) => id === org.id
+      )
+    ).toHaveLength(1);
   });
 
   it('tries again when ending an expired grant failed', async () => {

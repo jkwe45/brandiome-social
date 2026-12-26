@@ -13,6 +13,7 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
 import { Row } from '@gitroom/frontend/components/launches/connect.link';
 import useSWR from 'swr';
+import { callbackParams } from '@gitroom/frontend/components/launches/callback.params';
 
 interface TwoStepState {
   integrationId: string;
@@ -93,58 +94,10 @@ export const ContinueIntegration: FC<{
     },
     [logged, push]
   );
-  const modifiedParams = useMemo(() => {
-    if (provider === 'mewe') {
-      return {
-        state: searchParams.state || '',
-        code: searchParams.loginRequestToken || '',
-        refresh: searchParams.refresh || '',
-      };
-    }
-    if (provider === 'x') {
-      return {
-        // a sign-in cancelled on X comes back with only `denied`, the oauth_token
-        state:
-          searchParams.oauth_token ||
-          searchParams.denied ||
-          searchParams.state ||
-          '',
-        code: searchParams.oauth_verifier || searchParams.code || '',
-        refresh: searchParams.refresh || '',
-      };
-    }
-
-    if (provider === 'tiktok-business') {
-      // The TikTok Business API redirects back with `auth_code` instead of `code`
-      return {
-        state: searchParams.state || '',
-        code: searchParams.auth_code || searchParams.code || '',
-        refresh: searchParams.refresh || '',
-      };
-    }
-
-    if (provider === 'vk' || provider === 'vk-community') {
-      return {
-        ...searchParams,
-        state: searchParams.state || '',
-        code: searchParams.code + '&&&&' + searchParams.device_id,
-      };
-    }
-
-    if (provider === 'mewe') {
-      const hash =
-        typeof window !== 'undefined' ? window.location.hash.substring(1) : '';
-      const hashParams = new URLSearchParams(hash);
-      return {
-        state: hashParams.get('state') || searchParams.state || '',
-        code: hashParams.get('loginRequestToken') || '',
-        refresh: searchParams.refresh || '',
-      };
-    }
-
-    // A sign-in cancelled or denied on the platform comes back without a code
-    return { ...searchParams, code: searchParams.code || '' };
-  }, []);
+  const modifiedParams = useMemo(
+    () => callbackParams(provider, searchParams),
+    []
+  );
 
   const connect = useCallback((confirmed: boolean) => {
     (async () => {

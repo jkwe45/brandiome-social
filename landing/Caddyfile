@@ -1,4 +1,4 @@
-# Shared by both landing pages: static files with long caching (their URLs carry a version).
+# Shared by both sites: static files with long caching (their URLs carry a version).
 (landing_assets) {
 	handle_path /landing-assets/* {
 		root * /srv/landing/assets
@@ -8,8 +8,10 @@
 	}
 }
 
-# Headers of a landing page. It must not be cached: at the same address signed-in people get the app.
-(landing_headers) {
+# A page of the public site. The server fills in what depends on the visitor being signed in
+# ({{if .Cookie "auth"}}), so it must not be cached. These headers are for site pages only,
+# never for the app.
+(landing_page) {
 	header {
 		Cache-Control "no-cache, private"
 		Vary Cookie
@@ -18,6 +20,26 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 	}
+	root * /srv/landing
+	encode zstd gzip
+	templates
+	file_server
+}
+
+# The app, the same behind both addresses.
+(app_upstream) {
+	to postiz:5000
+	flush_interval -1
+}
+
+# Entrances from the site: remember the language, then open the sign-in page.
+(landing_start) {
+	@start path_regexp lang ^/start/(ru|en)$
+	handle @start {
+		header Set-Cookie "i18next={re.lang.1}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		header Cache-Control no-store
+		redir * /auth/login 302
+	}
 }
 
 social.brandiome.com {
@@ -25,19 +47,20 @@ social.brandiome.com {
 
 	import landing_assets
 
-	# The start page for people who are not signed in. Invitation links (/?org=...) go to the app.
-	@landing {
+	# "/" is the public site for everybody. Invitation links (/?org=...) go to the app.
+	@home {
 		method GET HEAD
 		path /
-		not header_regexp Cookie (^|;\s*)auth=
 		not query org=*
 	}
-	handle @landing {
-		import landing_headers
-		root * /srv/landing
+	handle @home {
 		rewrite * /en.html
-		encode zstd gzip
-		file_server
+		import landing_page
+	}
+	@pages path_regexp page ^/(features|pricing|contacts)/?$
+	handle @pages {
+		rewrite * /en-{re.page.1}.html
+		import landing_page
 	}
 	handle /robots.txt {
 		root * /srv/landing
@@ -50,13 +73,10 @@ social.brandiome.com {
 		file_server
 	}
 
-	# Entrances from the landing pages: remember the language, then open the sign-in page.
-	@start path_regexp lang ^/start/(ru|en)$
-	handle @start {
-		header Set-Cookie "i18next={re.lang.1}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
-		header Cache-Control no-store
-		redir * /auth/login 302
-	}
+	import landing_start
+
+	# Pictures of the media library are loaded by scripts of the app on the .ru address too.
+	header /uploads/* Access-Control-Allow-Origin https://social.brandiome.ru
 
 	handle {
 		# The bundled image serves the backend under /api, but the MCP endpoint and its OAuth
@@ -64,32 +84,32 @@ social.brandiome.com {
 		@mcp path /mcp /mcp/* /mcp-oauth-dynamic /mcp-oauth-dynamic/* /.well-known/oauth-*
 		rewrite @mcp /api{uri}
 
-		reverse_proxy postiz:5000 {
-			flush_interval -1
+		reverse_proxy {
+			import app_upstream
 		}
 	}
 }
 
-# The Russian start page. The app itself lives on one address (sign-ins and the networks' redirects are tied to it).
+# The Russian address: the Russian site and the same app (RU_FRONTEND_URL). Networks' sign-ins,
+# e-mails, webhooks and MCP stay on the .com address.
 social.brandiome.ru {
 	header -Server
 
 	import landing_assets
 
-	handle / {
-		import landing_headers
-		root * /srv/landing
-		rewrite * /ru.html
-		encode zstd gzip
-		file_server
+	@home {
+		method GET HEAD
+		path /
+		not query org=*
 	}
-	@legal path_regexp doc ^/(terms|privacy)/?$
-	handle @legal {
-		import landing_headers
-		root * /srv/landing
-		rewrite * /ru-{re.doc.1}.html
-		encode zstd gzip
-		file_server
+	handle @home {
+		rewrite * /ru.html
+		import landing_page
+	}
+	@pages path_regexp page ^/(vozmozhnosti|tarify|kontakty|terms|privacy)/?$
+	handle @pages {
+		rewrite * /ru-{re.page.1}.html
+		import landing_page
 	}
 	handle /robots.txt {
 		root * /srv/landing
@@ -101,7 +121,19 @@ social.brandiome.ru {
 		rewrite * /sitemap-ru.xml
 		file_server
 	}
-	handle {
+
+	import landing_start
+
+	@mcp path /mcp /mcp/* /mcp-oauth-dynamic /mcp-oauth-dynamic/* /.well-known/oauth-*
+	handle @mcp {
 		redir https://social.brandiome.com{uri} 302
+	}
+
+	handle {
+		reverse_proxy {
+			import app_upstream
+			# The app sets its cookies for the .com domain, a browser would refuse them here.
+			header_down Set-Cookie "(?i)Domain=[^;]*" "Domain=social.brandiome.ru"
+		}
 	}
 }

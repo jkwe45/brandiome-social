@@ -20,7 +20,8 @@ export class PaymentOrderService {
   async create(
     organizationId: string,
     user: { id: string; isSuperAdmin?: boolean },
-    body: ProdamusOrderDto
+    body: ProdamusOrderDto,
+    site?: string
   ) {
     const config = prodamusConfig();
     if (!config || !canBuy(user)) {
@@ -64,7 +65,7 @@ export class PaymentOrderService {
       });
     });
 
-    return { id: order.id, ...buildCheckout(config, order) };
+    return { id: order.id, ...buildCheckout(config, order, site) };
   }
 
   async list(organizationId: string, id?: string) {

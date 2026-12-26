@@ -46,6 +46,7 @@
     "test:billing": "vitest run --config vitest.billing.config.mts",
     "test:approvals": "vitest run --config vitest.approvals.config.mts",
     "test:reports": "vitest run --config vitest.reports.config.mts",
+    "test:site": "vitest run --config vitest.site.config.mts",
     "test:analytics": "vitest run -c vitest.analytics.config.mts"
   },
   "dependencies": {

@@ -25,9 +25,11 @@ const productName = ({ plan, period, language }: CheckoutOrder) => {
 // buyer goes with it
 export const buildCheckout = (
   config: NonNullable<ReturnType<typeof prodamusConfig>>,
-  order: CheckoutOrder
+  order: CheckoutOrder,
+  // the address the buyer is on, one of ours
+  site = process.env.FRONTEND_URL
 ) => {
-  const back = `${process.env.FRONTEND_URL}/billing?order=${order.id}`;
+  const back = `${site}/billing?order=${order.id}`;
   const backend = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(
     /\/+$/,
     ''

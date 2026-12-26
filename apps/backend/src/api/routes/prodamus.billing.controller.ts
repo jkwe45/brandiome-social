@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
+import { siteOrigin } from '@gitroom/helpers/subdomain/site';
 import { ApiTags } from '@nestjs/swagger';
 import { Organization, User } from '@prisma/client';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
@@ -22,9 +23,15 @@ export class ProdamusBillingController {
   createOrder(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
-    @Body() body: ProdamusOrderDto
+    @Body() body: ProdamusOrderDto,
+    @Headers('host') host?: string
   ) {
-    return this._paymentOrderService.create(org.id, user, body);
+    return this._paymentOrderService.create(
+      org.id,
+      user,
+      body,
+      siteOrigin(host)
+    );
   }
 
   @Get('/orders')
