@@ -23,6 +23,12 @@ import {
   Providers,
   ShowAllProviders,
 } from '@gitroom/frontend/components/new-launch/providers/show.all.providers';
+import {
+  findPublishBlock,
+  usePublishStore,
+} from '@gitroom/frontend/components/new-launch/publish.blocks';
+import { PublishNotices } from '@gitroom/frontend/components/new-launch/publish.notices';
+import { localizeMessage } from '@gitroom/react/translation/localize.message';
 import { getProviderSettingsMeta } from '@gitroom/frontend/components/new-launch/providers/high.order.provider';
 import { useExistingData } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
@@ -801,7 +807,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
           if (item.valid === false) {
             toaster.show(
               `${capitalize(item.identifier.split('-')[0])} (${item.name}): ${
-                item.settingsError ||
+                localizeMessage(t, item.settingsError) ||
                 t('please_fix_your_settings', 'Please fix your settings')
               }`,
               'warning'
@@ -814,14 +820,25 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
 
           if (item.errors !== true) {
             toaster.show(
-              `${capitalize(item.identifier.split('-')[0])} (${item.name}): ${
-                item.errors
-              }`,
+              `${capitalize(item.identifier.split('-')[0])} (${item.name}): ${localizeMessage(
+                t,
+                String(item.errors)
+              )}`,
               'warning'
             );
             focus(item.id, 'preview');
             setLoading(false);
             setShowSettings(false);
+            return;
+          }
+
+          // what the channel's own screen knows, like a video over the limit
+          const blocked = usePublishStore.getState().channels[item.id]?.block;
+          if (blocked) {
+            toaster.show(`${item.name}: ${blocked}`, 'warning');
+            focus(item.id, 'fix');
+            setLoading(false);
+            setShowSettings(true);
             return;
           }
 
@@ -986,6 +1003,13 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
       stripLinks,
     ]
   );
+
+  const selectedIds = selectedIntegrations.map((p) => p.integration.id);
+  const publishStates = usePublishStore((state) => state.channels);
+  const publishBlocked =
+    !dummy && !addEditSets
+      ? findPublishBlock(publishStates, selectedIds)
+      : undefined;
 
   const scheduleLabel = dummy
     ? t('create_output', 'Create output')
@@ -1274,6 +1298,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             </div>
           </div>
         </div>
+        {!dummy && !addEditSets && <PublishNotices ids={selectedIds} />}
         <div className="select-none h-[84px] py-[20px] border-t border-newBorder flex items-center mobile:hidden">
           <div className="flex-1 flex ps-[20px] gap-[8px]">
             {/* keep a single tags component mounted, the tags sheet has its own */}
@@ -1335,10 +1360,17 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               </button>
             )}
             {!addEditSets && (
-              <div ref={postNowRef} className="group cursor-pointer relative">
+              <div
+                ref={postNowRef}
+                title={publishBlocked}
+                className="group cursor-pointer relative"
+              >
                 <button
                   disabled={
-                    selectedIntegrations.length === 0 || loading || locked
+                    selectedIntegrations.length === 0 ||
+                    loading ||
+                    locked ||
+                    !!publishBlocked
                   }
                   onClick={schedule('schedule')}
                   className={clsx(
@@ -1385,7 +1417,10 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   <button
                     onClick={schedule('now')}
                     disabled={
-                      selectedIntegrations.length === 0 || loading || locked
+                      selectedIntegrations.length === 0 ||
+                      loading ||
+                      locked ||
+                      !!publishBlocked
                     }
                     className={clsx(
                       'rounded-[8px] z-[300] disabled:cursor-not-allowed disabled:opacity-80 absolute bottom-[100%] -left-[12px] p-[12px] w-[206px] bg-newBgColorInner',

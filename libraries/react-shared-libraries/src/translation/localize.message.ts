@@ -14,6 +14,14 @@ const EXACT: Record<string, string> = {
   'This email domain is not allowed': 'error_email_domain',
   'Invalid provider token': 'error_provider_token',
   'Sign-in expired, please sign in again': 'error_sign_in_expired',
+  'Choose who can see this TikTok post (privacy_level). There is no default.':
+    'tiktok_error_privacy',
+  'You need to indicate if your content promotes yourself, a third party, or both.':
+    'tiktok_block_commercial',
+  'Branded content visibility cannot be set to private.':
+    'tiktok_block_branded_private',
+  'TikTok Business cannot limit who sees a video: it is published with the default privacy of the account. Choose "Public to everyone", or publish it in the TikTok app.':
+    'tiktok_error_business_video',
 };
 
 const PATTERNS: [RegExp, string, string][] = [

@@ -22,13 +22,19 @@ import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { Integration } from '@prisma/client';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
+import {
+  isDirectPost,
+  isPrivacyLevel,
+  TIKTOK_MESSAGES,
+} from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/tiktok.rules';
 
 @Rules(
   [
     'TikTok Business can have one video or one picture or multiple pictures (up to 35), it cannot be without an attachment.',
     'content_posting_method=DIRECT_POST publishes the post to the account. content_posting_method=UPLOAD does NOT publish: it only saves the media as a draft in the user inbox of the TikTok app, where the user must manually complete and publish it. Use DIRECT_POST unless the user explicitly asks to review or edit the post inside the TikTok app first.',
     'With content_posting_method=UPLOAD, TikTok ignores every setting except the title / post content, and keeps those for photo posts only - a video arrives in the inbox without its caption (the description is empty or just "#BrandiomeSocial"), so the user has to type the caption in the TikTok app. Never tell the user that video_made_with_ai, privacy_level, duet, stitch, comment, autoAddMusic, brand_content_toggle or brand_organic_toggle will be applied in UPLOAD mode - they are silently discarded. If the user asks for any of those settings, tell them it requires DIRECT_POST.',
-    'video_made_with_ai, duet and stitch apply to video posts only. privacy_level and autoAddMusic apply to photo posts only - the TikTok Business API has no privacy field for video posts, so those settings are discarded when the attachment is a video.',
+    'video_made_with_ai, duet and stitch apply to video posts only. privacy_level and autoAddMusic apply to photo posts only - the TikTok Business API has no privacy field for video posts, so neither is sent when the attachment is a video.',
+    'privacy_level has no default and is required for DIRECT_POST: ask the user who should see the post and never choose it yourself. A direct video post accepts only PUBLIC_TO_EVERYONE, because it is published with the default privacy of the account.',
     'The music setting attaches a commercial music library track (found via the musicSearch function) to a video or photo post, and the location setting tags the post with a location (found via the locationSearch function). Both apply only with content_posting_method=DIRECT_POST. music.audio_volume / music.video_volume (0-100, default 50) apply to video posts only. For photos, autoAddMusic=yes attaches a RANDOM commercial music library track and overrides any music selection - use autoAddMusic=no when the user wants a specific track.',
     'Media is pulled by TikTok from its URL, so the media must be uploaded to Brandiome Social and the media domain must be a verified URL property of the TikTok Business app.',
   ].join(' ')
@@ -64,6 +70,8 @@ export class TiktokBusinessProvider
   ];
   override maxConcurrentJob = 10000;
   dto = TikTokDto;
+  // a stored draft is validated again before it is scheduled
+  validatesOnSchedule = true;
   editor = 'normal' as const;
   maxLength() {
     // Business API caption limit for videos (photos allow 4,000)
@@ -84,7 +92,8 @@ export class TiktokBusinessProvider
   }
 
   override async checkValidity(
-    items: Array<ValidityMedia[]>
+    items: Array<ValidityMedia[]>,
+    settings?: TikTokDto
   ): Promise<string | true> {
     const [firstItems] = items ?? [];
     if ((firstItems?.length ?? 0) === 0) {
@@ -103,6 +112,17 @@ export class TiktokBusinessProvider
     }
     if ((firstItems?.length ?? 0) > 35) {
       return 'You can select up to 35 pictures';
+    }
+
+    // the video endpoint has no privacy field: a narrower choice can't be kept
+    if (
+      (firstItems?.[0]?.path?.indexOf?.('mp4') ?? -1) > -1 &&
+      settings &&
+      isDirectPost(settings) &&
+      settings.privacy_level &&
+      settings.privacy_level !== 'PUBLIC_TO_EVERYONE'
+    ) {
+      return TIKTOK_MESSAGES.businessVideo;
     }
 
     // TikTok fails the whole photo post when a single image is oversized, and
@@ -702,8 +722,7 @@ export class TiktokBusinessProvider
                 : {}),
             }
           : {
-              privacy_level:
-                firstPost.settings.privacy_level || 'PUBLIC_TO_EVERYONE',
+              privacy_level: firstPost.settings.privacy_level,
               disable_comment: !this.assetBoolean(firstPost.settings.comment),
               // TikTok's own recommended-music flag is only a fallback for
               // when no track could be picked from the trending list.
@@ -735,6 +754,20 @@ export class TiktokBusinessProvider
     integration: Integration
   ): Promise<PostResponse[]> {
     const [firstPost] = postDetails;
+    // a photo post saved without a choice is refused, never published to
+    // everyone. Videos have no privacy field here
+    if (
+      !hasExtension(firstPost?.media?.[0]?.path, 'mp4') &&
+      isDirectPost(firstPost.settings) &&
+      !isPrivacyLevel(firstPost.settings?.privacy_level)
+    ) {
+      throw new BadBody(
+        'tiktok-business-error-upload',
+        '{}',
+        '{}',
+        TIKTOK_MESSAGES.privacy
+      );
+    }
     const isPhoto = !hasExtension(firstPost?.media?.[0]?.path, 'mp4');
 
     const body = isPhoto

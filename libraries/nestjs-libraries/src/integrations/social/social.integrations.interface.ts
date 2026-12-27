@@ -256,6 +256,8 @@ export interface SocialProvider
   refreshErrorMessage?(err: any): string | undefined;
   dto?: any;
   maxLength: (additionalSettings?: any, settings?: any) => number;
+  // scheduling a stored draft runs the same validation as saving it
+  validatesOnSchedule?: boolean;
   checkValidity(
     posts: Array<{ path: string; thumbnail?: string; alt?: string }[]>,
     settings: any,
