@@ -1,8 +1,29 @@
 import {
-  IsBoolean, ValidateIf, IsIn, IsString, MaxLength, IsOptional, IsDefined, IsNumber, Min, Max, ValidateNested
+  IsBoolean, ValidateIf, IsIn, IsString, MaxLength, IsOptional, IsDefined, IsNumber, Min, Max, ValidateNested,
+  Validate, ValidationArguments, ValidatorConstraint, ValidatorConstraintInterface
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { JSONSchema } from 'class-validator-jsonschema';
+import {
+  commercialProblem,
+  isDirectPost,
+  PRIVACY_LEVELS,
+  TIKTOK_MESSAGES,
+} from './tiktok.rules';
+import type { PrivacyLevel } from './tiktok.rules';
+
+@ValidatorConstraint({ name: 'tiktokCommercialContent' })
+class TikTokCommercialContent implements ValidatorConstraintInterface {
+  validate(_: unknown, args: ValidationArguments) {
+    return !commercialProblem(args.object as TikTokDto);
+  }
+
+  defaultMessage(args: ValidationArguments) {
+    return commercialProblem(args.object as TikTokDto) === 'branded_private'
+      ? TIKTOK_MESSAGES.brandedPrivate
+      : TIKTOK_MESSAGES.commercial;
+  }
+}
 
 export class TikTokMusic {
   @IsDefined()
@@ -77,22 +98,23 @@ export class TikTokDto {
   })
   title: string;
 
-  @IsIn([
-    'PUBLIC_TO_EVERYONE',
-    'MUTUAL_FOLLOW_FRIENDS',
-    'FOLLOWER_OF_CREATOR',
-    'SELF_ONLY',
-  ])
-  @IsString()
+  // never defaulted: the person chooses who sees a direct post
+  @ValidateIf((p) => isDirectPost(p) || !!p.privacy_level)
+  @IsIn(PRIVACY_LEVELS, { message: TIKTOK_MESSAGES.privacy })
+  @IsString({ message: TIKTOK_MESSAGES.privacy })
   @JSONSchema({
     description:
-      'Applied only when content_posting_method=DIRECT_POST. Ignored by TikTok on UPLOAD.',
+      'Required when content_posting_method=DIRECT_POST, ignored by TikTok on UPLOAD. There is no default: ask the user who should see the post, never choose it yourself.',
   })
-  privacy_level:
-    | 'PUBLIC_TO_EVERYONE'
-    | 'MUTUAL_FOLLOW_FRIENDS'
-    | 'FOLLOWER_OF_CREATOR'
-    | 'SELF_ONLY';
+  privacy_level: PrivacyLevel;
+
+  @IsOptional()
+  @IsBoolean()
+  @JSONSchema({
+    description:
+      'Commercial content disclosure. When true, brand_organic_toggle (your own brand) or brand_content_toggle (a paid partnership) must be true. Branded content cannot be SELF_ONLY.',
+  })
+  disclose?: boolean;
 
   @IsBoolean()
   @JSONSchema({
@@ -125,6 +147,7 @@ export class TikTokDto {
   autoAddMusic: 'yes' | 'no';
 
   @IsBoolean()
+  @Validate(TikTokCommercialContent)
   @JSONSchema({
     description:
       'Applied only when content_posting_method=DIRECT_POST. Ignored by TikTok on UPLOAD.',

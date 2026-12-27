@@ -19,6 +19,12 @@ import { Input } from '@gitroom/react/form/input';
 import { TiktokPreview } from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.preview';
 import { TikTokMusicSelector } from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.music';
 import { TikTokLocationSelector } from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.location';
+import {
+  TikTokConsent,
+  TikTokCreatorCard,
+  useTikTokLabelText,
+  useTikTokScreen,
+} from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.screen';
 
 const TikTokSettings: FC<{
   values?: any;
@@ -38,10 +44,15 @@ const TikTokSettings: FC<{
   const hasMedia = (value?.[0]?.image?.length ?? 0) > 0;
   const isVideo = hasMedia && !isTitle;
 
-  const disclose = watch('disclose');
+  const screen = useTikTokScreen();
+  const labelText = useTikTokLabelText();
+  const {
+    disclose,
+    privacy_level,
+    brand_organic_toggle,
+    brand_content_toggle,
+  } = screen.settings;
   const autoAddMusic = watch('autoAddMusic');
-  const brand_organic_toggle = watch('brand_organic_toggle');
-  const brand_content_toggle = watch('brand_content_toggle');
   const content_posting_method = watch('content_posting_method');
   const isUploadMode = content_posting_method === 'UPLOAD';
 
@@ -60,12 +71,12 @@ const TikTokSettings: FC<{
       );
     }
     return t(
-      'tiktok_restriction_upload_video',
-      'TikTok restriction: For upload-only video, TikTok does not accept a title or message. The content will default to "#BrandiomeSocial" and you can edit it inside the TikTok app before publishing.'
+      'tiktok_restriction_upload_video_caption',
+      'TikTok restriction: For upload-only video, TikTok does not accept a title or message. Add the caption inside the TikTok app before publishing.'
     );
   }, [hasMedia, isUploadMode, isVideo, t]);
 
-  const privacyLevel = [
+  const allPrivacyLevels = [
     {
       value: 'PUBLIC_TO_EVERYONE',
       label: t('public_to_everyone', 'Public to everyone'),
@@ -83,6 +94,17 @@ const TikTokSettings: FC<{
       label: t('self_only', 'Self only'),
     },
   ];
+  // Business has no privacy field for videos, only "everyone" is honest there
+  const businessVideo = isBusiness && isVideo;
+  const privacyLevel = allPrivacyLevels.filter((item) =>
+    screen.needsCreator
+      ? !!screen.info?.privacyOptions.includes(item.value as any)
+      : !businessVideo || item.value === 'PUBLIC_TO_EVERYONE'
+  );
+  const brandedPrivateText = t(
+    'tiktok_block_branded_private',
+    'Branded content visibility cannot be set to private.'
+  );
   const contentPostingMethod = [
     {
       value: 'DIRECT_POST',
@@ -132,22 +154,45 @@ const TikTokSettings: FC<{
           <div>{tiktokRestrictionNotice}</div>
         </div>
       )}
+      <TikTokCreatorCard screen={screen} />
       {isTitle && <Input label="Title" {...register('title')} maxLength={89} />}
       <div className={directPostOnly}>
         <Select
           label={t('label_who_can_see_this_video', 'Who can see this video?')}
           disabled={isUploadMode}
           {...register('privacy_level', {
-            value: 'PUBLIC_TO_EVERYONE',
+            value: '',
           })}
         >
           <option value="">{t('select', 'Select')}</option>
-          {privacyLevel.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
+          {privacyLevel.map((item) => {
+            const forbidden =
+              !!brand_content_toggle && item.value === 'SELF_ONLY';
+            return (
+              <option
+                key={item.value}
+                value={item.value}
+                disabled={forbidden}
+                title={forbidden ? brandedPrivateText : undefined}
+              >
+                {item.label}
+              </option>
+            );
+          })}
         </Select>
+        {!!brand_content_toggle && (
+          <div className="text-[13px] text-textItemBlur">
+            {brandedPrivateText}
+          </div>
+        )}
+        {businessVideo && (
+          <div className="text-[13px] text-textItemBlur text-balance">
+            {t(
+              'tiktok_business_video_privacy',
+              'TikTok Business publishes videos with the default privacy of your account, it cannot be limited here.'
+            )}
+          </div>
+        )}
       </div>
       <div className="text-[14px] mt-[10px] mb-[18px] text-balance">
         {t(
@@ -228,22 +273,38 @@ const TikTokSettings: FC<{
           {t('tiktok_video_features', 'Video features')}
         </div>
         <div className="flex gap-[40px]">
-          <Checkbox
-            variant="hollow"
-            label={t('label_duet', 'Allow Duet')}
-            disabled={isUploadMode}
-            {...register('duet', {
-              value: false,
-            })}
-          />
-          <Checkbox
-            label={t('label_stitch', 'Allow Stitch')}
-            variant="hollow"
-            disabled={isUploadMode}
-            {...register('stitch', {
-              value: false,
-            })}
-          />
+          {!isTitle && (
+            <>
+              <div
+                className={clsx(
+                  screen.info?.duetDisabled &&
+                    'opacity-50 pointer-events-none'
+                )}
+              >
+                <Checkbox
+                  variant="hollow"
+                  label={t('label_duet', 'Allow Duet')}
+                  {...register('duet', {
+                    value: false,
+                  })}
+                />
+              </div>
+              <div
+                className={clsx(
+                  screen.info?.stitchDisabled &&
+                    'opacity-50 pointer-events-none'
+                )}
+              >
+                <Checkbox
+                  label={t('label_stitch', 'Allow Stitch')}
+                  variant="hollow"
+                  {...register('stitch', {
+                    value: false,
+                  })}
+                />
+              </div>
+            </>
+          )}
           <Checkbox
             label={t('video_made_with_ai', 'Video made with AI')}
             variant="hollow"
@@ -255,14 +316,20 @@ const TikTokSettings: FC<{
         </div>
         <hr className="my-[15px] mb-[25px] border-tableBorder" />
         <div className="flex flex-col gap-[20px]">
-          <Checkbox
-            label={t('label_comments', 'Allow Comments')}
-            variant="hollow"
-            disabled={isUploadMode}
-            {...register('comment', {
-              value: true,
-            })}
-          />
+          <div
+            className={clsx(
+              screen.info?.commentDisabled && 'opacity-50 pointer-events-none'
+            )}
+          >
+            <Checkbox
+              label={t('label_comments', 'Allow Comments')}
+              variant="hollow"
+              disabled={isUploadMode}
+              {...register('comment', {
+                value: false,
+              })}
+            />
+          </div>
           <Checkbox
             variant="hollow"
             label={t('label_disclose_video_content', 'Disclose Video Content')}
@@ -288,15 +355,11 @@ const TikTokSettings: FC<{
                 </svg>
               </div>
               <div>
-                {t(
-                  'your_video_will_be_labeled_promotional',
-                  'Your video will be labeled "Promotional Content".'
-                )}
-                <br />
-                {t(
-                  'this_cannot_be_changed_once_posted',
-                  'This cannot be changed once your video is posted.'
-                )}
+                {labelText(screen.settings, !!isTitle) ||
+                  t(
+                    'tiktok_block_commercial',
+                    'You need to indicate if your content promotes yourself, a third party, or both.'
+                  )}
               </div>
             </div>
           )}
@@ -327,14 +390,34 @@ const TikTokSettings: FC<{
               'This video will be classified as Brand Organic.'
             )}
           </div>
-          <Checkbox
-            variant="hollow"
-            label={t('label_branded_content', 'Branded content')}
-            disabled={isUploadMode}
-            {...register('brand_content_toggle', {
-              value: false,
-            })}
-          />
+          {/* "Only me" and branded content exclude each other */}
+          <div
+            title={
+              privacy_level === 'SELF_ONLY' ? brandedPrivateText : undefined
+            }
+          >
+            <div
+              className={clsx(
+                privacy_level === 'SELF_ONLY' &&
+                  !brand_content_toggle &&
+                  'opacity-50 pointer-events-none'
+              )}
+            >
+              <Checkbox
+                variant="hollow"
+                label={t('label_branded_content', 'Branded content')}
+                disabled={isUploadMode}
+                {...register('brand_content_toggle', {
+                  value: false,
+                })}
+              />
+            </div>
+          </div>
+          {privacy_level === 'SELF_ONLY' && (
+            <div className="text-[13px] text-textItemBlur">
+              {brandedPrivateText}
+            </div>
+          )}
           <div className="text-balance my-[10px] text-[14px]">
             {t(
               'you_are_promoting_another_brand',
@@ -346,37 +429,13 @@ const TikTokSettings: FC<{
               'This video will be classified as Branded Content.'
             )}
           </div>
-          {(brand_organic_toggle || brand_content_toggle) && (
-            <div className="my-[10px] text-[14px] text-balance">
-              {t(
-                'by_posting_you_agree_to_tiktoks',
-                "By posting, you agree to TikTok's"
-              )}
-              {[
-                brand_organic_toggle || brand_content_toggle ? (
-                  <a
-                    target="_blank"
-                    className="text-[#3a36f0] hover:underline"
-                    href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
-                  >
-                    {t('music_usage_confirmation', 'Music Usage Confirmation')}
-                  </a>
-                ) : undefined,
-                brand_content_toggle ? <> {t('and', 'and')} </> : undefined,
-                brand_content_toggle ? (
-                  <a
-                    target="_blank"
-                    className="text-[#3a36f0] hover:underline"
-                    href="https://www.tiktok.com/legal/page/global/bc-policy/en"
-                  >
-                    {t('branded_content_policy', 'Branded Content Policy')}
-                  </a>
-                ) : undefined,
-              ].filter((f) => f)}
-            </div>
-          )}
         </div>
       </div>
+      {screen.direct && (
+        <div className="text-[13px]">
+          <TikTokConsent settings={screen.settings} />
+        </div>
+      )}
     </div>
   );
 };

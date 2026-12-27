@@ -1358,6 +1358,45 @@ export class PostsService {
     return '';
   }
 
+  // drafts are saved without checks, some channels must not be scheduled so
+  private async assertSchedulable(
+    orgId: string,
+    post: {
+      content: string;
+      image: string | null;
+      settings: string | null;
+      integration: { id: string; providerIdentifier: string };
+    }
+  ) {
+    const provider = this._integrationManager.getSocialIntegration(
+      post.integration.providerIdentifier
+    );
+    if (!provider?.validatesOnSchedule) {
+      return;
+    }
+
+    const [validation] = await this.validatePosts(orgId, [
+      {
+        integration: { id: post.integration.id },
+        settings: JSON.parse(post.settings || '{}'),
+        value: [
+          { content: post.content, image: JSON.parse(post.image || '[]') },
+        ],
+      },
+    ]);
+
+    if (!validation.valid || validation.errors !== true) {
+      throw new BadRequestException(
+        `${validation.name}: ${
+          validation.settingsError ||
+          (validation.errors !== true
+            ? validation.errors
+            : 'Please fix your settings')
+        }`
+      );
+    }
+  }
+
   private async assertQuota(
     orgId: string,
     posts: {
@@ -1793,6 +1832,9 @@ export class PostsService {
     }
 
     const state: State = status === 'draft' ? 'DRAFT' : 'QUEUE';
+    if (state === 'QUEUE' && getPostById.state !== 'QUEUE') {
+      await this.assertSchedulable(orgId, getPostById);
+    }
     // scheduling a draft is where it starts to count
     if (state === 'QUEUE' && getPostById.state === 'DRAFT') {
       await this._limitsService.assertDateChange(

@@ -49,7 +49,8 @@
     "test:approvals": "vitest run --config vitest.approvals.config.mts",
     "test:reports": "vitest run --config vitest.reports.config.mts",
     "test:site": "vitest run --config vitest.site.config.mts",
-    "test:analytics": "vitest run -c vitest.analytics.config.mts"
+    "test:analytics": "vitest run -c vitest.analytics.config.mts",
+    "test:tiktok": "vitest run --config vitest.tiktok.config.mts"
   },
   "dependencies": {
     "@ag-ui/mastra": "^1.1.4",

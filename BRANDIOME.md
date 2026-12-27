@@ -160,6 +160,17 @@ A user links their own Telegram in the settings; every linked member of an organ
 - A limited member sees only their own uploads in the media library, gets no in-app notifications or organization mail, never sees the API key, and apps they approved are refused on the public API and MCP.
 - Tests: `pnpm test:access`; the database ones need `ACCESS_TEST_DATABASE_URL` pointing to a throwaway database with the schema.
 
+## TikTok posting screen
+
+Follows TikTok's [Content Sharing Guidelines](https://developers.tiktok.com/doc/content-sharing-guidelines).
+
+- The rules are in `providers-settings/tiktok.rules.ts`, shared by the DTO and the screen. The `tiktok` screen asks `creatorInfo` (`/integrations/function`) every time it opens; publishing waits for the answer, a draft can always be saved.
+- A direct post has no default privacy. A post stored without one (only possible by scheduling a stored draft before this change) is not published: it fails with a message. Scheduling a TikTok draft now runs the same validation as saving it.
+- `publish.blocks.ts` is generic: a channel's settings report why it must not publish yet and what to show above the publish buttons.
+- `tiktok-business` has no privacy field for videos, so a direct video post accepts only "Public to everyone", also when an already scheduled one is published: a narrower choice fails instead of going out with the account default. It has no creator info either: its options are fixed and the video length is not checked.
+- The server does not know video lengths, the length is checked in the browser only.
+- Tests: `pnpm test:tiktok`.
+
 ## Planned work
 
 In order. Nothing here is built unless it says so.

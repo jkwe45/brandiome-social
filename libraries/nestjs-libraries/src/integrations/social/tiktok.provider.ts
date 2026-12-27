@@ -25,12 +25,23 @@ import { createReadStream } from 'fs';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { Integration } from '@prisma/client';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
+import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
+import {
+  mapCreatorInfo,
+  TikTokCreator,
+} from '@gitroom/nestjs-libraries/integrations/social/tiktok.creator';
+import {
+  isDirectPost,
+  isPrivacyLevel,
+  TIKTOK_MESSAGES,
+} from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/tiktok.rules';
 
 @Rules(
   [
     'TikTok can have one video or one picture or multiple pictures, it cannot be without an attachment.',
     'content_posting_method=DIRECT_POST publishes the post to the account. content_posting_method=UPLOAD does NOT publish: it only sends the media to the user inbox of the TikTok app, where the user must manually complete and publish it within 24 hours or it is discarded. Use DIRECT_POST unless the user explicitly asks to review or edit the post inside the TikTok app first.',
     'With content_posting_method=UPLOAD, TikTok ignores every setting except the title / post content, and keeps those for photo posts only - a video arrives in the inbox without its caption (the description is empty or just "#BrandiomeSocial"), so the user has to type the caption in the TikTok app. Never tell the user that video_made_with_ai, privacy_level, duet, stitch, comment, autoAddMusic, brand_content_toggle or brand_organic_toggle will be applied in UPLOAD mode - they are silently discarded. If the user asks for any of those settings, tell them it requires DIRECT_POST.',
+    'privacy_level has no default and is required for DIRECT_POST: ask the user who should see the post and never choose it yourself.',
     'video_made_with_ai, duet and stitch apply to video posts only. TikTok has no equivalent field for photo posts, so those settings are discarded when the attachment is a picture.',
   ].join(' ')
 )
@@ -50,6 +61,8 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   ];
   override maxConcurrentJob = 10000;
   dto = TikTokDto;
+  // a stored draft is validated again before it is scheduled
+  validatesOnSchedule = true;
   editor = 'normal' as const;
   maxLength() {
     return 2000;
@@ -421,6 +434,29 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     };
   }
 
+  // read by the posting screen each time it opens
+  @DashboardFunction()
+  async creatorInfo(accessToken: string): Promise<TikTokCreator> {
+    const response = await (
+      await fetch(
+        'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json; charset=UTF-8',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
+    ).json();
+
+    if (response?.error?.code === 'access_token_invalid') {
+      throw new RefreshToken(this.identifier, JSON.stringify(response), '{}');
+    }
+
+    return mapCreatorInfo(response);
+  }
+
   async maxVideoLength(accessToken: string) {
     const {
       data: { max_video_post_duration_sec },
@@ -577,8 +613,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
             ? { title: firstPost.message }
             : {}),
           ...(isPhoto ? { description: firstPost.message } : {}),
-          privacy_level:
-            firstPost.settings.privacy_level || 'PUBLIC_TO_EVERYONE',
+          privacy_level: firstPost.settings.privacy_level,
           ...(isPhoto
             ? {}
             : { disable_duet: !this.assetBoolean(firstPost.settings.duet) }),
@@ -912,6 +947,18 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     integration: Integration
   ): Promise<PostResponse[]> {
     const [firstPost] = postDetails;
+    // a post saved without a choice is refused, never published to everyone
+    if (
+      isDirectPost(firstPost.settings) &&
+      !isPrivacyLevel(firstPost.settings?.privacy_level)
+    ) {
+      throw new BadBody(
+        'tiktok-error-upload',
+        '{}',
+        '{}',
+        TIKTOK_MESSAGES.privacy
+      );
+    }
     const isPhoto = !hasExtension(firstPost?.media?.[0]?.path, 'mp4');
     const videoPath = firstPost?.media?.[0]?.path!;
 
