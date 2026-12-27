@@ -8,6 +8,7 @@ import React, {
   useImperativeHandle,
   useMemo,
 } from 'react';
+import { useAiLabel } from '@gitroom/frontend/components/ai/ai.label.store';
 import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { IsOptional } from 'class-validator';
 import { classValidatorResolver } from '@hookform/resolvers/class-validator';
@@ -198,6 +199,7 @@ export const withProvider = function <T extends object>(params: {
       criteriaMode: 'all',
       reValidateMode: 'onChange',
     });
+    useAiLabel(form, selectedIntegration.integration.identifier);
 
     // the post settings can turn inline images on, like an X article, and keep
     // the links a channel strips from its other posts

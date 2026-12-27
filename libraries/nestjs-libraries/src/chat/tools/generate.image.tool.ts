@@ -1,4 +1,5 @@
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
@@ -17,6 +18,10 @@ export class GenerateImageTool implements AgentToolInterface {
     private _subscriptionService: SubscriptionService
   ) {}
   name = 'generateImageTool';
+
+  available() {
+    return UPSTREAM_AI_OPEN;
+  }
 
   run() {
     return createTool({

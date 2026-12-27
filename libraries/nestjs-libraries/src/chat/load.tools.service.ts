@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Agent } from '@mastra/core/agent';
-import { openai } from '@ai-sdk/openai';
+import { createOpenAI } from '@ai-sdk/openai';
+import { CLOSED_AI_KEY } from '@gitroom/helpers/utils/ai.closed';
 import { Memory } from '@mastra/memory';
 import { pStore } from '@gitroom/nestjs-libraries/chat/mastra.store';
 import { array, object, string } from 'zod';
@@ -120,7 +121,7 @@ export class LoadToolsService {
       )}
 `;
       },
-      model: openai('gpt-6.2-sol'),
+      model: createOpenAI({ apiKey: CLOSED_AI_KEY })('gpt-6.2-sol'),
       tools,
       memory: new Memory({
         storage: pStore,

@@ -1,5 +1,7 @@
 'use client';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
+import { useAiStatus } from '@gitroom/frontend/components/ai/use.ai.status';
 
 import React, {
   ChangeEvent,
@@ -242,6 +244,7 @@ export const MediaBox: FC<{
   const [selected, setSelected] = useState([]);
   const t = useT();
   const uploaderRef = useRef<any>(null);
+  const ai = useAiStatus();
   const mediaDirectory = useMediaDirectory();
   const [loading, setLoading] = useState(false);
 
@@ -503,6 +506,9 @@ export const MediaBox: FC<{
           <div className={clsx('flex gap-[8px]', !standalone && 'mobile:hidden')}>
             {btn}
             <ThirdPartyMediaLibrary onImported={() => mutate()} />
+            {ai.enabled && ai.pictures?.limit !== 0 && (
+              <AiImage value="" onChange={() => mutate()} />
+            )}
           </div>
           {!standalone && !!data?.results?.length && (
             <div className="hidden mobile:block basis-full text-[14px] font-[600]">
@@ -798,6 +804,7 @@ export const MultiMediaComponent: FC<{
     insertInContent,
   } = props;
   const { aiEnabled } = useVariables();
+  const ai = useAiStatus();
   const user = useUser();
   const modals = useModals();
   const t = useT();
@@ -1000,14 +1007,15 @@ export const MultiMediaComponent: FC<{
                   <ThirdPartyMedia allData={allData} onChange={changeMedia} />
                 )}
 
-                {!!user?.tier?.ai && aiEnabled && (
-                  <>
-                    <AiImage value={text} onChange={changeMedia} />
-                    {!insertInContent && (
-                      <AiVideo value={text} onChange={changeMedia} />
-                    )}
-                  </>
+                {ai.enabled && ai.pictures?.limit !== 0 && (
+                  <AiImage value={text} onChange={changeMedia} offerLabel />
                 )}
+                {UPSTREAM_AI_OPEN &&
+                  !!user?.tier?.ai &&
+                  aiEnabled &&
+                  !insertInContent && (
+                    <AiVideo value={text} onChange={changeMedia} />
+                  )}
               </div>
             )}
             {!mediaNotAvailable && (

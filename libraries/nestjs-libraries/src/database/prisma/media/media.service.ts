@@ -1,7 +1,8 @@
 import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media/media.repository';
-import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { AiService } from '@gitroom/nestjs-libraries/ai/ai.service';
+import { assertUpstreamAi } from '@gitroom/nestjs-libraries/ai/closed';
 import { generationError } from '@gitroom/nestjs-libraries/openai/generation.error';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { Organization } from '@prisma/client';
@@ -89,7 +90,7 @@ export class MediaService {
 
   constructor(
     private _mediaRepository: MediaRepository,
-    private _openAi: OpenaiService,
+    private _aiService: AiService,
     private _subscriptionService: SubscriptionService,
     private _videoManager: VideoManager,
     private _temporalService: TemporalService
@@ -110,26 +111,27 @@ export class MediaService {
   async generateImage(
     prompt: string,
     org: Organization,
-    generatePromptFirst?: boolean
+    user?: { id?: string; isSuperAdmin?: boolean },
+    vertical = false
   ) {
     try {
-      const generating = await this._subscriptionService.useCredit(
+      return await this._subscriptionService.useCredit(
         org,
         'ai_images',
         async (creditId) => {
-          if (generatePromptFirst) {
-            prompt = await this._openAi.generatePromptForPicture(prompt);
-            console.log('Prompt:', prompt);
-          }
-          return {
-            output: await this._openAi.generateImage(prompt),
-            creditId,
-          };
+          const image = await this._aiService.picture(
+            {
+              organizationId: org.id,
+              userId: user?.id,
+              isSuperAdmin: !!user?.isSuperAdmin,
+            },
+            prompt,
+            vertical
+          );
+          return { output: image.b64, creditId };
         },
         isBillingEnabled()
       );
-
-      return generating;
     } catch (err) {
       throw generationError(err);
     }
@@ -549,6 +551,8 @@ export class MediaService {
   }
 
   private async validateVideoRequest(org: Organization, body: VideoDto) {
+    assertUpstreamAi();
+
     const totalCredits = await this._subscriptionService.checkCredits(
       org,
       'ai_videos'
@@ -701,6 +705,8 @@ export class MediaService {
   }
 
   async videoFunction(identifier: string, functionName: string, body: any) {
+    assertUpstreamAi();
+
     const video = this._videoManager.getVideoByName(identifier);
     if (!video) {
       throw new Error(`Video with identifier ${identifier} not found`);

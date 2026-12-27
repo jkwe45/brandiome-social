@@ -1,4 +1,5 @@
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { createTool } from '@mastra/core/tools';
 import { Injectable } from '@nestjs/common';
 import { VideoManager } from '@gitroom/nestjs-libraries/videos/video.manager';
@@ -13,6 +14,10 @@ export class VideoFunctionTool implements AgentToolInterface {
     private _moduleRef: ModuleRef
   ) {}
   name = 'videoFunctionTool';
+
+  available() {
+    return UPSTREAM_AI_OPEN;
+  }
 
   run() {
     return createTool({

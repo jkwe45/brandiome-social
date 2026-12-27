@@ -32,6 +32,8 @@ export interface AccessRecord extends FreeLimits {
 export interface Limits extends FreeLimits {
   plan: PlanTier;
   textAi: boolean;
+  // AI text requests a month
+  aiTexts: number;
   publicApi: boolean;
   webhooks: number;
   autoPost: boolean;
@@ -41,6 +43,14 @@ export interface Limits extends FreeLimits {
 
 export const isActiveAccess = (record: AccessRecord, now: Date) =>
   !record.revokedAt && (!record.expiresAt || record.expiresAt > now);
+
+export const AI_TEXTS: Record<PlanTier, number> = {
+  FREE: 0,
+  STANDARD: 200,
+  TEAM: 500,
+  PRO: 600,
+  ULTIMATE: 2000,
+};
 
 const planLimits = (tier: PlanTier, channels?: number): Limits => {
   const plan = pricing[tier];
@@ -53,6 +63,7 @@ const planLimits = (tier: PlanTier, channels?: number): Limits => {
     xPosts: plan.x_posts_per_month,
     teamMembers: plan.team_members,
     textAi: plan.ai,
+    aiTexts: AI_TEXTS[tier],
     publicApi: plan.public_api,
     webhooks: plan.webhooks,
     autoPost: plan.autoPost,
@@ -78,6 +89,7 @@ const combine = (a: Limits, b: Limits): Limits => ({
   xPosts: Math.max(a.xPosts, b.xPosts),
   teamMembers: a.teamMembers || b.teamMembers,
   textAi: a.textAi || b.textAi,
+  aiTexts: Math.max(a.aiTexts, b.aiTexts),
   publicApi: a.publicApi || b.publicApi,
   webhooks: Math.max(a.webhooks, b.webhooks),
   autoPost: a.autoPost || b.autoPost,
@@ -122,6 +134,7 @@ export const resolveLimits = ({
         xPosts: record.xPosts,
         teamMembers: record.teamMembers,
         textAi: record.textAi,
+        aiTexts: record.textAi ? AI_TEXTS.PRO : base.aiTexts,
       };
     });
 

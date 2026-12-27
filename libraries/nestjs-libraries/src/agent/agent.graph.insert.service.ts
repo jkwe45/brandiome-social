@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { assertUpstreamAi } from '@gitroom/nestjs-libraries/ai/closed';
+import { CLOSED_AI_KEY } from '@gitroom/helpers/utils/ai.closed';
 import { BaseMessage, HumanMessage } from '@langchain/core/messages';
 import { END, START, StateGraph } from '@langchain/langgraph';
 import { ChatOpenAI } from '@langchain/openai';
@@ -9,7 +11,7 @@ import { agentTopics } from '@gitroom/nestjs-libraries/agent/agent.topics';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 
 const model = new ChatOpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
+  apiKey: CLOSED_AI_KEY,
   model: 'gpt-6.2-sol',
 });
 
@@ -114,6 +116,7 @@ You are an assistant that get a social media post and extract the hook, the hook
   }
 
   newPost(post: string) {
+    assertUpstreamAi();
     const state = AgentGraphInsertService.state();
     const workflow = state
       .addNode('find-category', this.findCategory)

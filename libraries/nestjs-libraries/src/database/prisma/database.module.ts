@@ -99,6 +99,12 @@ import { BrandingRepository } from '@gitroom/nestjs-libraries/database/prisma/re
 import { BrandingService } from '@gitroom/nestjs-libraries/database/prisma/reports/branding.service';
 import { ReportsService } from '@gitroom/nestjs-libraries/database/prisma/reports/reports.service';
 
+import { AiUsageRepository } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai.usage.repository';
+import { AiUsageService } from '@gitroom/nestjs-libraries/database/prisma/ai-usage/ai.usage.service';
+import { OpenRouterClient } from '@gitroom/nestjs-libraries/ai/openrouter.client';
+import { AiService } from '@gitroom/nestjs-libraries/ai/ai.service';
+import { AiStatusService } from '@gitroom/nestjs-libraries/ai/ai.status.service';
+
 @Global()
 @Module({
   imports: [],
@@ -198,6 +204,11 @@ import { ReportsService } from '@gitroom/nestjs-libraries/database/prisma/report
     TelegramAlertsWebhook,
     ClientAccessRepository,
     ClientAccessService,
+    AiUsageRepository,
+    AiUsageService,
+    OpenRouterClient,
+    AiService,
+    AiStatusService,
     BrandingRepository,
     BrandingService,
     ReportsService,

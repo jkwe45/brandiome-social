@@ -1,4 +1,5 @@
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import {
   ExposeVideoFunction,
   URL,
@@ -72,7 +73,7 @@ class ImagesSlidesParams {
   available:
     !!process.env.ELEVENSLABS_API_KEY &&
     UploadFactory.processorEnabled() &&
-    !!process.env.OPENAI_API_KEY &&
+    UPSTREAM_AI_OPEN &&
     !!process.env.FAL_KEY,
 })
 export class ImagesSlides extends VideoAbstract<ImagesSlidesParams> {

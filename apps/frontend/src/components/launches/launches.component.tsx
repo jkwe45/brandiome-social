@@ -1,6 +1,7 @@
 'use client';
 
 import { useThemeMode } from '@gitroom/frontend/components/layout/theme';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import {
   AddProviderButton,
   CustomVariables,
@@ -777,6 +778,7 @@ export const LaunchesComponent = () => {
                 {sortedIntegrations?.length > 0 && <NewPost />}
                 {sortedIntegrations?.length > 0 &&
                   !limited &&
+                  UPSTREAM_AI_OPEN &&
                   user?.tier?.ai &&
                   billingEnabled &&
                   aiEnabled && <GeneratorComponent />}
@@ -857,7 +859,11 @@ export const LaunchesComponent = () => {
             {sortedIntegrations?.length > 0 ? (
               <>
                 <NewPost />
-                {!limited && user?.tier?.ai && billingEnabled && aiEnabled && (
+                {UPSTREAM_AI_OPEN &&
+                  !limited &&
+                  user?.tier?.ai &&
+                  billingEnabled &&
+                  aiEnabled && (
                   <GeneratorComponent />
                 )}
               </>

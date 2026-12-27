@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { ApiTags } from '@nestjs/swagger';
-import { Organization } from '@prisma/client';
+import { Organization, User } from '@prisma/client';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { InboxService } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.service';
 import {
@@ -70,8 +71,11 @@ export class InboxController {
   }
 
   @Get('/settings')
-  async settings(@GetOrgFromRequest() org: Organization) {
-    return this._inboxService.getSettings(org.id);
+  async settings(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User
+  ) {
+    return this._inboxService.getSettings(org.id, user);
   }
 
   @Post('/settings')
@@ -123,7 +127,11 @@ export class InboxController {
 
   @Post('/:id/draft')
   @CheckPolicies([AuthorizationActions.Create, Sections.AI])
-  async draft(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
-    return this._inboxService.draft(org.id, id);
+  async draft(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @GetUserFromRequest() user: User
+  ) {
+    return this._inboxService.draft(org.id, id, user);
   }
 }

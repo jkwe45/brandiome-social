@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { redirect } from 'next/navigation';
 import { Agent } from '@gitroom/frontend/components/agents/agent';
 import { BRAND_NAME } from '@gitroom/helpers/utils/brand';
@@ -11,7 +12,7 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  if (!process.env.OPENAI_API_KEY) {
+  if (!UPSTREAM_AI_OPEN) {
     return redirect('/launches');
   }
   return <Agent>{children}</Agent>;

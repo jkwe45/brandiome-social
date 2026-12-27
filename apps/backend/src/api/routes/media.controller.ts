@@ -62,6 +62,8 @@ export class MediaController {
     @GetOrgFromRequest() org: Organization,
     @Req() req: Request,
     @Body('prompt') prompt: string,
+    @GetUserFromRequest() user: User,
+    @Body('format') format?: string,
     isPicturePrompt = false
   ) {
     const total = await this._subscriptionService.checkCredits(org);
@@ -73,7 +75,8 @@ export class MediaController {
       const image = await this._mediaService.generateImage(
         prompt,
         org,
-        isPicturePrompt
+        user,
+        format === 'vertical'
       );
 
       // only the design editor calls this route directly, and it keeps the
@@ -104,9 +107,17 @@ export class MediaController {
     @GetOrgFromRequest() org: Organization,
     @Req() req: Request,
     @Body('prompt') prompt: string,
-    @GetUserFromRequest() user: User
+    @GetUserFromRequest() user: User,
+    @Body('format') format?: string
   ) {
-    const image = await this.generateImage(org, req, prompt, true);
+    const image = await this.generateImage(
+      org,
+      req,
+      prompt,
+      user,
+      format,
+      true
+    );
     if (!image) {
       return false;
     }

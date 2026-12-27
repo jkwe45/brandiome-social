@@ -2,6 +2,7 @@ import {
   isBillingEnabled,
   isPaymentAvailable,
 } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { aiConfigured } from '@gitroom/helpers/utils/ai.mode';
 import { SentryComponent } from '@gitroom/frontend/components/layout/sentry.component';
 
 export const dynamic = 'force-dynamic';
@@ -74,7 +75,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           paymentsAvailable={isPaymentAvailable()}
           discordUrl={process.env.NEXT_PUBLIC_DISCORD_SUPPORT!}
           isGeneral={!!process.env.IS_GENERAL}
-          aiEnabled={!!process.env.OPENAI_API_KEY}
+          aiEnabled={aiConfigured()}
           genericOauth={!!process.env.POSTIZ_GENERIC_OAUTH}
           oauthLogoUrl={process.env.NEXT_PUBLIC_POSTIZ_OAUTH_LOGO_URL!}
           oauthDisplayName={process.env.NEXT_PUBLIC_POSTIZ_OAUTH_DISPLAY_NAME!}

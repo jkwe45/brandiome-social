@@ -5,6 +5,7 @@
 // provider. `aiEnabled` comes from the server environment and never changes
 // while the app runs, so calling a hook depending on it keeps the hook order.
 import { ComponentProps, FC, ReactNode } from 'react';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import {
   CopilotKit,
   useCopilotAction,
@@ -19,7 +20,8 @@ import { useLimited } from '@gitroom/frontend/components/client-access/use.limit
 export const useAiOn = () => {
   const { aiEnabled } = useVariables();
   const limited = useLimited();
-  return aiEnabled && !limited;
+  // the copilot cannot be metered, so it is closed
+  return UPSTREAM_AI_OPEN && aiEnabled && !limited;
 };
 
 export const AiProvider: FC<{ children: ReactNode }> = ({ children }) => {

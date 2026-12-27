@@ -11,6 +11,7 @@ import React, {
   forwardRef,
   useImperativeHandle,
 } from 'react';
+import { AiAssistant } from '@gitroom/frontend/components/ai/ai.assistant';
 import clsx from 'clsx';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import EmojiPicker from 'emoji-picker-react';
@@ -1045,6 +1046,13 @@ export const Editor: FC<{
                     toolBar={
                       <div className="flex gap-[5px] mobile:gap-[4px]">
                         <SignatureBox editor={editorRef?.current?.editor} />
+                        {editorType !== 'none' && (
+                          <AiAssistant
+                            editor={editorRef?.current?.editor}
+                            platform={identifier}
+                            maxLength={props.totalChars}
+                          />
+                        )}
                         {editorType !== 'none' && (
                           <>
                             <UText

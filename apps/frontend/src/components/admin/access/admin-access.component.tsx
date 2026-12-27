@@ -14,6 +14,7 @@ import {
 } from './organization.access';
 import { FreePlanPanel } from './free.plan.panel';
 import { InvitesPanel } from './invites.panel';
+import { AiUsagePanel } from './ai.usage.panel';
 
 interface Organizations {
   total: number;
@@ -156,6 +157,7 @@ export const AdminAccessComponent: FC = () => {
       <OrganizationList key={version} />
       <InvitesPanel />
       <FreePlanPanel onChange={refresh} />
+      <AiUsagePanel />
     </div>
   );
 };

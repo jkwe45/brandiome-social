@@ -200,6 +200,12 @@ const table: Record<string, Record<string, RouteRule>> = {
     mainPageList: scoped(),
     notifications: scoped(),
   },
+  // the text comes with the request, the brand voice is open in the inbox
+  // settings, and the plan's limits are the organization's
+  AiController: {
+    status: open,
+    text: open,
+  },
   CopilotController: {
     chatAgent: denied,
     agent: denied,
@@ -279,6 +285,7 @@ const allDenied = [
   'OAuthAuthorizedController',
   'AdminController',
   'AdminAccessController',
+  'AdminAiController',
   'AccessAcceptController',
 ];
 
