@@ -1,5 +1,6 @@
 'use client';
 
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@gitroom/react/form/button';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -154,12 +155,12 @@ const BillingCycle: FC<{
     },
     {
       label: t('billing_ai_videos', 'AI videos'),
-      total: pricing[tier]?.generate_videos,
+      total: UPSTREAM_AI_OPEN && pricing[tier]?.generate_videos,
       left: videos?.credits,
     },
     {
       label: t('billing_clipping_minutes', 'Clipping minutes'),
-      total: pricing[tier]?.clipping_minutes,
+      total: UPSTREAM_AI_OPEN && pricing[tier]?.clipping_minutes,
       left: clipping?.credits,
     },
   ].filter((p) => p.total);

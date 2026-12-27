@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, ReactNode } from 'react';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -22,7 +23,7 @@ interface MenuItemInterface {
 }
 
 export const useMenuItem = () => {
-  const { isGeneral, automations, aiEnabled } = useVariables();
+  const { isGeneral, automations } = useVariables();
   const t = useT();
   const limited = useLimited();
   const allowed = (item: MenuItemInterface) =>
@@ -316,7 +317,7 @@ export const useMenuItem = () => {
 
   // the agent cannot answer without an AI key on the server
   const shownFirst = firstMenu.filter(
-    (item) => allowed(item) && (aiEnabled || item.path !== '/agents')
+    (item) => allowed(item) && (UPSTREAM_AI_OPEN || item.path !== '/agents')
   );
   const shownSecond = secondMenu.filter(allowed);
 

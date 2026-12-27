@@ -1,4 +1,5 @@
 import { CloudflareStorage } from './cloudflare.storage';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { IUploadProvider } from './upload.interface';
 import { LocalStorage } from './local.storage';
 import { IMediaProcessor } from './media.processor.interface';
@@ -77,8 +78,8 @@ export class UploadFactory {
       !!process.env.RUNPOD_INGEST_ENDPOINT_ID &&
       !!process.env.RUNPOD_CLIPPER_ENDPOINT_ID &&
       !!process.env.DEEPGRAM_API_KEY &&
-      // the clips are picked by the model
-      !!process.env.OPENAI_API_KEY
+      // the clips are picked by an unmetered model
+      UPSTREAM_AI_OPEN
     );
   }
 

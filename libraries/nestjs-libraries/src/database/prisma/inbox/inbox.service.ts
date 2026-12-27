@@ -23,7 +23,8 @@ import {
 } from '@gitroom/nestjs-libraries/dtos/inbox/inbox.dto';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { timer } from '@gitroom/helpers/utils/timer';
-import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { AiService } from '@gitroom/nestjs-libraries/ai/ai.service';
+import { aiAllowed } from '@gitroom/helpers/utils/ai.mode';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { looksLikeLead } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.rule';
 import { inboxLeadEmail } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.email';
@@ -117,7 +118,7 @@ export class InboxService {
     private _integrationManager: IntegrationManager,
     private _refreshIntegrationService: RefreshIntegrationService,
     private _temporalService: TemporalService,
-    private _openaiService: OpenaiService,
+    private _aiService: AiService,
     private _notificationService: NotificationService,
     private _polledAutomationService: PolledAutomationService
   ) {}
@@ -651,12 +652,12 @@ export class InboxService {
     return { success: true };
   }
 
-  async getSettings(organizationId: string) {
+  async getSettings(organizationId: string, user?: { isSuperAdmin?: boolean }) {
     const settings = await this._inboxRepository.getSettings(organizationId);
     return {
       brandVoice: settings?.brandVoice || '',
       leadEmails: settings?.leadEmails ?? true,
-      aiDrafts: !!process.env.OPENAI_API_KEY,
+      aiDrafts: aiAllowed(user?.isSuperAdmin),
     };
   }
 
@@ -688,8 +689,12 @@ export class InboxService {
   }
 
   // Only a suggestion for the reply box: nothing here can send
-  async draft(organizationId: string, id: string) {
-    if (!process.env.OPENAI_API_KEY) {
+  async draft(
+    organizationId: string,
+    id: string,
+    user?: { id?: string; isSuperAdmin?: boolean }
+  ) {
+    if (!aiAllowed(user?.isSuperAdmin)) {
       throw new HttpException(
         'AI drafts are not configured',
         HttpStatus.BAD_REQUEST
@@ -721,7 +726,13 @@ export class InboxService {
 
     let answer = '';
     try {
-      answer = await this._openaiService.draftInboxReply({
+      answer = await this._aiService.inboxDraft(
+        {
+          organizationId,
+          userId: user?.id,
+          isSuperAdmin: !!user?.isSuperAdmin,
+        },
+        {
         brandVoice: settings?.brandVoice || undefined,
         maxLength,
         platform,
@@ -735,8 +746,13 @@ export class InboxService {
           author: item.authorName,
           text: (item.text || '').slice(0, DRAFT_COMMENT_LENGTH * 2),
         },
-      });
+      }
+      );
     } catch (err: any) {
+      // the gate's refusal says why: the limit, too fast, switched off
+      if (err instanceof HttpException) {
+        throw err;
+      }
       // never the message: it can repeat the comment or the prompt
       this._logger.warn(`Inbox draft failed: ${err?.status || err?.name}`);
     }

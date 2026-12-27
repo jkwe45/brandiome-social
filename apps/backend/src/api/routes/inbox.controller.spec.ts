@@ -18,7 +18,7 @@ import { InboxRepository } from '@gitroom/nestjs-libraries/database/prisma/inbox
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
-import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { AiService } from '@gitroom/nestjs-libraries/ai/ai.service';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 
 // Boots the Nest wiring of the Inbox and the validation of the backend, the
@@ -48,7 +48,7 @@ describe('Inbox API', () => {
         },
         { provide: RefreshIntegrationService, useValue: {} },
         { provide: TemporalService, useValue: {} },
-        { provide: OpenaiService, useValue: {} },
+        { provide: AiService, useValue: {} },
         { provide: NotificationService, useValue: {} },
         { provide: PolledAutomationService, useValue: {} },
       ],

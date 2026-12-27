@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useAiStatus } from '@gitroom/frontend/components/ai/use.ai.status';
 import { TopTitle } from '@gitroom/frontend/components/launches/helpers/top.title.component';
 import 'polotno/polotno.blueprint.css';
 import { createStore } from 'polotno/model/store';
@@ -101,15 +102,14 @@ const Polonto: FC<{
     };
   }, []);
 
-  const user = useUser();
+  const ai = useAiStatus();
+  const aiPictures = ai.enabled && ai.pictures?.limit !== 0;
   const features = useMemo(() => {
     return [
       ...DEFAULT_SECTIONS,
-      ...(user?.tier?.image_generator && loadVars().aiEnabled
-        ? [PictureGeneratorSection]
-        : []),
+      ...(aiPictures ? [PictureGeneratorSection] : []),
     ] as any[];
-  }, [user?.tier?.image_generator]);
+  }, [aiPictures]);
   useEffect(() => {
     store.addPage({
       width: props.width || 540,

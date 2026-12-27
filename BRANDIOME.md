@@ -102,6 +102,17 @@ A provider plugs in only through `services/payment` (`PaymentProviderAbstract`, 
 - take the organization id from data our server set when it created the checkout;
 - change subscriptions through `SubscriptionService`, which keeps what grants give.
 
+## AI
+
+- Provider is OpenRouter. `OPENROUTER_API_KEY` and `AI_MODE` (`off` by default, `admin` for superadmins only, `on`) are needed by the backend and the frontend. `OPENAI_API_KEY` switches nothing on.
+- Open: the composer assistant (`POST /ai/text`), picture generation, the inbox reply draft, "split into thread".
+- Every provider call goes through `AiUsageService.run` (`database/prisma/ai-usage`): mode, 20 calls a minute per user, the plan's monthly texts (`aiTexts` in `access/limits.ts`, pictures are the `ai_images` credits), then the instance limits `AI_DAILY_USD` and `AI_MONTHLY_USD`. Money is reserved before the call and settled with the cost the answer reports; when in doubt it stays counted. Plan limits apply only with billing on, the rest always.
+- `AiUsage` keeps who, feature, model, tokens, cost and status, never a prompt or a text. Totals are on `/admin/access`.
+- Closed because they cannot be metered (`UPSTREAM_AI_OPEN` in `libraries/helpers/src/utils/ai.closed.ts`): the agent page and `/copilot/*` (chat, agent, autosuggestions), the post generator, `POST /public/agent`, AI texts and pictures of autopost, clipping, AI video and slides, the MCP generation tools and `ask_postiz`, HeyGen. A feed post of autopost goes out with its own text.
+- A new call of a model belongs in `ai/ai.service.ts`; `ai.sources.ai.spec.ts` fails when a provider appears elsewhere.
+- The schema gets `AiUsage` and `AiNotice` (`prisma db push`).
+- Tests: `pnpm test:ai`; the database ones need `AI_TEST_DATABASE_URL` pointing to a throwaway database with the schema.
+
 ## Client approval by link
 
 A team member picks unpublished posts and creates a link (`/approvals` routes). The client opens `<FRONTEND_URL>/approve/<token>` without an account and approves each post or asks for changes (`/public/approvals` routes, rate limited per address). Creating links is a paid-plan feature (`approvals` in `pricing.ts`) when limits apply.
@@ -183,7 +194,7 @@ In order. Nothing here is built unless it says so.
 6. PDF report with the agency's logo: built, see "PDF report" above.
 7. Bulk scheduling from CSV, with a preview of errors.
 8. Comment automations by keyword: built for Threads and YouTube, see "Keyword auto-replies" below. Instagram and Facebook still need the Meta webhooks and permissions.
-9. AI features: upstream code, off without keys. Needs limits per plan first.
+9. AI assistant for texts and pictures: built, see "AI" above. The other upstream AI features stay closed until they can be metered.
 10. Our own referral programme: built, switched off, see "Referral programme" below. The upstream one stays hidden.
 11. Hints for labelling ads.
 12. More networks, switched on only by the owner's decision (`HIDDEN_PROVIDERS`).

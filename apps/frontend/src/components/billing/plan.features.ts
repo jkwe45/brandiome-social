@@ -1,4 +1,5 @@
 import type { PricingInnerInterface } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 
 export interface PlanFeatureFlags {
   // false hides what the server cannot do
@@ -58,13 +59,16 @@ export const planFeatures = (
         text: '{{count}} AI images a month',
         count: plan.image_generation_count,
       },
-    flags.ai &&
+    // AI video and clipping cannot be metered, they are closed
+    UPSTREAM_AI_OPEN &&
+      flags.ai &&
       !!plan.generate_videos && {
         key: 'plan_ai_videos',
         text: '{{count}} AI videos a month',
         count: plan.generate_videos,
       },
-    flags.ai &&
+    UPSTREAM_AI_OPEN &&
+      flags.ai &&
       !!plan.clipping_minutes && {
         key: 'plan_ai_clipping',
         text: '{{count}} minutes of AI video clipping a month',

@@ -1,3 +1,5 @@
+import { AiController } from '@gitroom/backend/api/routes/ai.controller';
+import { AdminAiController } from '@gitroom/backend/api/routes/admin.ai.controller';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { SiteLoginController } from '@gitroom/backend/api/routes/site.login.controller';
 import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
@@ -114,6 +116,8 @@ export const authenticatedController = [
   ReportsController,
   ReferralsController,
   AdminReferralsController,
+  AiController,
+  AdminAiController,
 ];
 @Module({
   imports: [UploadModule],

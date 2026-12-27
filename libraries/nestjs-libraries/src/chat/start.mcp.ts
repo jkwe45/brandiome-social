@@ -1,4 +1,5 @@
 import { LIMITED_TOKEN_MESSAGE } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { INestApplication } from '@nestjs/common';
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
@@ -247,7 +248,8 @@ export const startMcp = async (app: INestApplication) => {
     name: 'Brandiome Social MCP',
     version: '1.0.0',
     tools,
-    agents: { postiz: agent },
+    // the agent answers with a model of its own, which is not metered
+    ...(UPSTREAM_AI_OPEN ? { agents: { postiz: agent } } : {}),
     appResources,
     resources: openAiResources,
   };

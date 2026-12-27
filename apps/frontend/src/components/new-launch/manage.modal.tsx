@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useAiLabelStore } from '@gitroom/frontend/components/ai/ai.label.store';
 import { AddEditModalProps } from '@gitroom/frontend/components/new-launch/add.edit.modal';
 import clsx from 'clsx';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -90,6 +91,8 @@ import { useAiOn } from '@gitroom/frontend/components/ai/ai';
 export const ManageModal: FC<AddEditModalProps> = (props) => {
   const { aiEnabled } = useVariables();
   const aiOn = useAiOn();
+  // the mark asked for belongs to the post that is being closed
+  useEffect(() => () => useAiLabelStore.getState().reset(), []);
   const t = useT();
   const fetch = useFetch();
   const ref = useRef(null);

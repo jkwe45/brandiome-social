@@ -1,4 +1,5 @@
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { HttpException, Injectable } from '@nestjs/common';
@@ -21,6 +22,10 @@ export class GenerateVideoTool implements AgentToolInterface {
     private _videoManager: VideoManager
   ) {}
   name = 'generateVideoTool';
+
+  available() {
+    return UPSTREAM_AI_OPEN;
+  }
 
   run() {
     return createTool({

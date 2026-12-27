@@ -42,6 +42,7 @@
     "test:alerts": "vitest run --config vitest.alerts.config.mts",
     "test:inbox": "vitest run --config vitest.inbox.config.mts",
     "test:replies": "vitest run --config vitest.replies.config.mts",
+    "test:ai": "vitest run --config vitest.ai.config.mts",
     "test:vk": "vitest run --config vitest.vk.config.mts",
     "test:meta": "vitest run --config vitest.meta.config.mts",
     "test:billing": "vitest run --config vitest.billing.config.mts",

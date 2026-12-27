@@ -3,6 +3,7 @@ import {
   Video,
   VideoAbstract,
 } from '@gitroom/nestjs-libraries/videos/video.interface';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ArrayMaxSize, IsArray, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -33,7 +34,7 @@ class SeedanceParams {
   dto: SeedanceParams,
   tools: [],
   trial: false,
-  available: !!process.env.EVOLINK_API_KEY,
+  available: UPSTREAM_AI_OPEN && !!process.env.EVOLINK_API_KEY,
 })
 export class Seedance extends VideoAbstract<SeedanceParams> {
   override dto = SeedanceParams;

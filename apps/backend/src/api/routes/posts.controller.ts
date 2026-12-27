@@ -11,6 +11,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { AiService } from '@gitroom/nestjs-libraries/ai/ai.service';
 import { Throttle } from '@nestjs/throttler';
 import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
@@ -51,6 +52,7 @@ export class PostsController {
   constructor(
     private _postsService: PostsService,
     private _agentGraphService: AgentGraphService,
+    private _aiService: AiService,
     private _shortLinkService: ShortLinkService,
     private _extractContentService: ExtractContentService
   ) {}
@@ -364,8 +366,17 @@ export class PostsController {
   @CheckPolicies([AuthorizationActions.Create, Sections.AI])
   async separatePosts(
     @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
     @Body() body: SeparatePostsDto
   ) {
-    return this._postsService.separatePosts(body.content, body.len);
+    return this._aiService.separatePosts(
+      {
+        organizationId: org.id,
+        userId: user.id,
+        isSuperAdmin: user.isSuperAdmin,
+      },
+      body.content,
+      body.len
+    );
   }
 }

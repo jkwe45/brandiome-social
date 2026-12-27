@@ -1,3 +1,4 @@
+import { HttpException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   InboxService,
@@ -80,7 +81,7 @@ const setup = () => {
   const notifications = {
     sendEmailsToOrg: vi.fn().mockResolvedValue(undefined),
   };
-  const openai = { draftInboxReply: vi.fn().mockResolvedValue(' Sure ') };
+  const ai = { inboxDraft: vi.fn().mockResolvedValue(' Sure ') };
   const integrations = {
     getIntegrationById: vi.fn(async (_org: string, id: string) => ({
       ...channel,
@@ -105,7 +106,7 @@ const setup = () => {
     manager as any,
     refresh as any,
     temporal as any,
-    openai as any,
+    ai as any,
     notifications as any,
     {
       newComments: vi.fn().mockResolvedValue([]),
@@ -119,7 +120,7 @@ const setup = () => {
     integrations,
     refresh,
     start,
-    openai,
+    ai,
     notifications,
   };
 };
@@ -262,7 +263,8 @@ describe('InboxService', () => {
 
   describe('drafts', () => {
     beforeEach(() => {
-      vi.stubEnv('OPENAI_API_KEY', 'test-key');
+      vi.stubEnv('OPENROUTER_API_KEY', 'test-key');
+      vi.stubEnv('AI_MODE', 'on');
       vi.spyOn(ioRedis, 'incr').mockResolvedValue(1);
       vi.spyOn(ioRedis, 'expire').mockResolvedValue(1);
     });
@@ -276,7 +278,7 @@ describe('InboxService', () => {
 
       expect(await t.service.draft('org1', 'i1')).toEqual({ draft: 'Sure' });
 
-      const [input] = t.openai.draftInboxReply.mock.calls[0];
+      const [, input] = t.ai.inboxDraft.mock.calls[0];
       expect(input).toMatchObject({ brandVoice: 'Warm', maxLength: 500 });
       expect(input.thread[0].text).toHaveLength(600);
       expect(t.provider.inboxReply).not.toHaveBeenCalled();
@@ -284,15 +286,16 @@ describe('InboxService', () => {
     });
 
     it('cuts a draft that is over the platform limit', async () => {
-      t.openai.draftInboxReply.mockResolvedValue('Hello you all');
+      t.ai.inboxDraft.mockResolvedValue('Hello you all');
 
       expect(await t.service.draft('org1', 'i1')).toEqual({
         draft: 'Hello you',
       });
     });
 
-    it('is off without an AI key', async () => {
-      vi.stubEnv('OPENAI_API_KEY', '');
+    it('is off without an AI key, an OpenAI one does not count', async () => {
+      vi.stubEnv('OPENROUTER_API_KEY', '');
+      vi.stubEnv('OPENAI_API_KEY', 'test-key');
 
       await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({
         status: 400,
@@ -306,18 +309,18 @@ describe('InboxService', () => {
       await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({
         status: 429,
       });
-      expect(t.openai.draftInboxReply).not.toHaveBeenCalled();
+      expect(t.ai.inboxDraft).not.toHaveBeenCalled();
     });
 
     it('does not draft for a comment of another organization', async () => {
       await expect(t.service.draft('org2', 'i1')).rejects.toMatchObject({
         status: 404,
       });
-      expect(t.openai.draftInboxReply).not.toHaveBeenCalled();
+      expect(t.ai.inboxDraft).not.toHaveBeenCalled();
     });
 
     it('reports a failed or empty answer', async () => {
-      t.openai.draftInboxReply
+      t.ai.inboxDraft
         .mockRejectedValueOnce(new Error('with comment text'))
         .mockResolvedValueOnce('');
 
@@ -326,6 +329,16 @@ describe('InboxService', () => {
           status: 503,
         });
       }
+    });
+
+    it('says why the AI refused', async () => {
+      t.ai.inboxDraft.mockRejectedValueOnce(
+        new HttpException({ code: 'AI_LIMIT' }, 403)
+      );
+
+      await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({
+        status: 403,
+      });
     });
 
     it('saves a trimmed brand voice, empty means none', async () => {
@@ -843,7 +856,8 @@ describe('InboxService', () => {
   it.each([{ isOwn: true }, { canReply: false }])(
     'neither replies nor drafts for %j',
     async (state) => {
-      vi.stubEnv('OPENAI_API_KEY', 'test-key');
+      vi.stubEnv('OPENROUTER_API_KEY', 'test-key');
+      vi.stubEnv('AI_MODE', 'on');
       t.repository.getItem.mockResolvedValue({ ...item, ...state });
 
       await expect(t.service.reply('org1', 'i1', body)).rejects.toMatchObject({

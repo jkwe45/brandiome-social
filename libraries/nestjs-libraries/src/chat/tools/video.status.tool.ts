@@ -1,4 +1,5 @@
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { createTool } from '@mastra/core/tools';
 import { Injectable } from '@nestjs/common';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
@@ -9,6 +10,10 @@ import { z } from 'zod';
 export class VideoStatusTool implements AgentToolInterface {
   constructor(private _mediaService: MediaService) {}
   name = 'videoStatusTool';
+
+  available() {
+    return UPSTREAM_AI_OPEN;
+  }
 
   run() {
     return createTool({

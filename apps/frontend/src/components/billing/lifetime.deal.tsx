@@ -1,5 +1,6 @@
 'use client';
 
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useCallback, useMemo, useState } from 'react';
@@ -69,7 +70,7 @@ export const LifetimeDeal = () => {
     if (currentPricing.team_members) {
       list.push(`Unlimited team members`);
     }
-    if (currentPricing?.ai) {
+    if (UPSTREAM_AI_OPEN && currentPricing?.ai) {
       list.push(`AI auto-complete`);
     }
     return list;
@@ -92,7 +93,7 @@ export const LifetimeDeal = () => {
     if (currentPricing.team_members) {
       list.push(`Unlimited team members`);
     }
-    if (currentPricing?.ai) {
+    if (UPSTREAM_AI_OPEN && currentPricing?.ai) {
       list.push(`AI auto-complete`);
     }
     return list;

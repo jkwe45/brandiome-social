@@ -1,4 +1,9 @@
 import { Button } from '@gitroom/react/form/button';
+import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
+import { useAiLabelStore } from '@gitroom/frontend/components/ai/ai.label.store';
+import { aiErrorText, hasAiLabel } from '@gitroom/frontend/components/ai/ai.assistant.logic';
+import { AiQuotaLine } from '@gitroom/frontend/components/ai/ai.quota';
+import { useAiStatus } from '@gitroom/frontend/components/ai/use.ai.status';
 import { FC, useCallback, useState } from 'react';
 import clsx from 'clsx';
 import Loading from '@gitroom/frontend/components/layout/loading';
@@ -28,8 +33,11 @@ const AiImageModal: FC<{
   close: () => void;
   setLoading: (loading: boolean) => void;
   onChange: (params: { id: string; path: string }) => void;
+  offerLabel?: boolean;
 }> = (props) => {
-  const { close, setLoading, onChange } = props;
+  const { close, setLoading, onChange, offerLabel } = props;
+  const { pictures, mutate } = useAiStatus();
+  const [format, setFormat] = useState<'square' | 'vertical'>('square');
   const t = useT();
   const fetch = useFetch();
   const toaster = useToaster();
@@ -50,11 +58,11 @@ const AiImageModal: FC<{
     close();
     setLocked(true);
     try {
-      const image = await (
-        await fetch('/media/generate-image-with-prompt', {
-          method: 'POST',
-          body: JSON.stringify({
-            prompt: `
+      const response = await fetch('/media/generate-image-with-prompt', {
+        method: 'POST',
+        body: JSON.stringify({
+          format,
+          prompt: `
 <!-- description -->
 ${prompt}
 <!-- /description -->
@@ -64,16 +72,49 @@ ${style}
 <!-- /style -->
 
 `,
-          }),
-        })
-      ).json();
-      if (image) {
+        }),
+      });
+      // false: no picture credits left
+      const image = await response.json();
+      if (!response.ok || !image) {
+        toaster.show(
+          t(...aiErrorText(image ? image.code : 'AI_LIMIT')),
+          'warning'
+        );
+      } else {
         onChange(image);
+        if (offerLabel) {
+          await offerAiLabel();
+        }
       }
-    } catch (e) {}
+    } catch (e) {
+      toaster.show(t(...aiErrorText()), 'warning');
+    }
+    mutate();
     setLocked(false);
     setLoading(false);
-  }, [prompt, style, onChange]);
+  }, [prompt, style, format, onChange]);
+
+  const offerAiLabel = async () => {
+    const identifiers = useLaunchStore
+      .getState()
+      .selectedIntegrations.map((p) => p.integration.identifier);
+    if (
+      hasAiLabel(identifiers) &&
+      (await deleteDialog(
+        t(
+          'ai_label_offer',
+          'Mark this post as made with AI on the networks that have such a mark?'
+        ),
+        t('ai_label_yes', 'Mark it'),
+        t('ai_label_title', 'Made with AI'),
+        t('ai_label_no', 'Do not mark'),
+        false
+      ))
+    ) {
+      useAiLabelStore.getState().request();
+    }
+  };
 
   return (
     <div className="flex flex-col gap-[16px]">
@@ -108,6 +149,28 @@ ${style}
           ))}
         </div>
       </div>
+      <div className="flex flex-wrap gap-[8px]">
+        {(
+          [
+            ['square', t('ai_format_square', 'Square')],
+            ['vertical', t('ai_format_vertical', 'Vertical')],
+          ] as const
+        ).map(([key, label]) => (
+          <div
+            key={key}
+            onClick={() => setFormat(key)}
+            className={clsx(
+              'cursor-pointer rounded-[4px] px-[10px] h-[30px] flex items-center text-[12px] border',
+              format === key
+                ? 'bg-[#3a36f0] border-[#3a36f0] text-white'
+                : 'bg-newColColor border-newBgLineColor'
+            )}
+          >
+            {label}
+          </div>
+        ))}
+      </div>
+      <AiQuotaLine quota={pictures} />
       <div className="flex">
         <Button type="button" onClick={generate} className="flex-1">
           {t('generate', 'Generate')}
@@ -120,9 +183,10 @@ ${style}
 export const AiImage: FC<{
   value: string;
   onChange: (params: { id: string; path: string }) => void;
+  offerLabel?: boolean;
 }> = (props) => {
   const t = useT();
-  const { onChange } = props;
+  const { onChange, offerLabel } = props;
   const [loading, setLoading] = useState(false);
   const modals = useModals();
 
@@ -137,6 +201,7 @@ export const AiImage: FC<{
           close={close}
           setLoading={setLoading}
           onChange={onChange}
+          offerLabel={offerLabel}
         />
       ),
     });

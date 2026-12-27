@@ -1,6 +1,7 @@
 'use client';
 
 import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
 import { Button } from '@gitroom/react/form/button';
@@ -17,7 +18,6 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { AiTextarea } from '@gitroom/frontend/components/ai/ai';
 import { Slider } from '@gitroom/react/form/slider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import { useVariables } from '@gitroom/react/helpers/variable.context';
 export const Autopost: FC = () => {
   const fetch = useFetch();
   const t = useT();
@@ -173,7 +173,6 @@ export const AddOrEditWebhook: FC<{
   const t = useT();
   const options = getOptions(t);
   const optionsChoose = getOptionsChoose(t);
-  const { aiEnabled } = useVariables();
   const [allIntegrations, setAllIntegrations] = useState(
     (JSON.parse(data?.integrations || '[]')?.length || 0) > 0
       ? options[1]
@@ -193,9 +192,12 @@ export const AddOrEditWebhook: FC<{
       url: data?.url || '',
       // eslint-disable-next-line no-prototype-builtins
       active: data?.hasOwnProperty?.('active') ? data?.active : true,
-      addPicture: data?.addPicture || false,
+      addPicture: UPSTREAM_AI_OPEN && !!data?.addPicture,
       // eslint-disable-next-line no-prototype-builtins
-      generateContent: data?.hasOwnProperty?.('generateContent')
+      // a feed set up with AI texts goes out with its own
+      generateContent: !UPSTREAM_AI_OPEN
+        ? false
+        : data?.hasOwnProperty?.('generateContent')
         ? data?.generateContent
         : true,
       integrations: JSON.parse(data?.integrations || '[]') || [],
@@ -317,7 +319,7 @@ export const AddOrEditWebhook: FC<{
                 </option>
               ))}
             </Select>
-            {aiEnabled && (
+            {UPSTREAM_AI_OPEN && (
             <Select
                 label="Autogenerate content"
                 translationKey="label_autogenerate_content"
@@ -354,7 +356,7 @@ export const AddOrEditWebhook: FC<{
                 />
               </>
             )}
-            {aiEnabled && (
+            {UPSTREAM_AI_OPEN && (
             <Select
                 label="Generate Picture?"
                 translationKey="label_generate_picture"

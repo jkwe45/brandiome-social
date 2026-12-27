@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import {
+  CLOSED_AI_KEY,
+  UPSTREAM_AI_OPEN,
+} from '@gitroom/helpers/utils/ai.closed';
 import { AutopostRepository } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.repository';
 import { AutopostDto } from '@gitroom/nestjs-libraries/dtos/autopost/autopost.dto';
 import dayjs from 'dayjs';
@@ -39,7 +43,7 @@ interface WorkflowChannelsState {
 }
 
 const model = new ChatOpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
+  apiKey: CLOSED_AI_KEY,
   model: 'gpt-6.2-sol',
 });
 
@@ -236,10 +240,10 @@ export class AutopostService {
   }
 
   async generateDescription(state: WorkflowChannelsState) {
-    if (!state.body.generateContent) {
+    if (!state.body.generateContent || !UPSTREAM_AI_OPEN) {
       return {
         ...state,
-        description: state.body.content,
+        description: state.body.content || '',
       };
     }
 
@@ -391,7 +395,7 @@ export class AutopostService {
           if (!state.description) {
             return 'schedule-post';
           }
-          if (state.body.addPicture) {
+          if (state.body.addPicture && UPSTREAM_AI_OPEN) {
             return 'generate-picture';
           }
           return 'schedule-post';

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import {
   ThirdPartyAbstract,
   ThirdPartyParams,
@@ -14,15 +15,19 @@ export class ThirdPartyManager {
   ) {}
 
   getAllThirdParties(): any[] {
-    return (Reflect.getMetadata('third:party', ThirdPartyAbstract) || [])
-      .filter((p: any) => !p.installUrl || p.installUrl())
-      .map((p: any) => ({
-        identifier: p.identifier,
-        title: p.title,
-        description: p.description,
-        fields: p.fields || [],
-        installUrl: p.installUrl?.(),
-      }));
+    return (
+      (Reflect.getMetadata('third:party', ThirdPartyAbstract) || [])
+        .filter((p: any) => !p.installUrl || p.installUrl())
+        // its videos are written by an unmetered model
+        .filter((p: any) => UPSTREAM_AI_OPEN || p.identifier !== 'heygen')
+        .map((p: any) => ({
+          identifier: p.identifier,
+          title: p.title,
+          description: p.description,
+          fields: p.fields || [],
+          installUrl: p.installUrl?.(),
+        }))
+    );
   }
 
   getThirdPartyByName(

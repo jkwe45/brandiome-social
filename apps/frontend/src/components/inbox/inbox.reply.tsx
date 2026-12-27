@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { aiErrorText } from '@gitroom/frontend/components/ai/ai.assistant.logic';
 import clsx from 'clsx';
 import EmojiPicker, { EmojiStyle, Theme } from 'emoji-picker-react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -164,7 +165,8 @@ export const ReplyBox: FC<{
         method: 'POST',
       });
       if (!response.ok) {
-        throw new Error(String(response.status));
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body?.code || String(response.status));
       }
       const { draft: text } = await response.json();
       const replaced = lastDraft.current;
@@ -175,7 +177,9 @@ export const ReplyBox: FC<{
       );
     } catch (err: any) {
       toaster.show(
-        err?.message === '429'
+        err?.message?.startsWith('AI_')
+          ? t(...aiErrorText(err.message))
+          : err?.message === '429'
           ? t('inbox_draft_limit', 'Too many drafts, try again later')
           : t('inbox_draft_failed', 'Could not write a draft, try again'),
         'warning'

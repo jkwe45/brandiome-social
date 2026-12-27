@@ -2356,3 +2356,30 @@ enum ReferralEntryKind {
   REFUND
   REDEMPTION
 }
+
+// One call to a paid AI provider: who, what for and the cost in millionths of a
+// dollar. Never what was asked or answered
+model AiUsage {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String?
+  feature        String
+  kind           String
+  model          String
+  status         String
+  tokensIn       Int      @default(0)
+  tokensOut      Int      @default(0)
+  costMicros     Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, kind, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+// An alert about AI spending that was already sent for its period
+model AiNotice {
+  key       String   @id
+  createdAt DateTime @default(now())
+}

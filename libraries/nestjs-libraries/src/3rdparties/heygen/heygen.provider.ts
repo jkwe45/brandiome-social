@@ -2,6 +2,7 @@ import {
   ThirdParty,
   ThirdPartyAbstract,
 } from '@gitroom/nestjs-libraries/3rdparties/thirdparty.interface';
+import { assertUpstreamAi } from '@gitroom/nestjs-libraries/ai/closed';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { timer } from '@gitroom/helpers/utils/timer';
@@ -50,6 +51,7 @@ export class HeygenProvider extends ThirdPartyAbstract<{
 
   @DashboardFunction()
   async generateVoice(apiKey: string, data: { text: string }) {
+    assertUpstreamAi();
     return {
       voice: await this._openaiService.generateVoiceFromText(data.text),
     };
@@ -123,6 +125,7 @@ export class HeygenProvider extends ThirdPartyAbstract<{
       type: 'talking_photo' | 'avatar';
     }
   ): Promise<string> {
+    assertUpstreamAi();
     const {
       data: { video_id },
     } = await (

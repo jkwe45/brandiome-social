@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { assertUpstreamAi } from '@gitroom/nestjs-libraries/ai/closed';
+import { CLOSED_AI_KEY } from '@gitroom/helpers/utils/ai.closed';
 import {
   BaseMessage,
   HumanMessage,
@@ -24,7 +26,7 @@ const tools = !process.env.TAVILY_API_KEY
 const toolNode = new ToolNode(tools);
 
 const model = new ChatOpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
+  apiKey: CLOSED_AI_KEY,
   model: 'gpt-6.2-sol',
   // gpt-6 models only call tools (the research step) through the Responses API
   useResponsesApi: true,
@@ -382,6 +384,7 @@ export class AgentGraphService {
   }
 
   start(orgId: string, body: GeneratorDto, userId?: string) {
+    assertUpstreamAi();
     const state = AgentGraphService.state();
     const workflow = state
       .addNode('agent', this.startCall.bind(this))
