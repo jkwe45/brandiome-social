@@ -20,3 +20,13 @@ const automationWebhooksOnly = () => {
 export const automationsEnabled = () => {
   return automationWebhooksEnabled() && !automationWebhooksOnly();
 };
+
+// Networks without webhooks: their comments are read by the inbox sync, which
+// answers them when this is on
+export const polledAutomationsEnabled = () => {
+  return process.env.POLLED_AUTOMATIONS === 'true';
+};
+
+export const anyAutomationsEnabled = () => {
+  return automationsEnabled() || polledAutomationsEnabled();
+};

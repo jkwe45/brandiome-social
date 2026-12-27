@@ -74,6 +74,12 @@ export class AutomationDto {
   @IsString({ each: true })
   channels?: string[];
 
+  // the interface language, for the notifications of this automation
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  language?: string;
+
   // a new automation is live unless false, an edit keeps its status
   @IsOptional()
   @IsBoolean()

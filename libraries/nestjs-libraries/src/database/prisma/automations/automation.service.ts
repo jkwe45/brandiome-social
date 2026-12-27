@@ -1,4 +1,15 @@
 import { HttpException, Injectable } from '@nestjs/common';
+import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
+import { periodAt } from '@gitroom/nestjs-libraries/database/prisma/access/limits';
+import { PolledAutomationRepository } from '@gitroom/nestjs-libraries/database/prisma/automations/polled.automation.repository';
+import { PolledReplyService } from '@gitroom/nestjs-libraries/database/prisma/automations/polled.reply.service';
+import {
+  isPolledPlatform,
+  platformAutomationsEnabled,
+  POLLED_DATA_RETENTION,
+  POLLED_NETWORKS,
+} from '@gitroom/nestjs-libraries/database/prisma/automations/polled.automations';
+import { automationTextRu } from '@gitroom/helpers/utils/automation.texts';
 import { isBillingEnabled } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
 import { Integration, Prisma } from '@prisma/client';
 import { TemporalService } from 'nestjs-temporal-core';
@@ -16,16 +27,15 @@ import {
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
-import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
-import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import {
   AutomationActionParams,
   AutomationActionType,
 } from '@gitroom/nestjs-libraries/integrations/automation.decorator';
 import {
+  anyAutomationsEnabled,
   automationsEnabled,
   automationWebhooksEnabled,
+  polledAutomationsEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
 import {
   AutomationEvent,
@@ -88,16 +98,55 @@ export class AutomationService {
     private _integrationManager: IntegrationManager,
     private _integrationService: IntegrationService,
     private _notificationService: NotificationService,
-    private _organizationService: OrganizationService,
-    private _subscriptionService: SubscriptionService,
-    private _temporalService: TemporalService
+    private _temporalService: TemporalService,
+    private _limitsService: LimitsService,
+    private _polledReplyService: PolledReplyService,
+    private _polledRepository: PolledAutomationRepository
   ) {}
 
   // the platforms that can run automations on this instance
   getAutomationTypes() {
-    return automationsEnabled()
-      ? this._integrationManager.getAllAutomations()
-      : [];
+    return [
+      ...(automationsEnabled()
+        ? this._integrationManager
+            .getAllAutomations()
+            .filter((p) => !isPolledPlatform(p.identifier))
+        : []),
+      ...(polledAutomationsEnabled() ? this.polledTypes() : []),
+    ];
+  }
+
+  // a public reply through the inbox is all the polled networks have
+  private polledTypes() {
+    return Object.keys(POLLED_NETWORKS).flatMap((identifier) => {
+      const provider =
+        this._integrationManager.getSocialIntegration(identifier);
+      if (
+        !provider?.inboxReply ||
+        this._integrationManager.isHiddenProvider(identifier)
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          name: provider.name,
+          identifier,
+          polled: true,
+          actions: [
+            {
+              type: 'reply' as AutomationActionType,
+              title: 'Reply to the comment',
+              description: 'A public reply under the comment',
+              scopes: [] as string[],
+              maxLength: provider.inboxReplyMaxLength || 500,
+              linksClickable: true,
+              methodName: 'inboxReply',
+            },
+          ],
+        },
+      ];
+    });
   }
 
   // the automation actions the permissions of a channel allow, a channel
@@ -197,8 +246,8 @@ export class AutomationService {
     body: AutomationDto,
     id?: string
   ) {
-    // only the webhooks are answered on this instance for now
-    if (!automationsEnabled()) {
+    // the source of this platform's comments must be on
+    if (!platformAutomationsEnabled(body.platform)) {
       throw new HttpException('Automations are not available yet', 403);
     }
 
@@ -311,6 +360,9 @@ export class AutomationService {
         platform: body.platform,
         data: JSON.stringify(data),
         channels: existingChannels,
+        ...(body.language
+          ? { language: body.language.startsWith('ru') ? 'ru' : 'en' }
+          : {}),
       },
       id,
       body.activated !== false
@@ -326,7 +378,7 @@ export class AutomationService {
   }
 
   async changeActivation(orgId: string, id: string, status: boolean) {
-    if (status && !automationsEnabled()) {
+    if (status && !anyAutomationsEnabled()) {
       throw new HttpException('Automations are not available yet', 403);
     }
 
@@ -341,6 +393,14 @@ export class AutomationService {
       orgId,
       id
     );
+    if (
+      status &&
+      automation &&
+      !platformAutomationsEnabled(automation.platform)
+    ) {
+      throw new HttpException('Automations are not available yet', 403);
+    }
+
     if (
       !automation ||
       !(await this._automationRepository.changeActivation(orgId, id, status))
@@ -366,7 +426,7 @@ export class AutomationService {
   // the automation a post is saved with must be of the same organization and
   // of the post's platform
   async canAttach(orgId: string, automationId: string, platform: string) {
-    if (!automationsEnabled()) {
+    if (!platformAutomationsEnabled(platform)) {
       return false;
     }
 
@@ -395,23 +455,12 @@ export class AutomationService {
     };
   }
 
-  private async plan(orgId: string) {
-    const org = await this._organizationService.getOrgByIdWithSubscription(
-      orgId
-    );
-    const tier = org?.subscription?.subscriptionTier || 'FREE';
-    return {
-      subscription: org?.subscription,
-      total: pricing[tier]?.automation_runs || 0,
-    };
-  }
-
   async hasAutomationsPlan(orgId: string) {
     if (!isBillingEnabled()) {
       return true;
     }
 
-    return (await this.plan(orgId)).total > 0;
+    return (await this._limitsService.get(orgId)).automationRuns > 0;
   }
 
   // The people this month can still reach, Infinity without billing
@@ -420,19 +469,18 @@ export class AutomationService {
       return Infinity;
     }
 
-    const { subscription, total } = await this.plan(orgId);
-    if (!total || !subscription) {
+    const now = new Date();
+    const { limits, anchor } = await this._limitsService.getContext(orgId, now);
+    if (!limits.automationRuns) {
       return 0;
     }
 
     const used = await this._automationRepository.countSentRuns(
       orgId,
-      this._subscriptionService
-        .currentPeriodStart(subscription.createdAt)
-        .toDate()
+      periodAt(anchor, now).from
     );
 
-    return total - used;
+    return limits.automationRuns - used;
   }
 
   // a burst of saves subscribes the channels once, a try that subscribed
@@ -809,6 +857,18 @@ export class AutomationService {
       return;
     }
 
+    await this.queueRun(match, event, once);
+  }
+
+  // Queues the run of a comment that matched, within the limits. Returns its
+  // id, nothing when none was queued
+  private async queueRun(
+    match: NonNullable<
+      Awaited<ReturnType<AutomationService['findAutomation']>>
+    >,
+    event: Extract<AutomationEvent, { type: 'comment' }>,
+    once: DeliveryCache
+  ) {
     // an organization without runs left gets nothing queued, and is told
     // once a day why its automations went quiet
     const orgId = match.automation.organizationId;
@@ -817,7 +877,8 @@ export class AutomationService {
         orgId,
         `quota_${orgId}`,
         match.integration.name,
-        'all the automation runs of this month were used, upgrade the subscription to reach more people'
+        'all the automation runs of this month were used, upgrade the subscription to reach more people',
+        match.automation.language
       ).catch(() => {});
       return;
     }
@@ -879,6 +940,7 @@ export class AutomationService {
         match.integration.id,
         match.automation.organizationId
       );
+      return runId;
     } catch (err) {
       // the platform delivers it again when the request fails, the run must
       // not stay behind as already processed
@@ -887,6 +949,90 @@ export class AutomationService {
       }
       await ioRedis.del(lock).catch(() => {});
       throw err;
+    }
+  }
+
+  // A new comment the inbox sync stored on a polled network. The sync already
+  // left out own, old and answered ones
+  async queuePolledComment(
+    channel: ChannelOfAccount & { internalId: string },
+    comment: {
+      commentId: string;
+      threadId: string;
+      parentId: string | null;
+      postId: string;
+      authorId: string | null;
+      authorName: string;
+      text: string;
+      publishedAt: Date;
+    }
+  ) {
+    const platform = channel.providerIdentifier;
+    const senderId = comment.authorId || comment.authorName;
+    if (!platformAutomationsEnabled(platform) || !senderId) {
+      return;
+    }
+
+    const once: DeliveryCache = (_, load) => load();
+    const match = await this.findAutomation(
+      [channel],
+      [comment.postId],
+      comment.text,
+      once
+    );
+    const activatedAt = match?.automation.activatedAt;
+    if (!match || !activatedAt || comment.publishedAt < activatedAt) {
+      return;
+    }
+
+    // no conversation with a bot: a reply under one of our automatic replies,
+    // or in a conversation an automation already answered, stays quiet
+    if (
+      comment.parentId &&
+      ((await this._polledRepository.isAutoReply(platform, comment.parentId)) ||
+        (await this._polledRepository.threadHasRun(
+          channel.id,
+          comment.threadId
+        )))
+    ) {
+      return;
+    }
+
+    if (
+      await this._polledRepository.hasRunForComment(
+        platform,
+        channel.internalId,
+        comment.commentId
+      )
+    ) {
+      return;
+    }
+
+    // the same account in two organizations, synced at the same moment
+    const lock = `automation_comment:${platform}:${comment.commentId}`;
+    if (!(await ioRedis.set(lock, '1', 'EX', 86400, 'NX'))) {
+      return;
+    }
+
+    let runId: string | null | undefined;
+    try {
+      runId = await this.queueRun(
+        match,
+        {
+          type: 'comment',
+          accountId: channel.internalId,
+          postIds: [comment.postId],
+          commentId: comment.commentId,
+          senderId,
+          senderName: comment.authorName || undefined,
+          text: comment.text,
+        },
+        once
+      );
+    } finally {
+      if (!runId) {
+        await ioRedis.del(lock).catch(() => {});
+      }
     }
   }
 
@@ -984,7 +1130,8 @@ export class AutomationService {
     orgId: string,
     key: string,
     name: string,
-    reason: string
+    reason: string,
+    language?: string | null
   ) {
     if (
       !(await ioRedis.set(`automation_failure:${key}`, '1', 'EX', 86400, 'NX'))
@@ -992,11 +1139,16 @@ export class AutomationService {
       return;
     }
 
+    const channel = plain(storableText(name, 200));
+    const russian = language === 'ru';
+    const subject = russian
+      ? `Не сработала автоматизация на канале ${channel}`
+      : `An automation failed on ${channel}`;
     await this._notificationService.inAppNotification(
       orgId,
-      `An automation failed on ${plain(storableText(name, 200))}`,
-      `An automation failed on ${plain(storableText(name, 200))}: ${plain(
-        storableText(reason, 500)
+      subject,
+      `${subject}: ${plain(
+        storableText(russian ? automationTextRu(reason) : reason, 500)
       )}`,
       true,
       true,
@@ -1021,7 +1173,7 @@ export class AutomationService {
         reason,
       });
 
-    if (!automationsEnabled()) {
+    if (!platformAutomationsEnabled(run.platform)) {
       return skip('Automations are turned off');
     }
 
@@ -1052,6 +1204,10 @@ export class AutomationService {
     }
 
     const data = this.parseData(run.automation.data);
+    if (isPolledPlatform(run.platform)) {
+      return this.runPolled(run, integration, data);
+    }
+
     // only the actions the channel's permissions allow
     const allowed = this.channelActions(integration);
     const reply =
@@ -1094,7 +1250,8 @@ export class AutomationService {
         run.organizationId,
         `permissions_${run.integrationId}`,
         integration.name,
-        'the channel is missing the permissions of this automation, reconnect it to allow replies and private messages'
+        'the channel is missing the permissions of this automation, reconnect it to allow replies and private messages',
+        run.automation.language
       );
     }
 
@@ -1135,7 +1292,8 @@ export class AutomationService {
         run.organizationId,
         `quota_${run.organizationId}`,
         integration.name,
-        'all the automation runs of this month were used, upgrade the subscription to reach more people'
+        'all the automation runs of this month were used, upgrade the subscription to reach more people',
+        run.automation.language
       );
       return skip('All the automation runs of this month were used');
     }
@@ -1196,9 +1354,72 @@ export class AutomationService {
         run.organizationId,
         `${run.integrationId}_${(err as ApplicationFailure)?.type || 'other'}`,
         integration.name,
-        reason
+        reason,
+        run.automation.language
       );
     }
+  }
+
+  // The one public reply of a polled network
+  private async runPolled(
+    run: NonNullable<Awaited<ReturnType<AutomationRepository['getRun']>>>,
+    integration: Integration,
+    data: AutomationData
+  ) {
+    const finish = (status: 'SENT' | 'SKIPPED' | 'FAILED', reason?: string) =>
+      this._automationRepository.updateRun(run.id, {
+        status,
+        reason: reason || null,
+      });
+
+    if (run.replyId) {
+      return finish('SENT');
+    }
+    if (!data.reply.length) {
+      return finish('SKIPPED', 'The automation has no public reply');
+    }
+    if ((await this.runsQuota(run.organizationId)) <= 0) {
+      await this.notifyFailure(
+        run.organizationId,
+        `quota_${run.organizationId}`,
+        integration.name,
+        'all the automation runs of this month were used, upgrade the subscription to reach more people',
+        run.automation.language
+      );
+      return finish('SKIPPED', 'All the automation runs of this month were used');
+    }
+
+    const result = await this._polledReplyService.send(
+      run,
+      integration,
+      this.pick(data.reply)
+    );
+    if ('skipped' in result) {
+      return finish('SKIPPED', result.skipped);
+    }
+    if ('failed' in result) {
+      await finish('FAILED', result.failed);
+      return this.notifyFailure(
+        run.organizationId,
+        `${run.integrationId}_${result.code}`,
+        integration.name,
+        result.failed,
+        run.automation.language
+      );
+    }
+
+    // the reply is out: nothing after this may send it again
+    await this.storeSent(run.id, {
+      replyId: result.commentId,
+      status: 'SENT',
+      reason: null,
+    });
+    await result.save().catch((err) => {
+      console.error(
+        `[automations] the reply of run ${run.id} was sent but not stored in the inbox:`,
+        err?.message
+      );
+    });
   }
 
   // what went out is stored with a few tries, a send is never repeated
@@ -1241,6 +1462,15 @@ export class AutomationService {
   // terminated workflow left queued is closed. One step that fails never
   // stops the other.
   async cleanupRuns() {
+    await this._polledRepository
+      .erasePersonalData(
+        Object.keys(POLLED_NETWORKS),
+        new Date(Date.now() - POLLED_DATA_RETENTION)
+      )
+      .catch((err) => {
+        console.error('[automations] could not erase old data:', err?.message);
+      });
+
     await this._automationRepository.failStuckRuns().catch((err) => {
       console.error('[automations] could not close stuck runs:', err?.message);
     });

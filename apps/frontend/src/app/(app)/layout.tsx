@@ -22,7 +22,7 @@ import { LinkedInPixelComponent } from '@gitroom/frontend/components/layout/link
 import { GoogleTagManagerComponent } from '@gitroom/frontend/components/layout/gtm.component';
 import { cookies, headers } from 'next/headers';
 import { siteAddresses } from '@gitroom/helpers/subdomain/site';
-import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import { anyAutomationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import {
   cookieName,
   fallbackLng,
@@ -101,7 +101,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           googleAdsTrialTracking={process.env.NEXT_PUBLIC_TRACKING_TRIAL}
           language={language}
           recaptchaSiteKey={process.env.RECAPTCHA_SITE_KEY || ''}
-          automations={automationsEnabled()}
+          automations={anyAutomationsEnabled()}
           mediaProcessing={
             process.env.STORAGE_PROVIDER === 'cloudflare' &&
             !!process.env.RUNPOD_API_KEY &&

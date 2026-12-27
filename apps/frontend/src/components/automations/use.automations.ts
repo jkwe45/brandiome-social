@@ -19,6 +19,8 @@ export interface AutomationActionInterface {
 export interface AutomationTypeInterface {
   name: string;
   identifier: string;
+  // comments are read every so often, no webhook
+  polled?: boolean;
   actions: AutomationActionInterface[];
 }
 

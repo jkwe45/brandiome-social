@@ -48,6 +48,7 @@ const tierOf = (
     public_api: limits.publicApi,
     webhooks: limits.webhooks,
     autoPost: limits.autoPost,
+    automation_runs: limits.automationRuns,
   };
 };
 export const ContextWrapper: FC<{

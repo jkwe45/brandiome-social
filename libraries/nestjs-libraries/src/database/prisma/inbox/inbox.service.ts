@@ -27,6 +27,7 @@ import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { looksLikeLead } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.rule';
 import { inboxLeadEmail } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.email';
+import { PolledAutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/polled.automation.service';
 
 export const INBOX_PAGE_SIZE = 30;
 export const INBOX_SYNC_PAGE_SIZE = 20;
@@ -117,7 +118,8 @@ export class InboxService {
     private _refreshIntegrationService: RefreshIntegrationService,
     private _temporalService: TemporalService,
     private _openaiService: OpenaiService,
-    private _notificationService: NotificationService
+    private _notificationService: NotificationService,
+    private _polledAutomationService: PolledAutomationService
   ) {}
 
   private providers() {
@@ -529,6 +531,12 @@ export class InboxService {
         return read();
       });
 
+      // asked before they are stored, afterwards nothing is new
+      const fresh = await this._polledAutomationService.newComments(
+        integration,
+        comments
+      );
+
       await this._inboxRepository.saveComments(
         organizationId,
         integrationId,
@@ -539,6 +547,11 @@ export class InboxService {
         !(await this._inboxRepository.hasSynced(integrationId))
       );
       await this._inboxRepository.markSync(organizationId, integrationId);
+      await this._polledAutomationService.answer(
+        organizationId,
+        integration,
+        fresh
+      );
     } catch (err: any) {
       // only the message: the error objects of the clients carry tokens
       this._logger.warn(

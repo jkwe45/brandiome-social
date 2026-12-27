@@ -171,10 +171,23 @@ In order. Nothing here is built unless it says so.
 5. Odnoklassniki provider: postponed together with MAX.
 6. PDF report with the agency's logo: built, see "PDF report" above.
 7. Bulk scheduling from CSV, with a preview of errors.
-8. Comment automations by keyword: upstream code, off. Needs the Meta webhooks and permissions, and `automation_runs` above 0 in `pricing.ts`.
+8. Comment automations by keyword: built for Threads and YouTube, see "Keyword auto-replies" below. Instagram and Facebook still need the Meta webhooks and permissions.
 9. AI features: upstream code, off without keys. Needs limits per plan first.
 10. Our own referral programme, after payments are live. The upstream one stays hidden.
 11. Hints for labelling ads.
 12. More networks, switched on only by the owner's decision (`HIDDEN_PROVIDERS`).
 
 Before `PRODAMUS_MODE=on`, check that the wallet button does not appear on the sign-in and sign-up pages: it follows `paymentsAvailable`.
+
+## Keyword auto-replies on Threads and YouTube
+
+Upstream's automations answer Instagram and Facebook from Meta webhooks (`AUTOMATIONS_VERIFY_TOKEN`). `POLLED_AUTOMATIONS=true` (default off) adds Threads and YouTube: a public reply only, picked for a post in the composer or for whole channels. The two switches are independent, and with only this one on no connect asks for the webhook permissions.
+
+- Source: the inbox sync (every 15 minutes, needs `RUN_CRON`). Only comments new in a sync are matched, and the reply goes out through the inbox's `inboxReply`, taking the same claim as a manual reply. Code: `automations/polled.*`.
+- Never answered: own comments and our replies, comments from before the automation was last turned on (`Automation.activatedAt`) or older than 24 hours, the first sync of a channel, answered, resolved or not repliable comments, and replies under our auto-reply or in a conversation an automation already took part in (no bot loops).
+- Limits: once a day per person and automation, 5 a month per person, a daily cap per channel (`polled.automations.ts`: Threads 100, YouTube 20, the YouTube quota is shared by all customers).
+- Runs a month per plan are in `pricing.ts` (Free 0, Start 200, Team 500, Pro 1000, Agency 3000), read through `LimitsService`; a free grant gets the Pro value. This also applies to Instagram and Facebook.
+- Names and texts of commenters on these networks are erased from the run log after 29 days.
+- Reasons and errors are stored in English and shown in Russian from `libraries/helpers/src/utils/automation.texts.ts`. Notifications use the language of whoever saved the automation last.
+- The schema gets `Automation.activatedAt` and `Automation.language` (`prisma db push`).
+- Tests: `pnpm test:replies`; the database ones need `REPLIES_TEST_DATABASE_URL` pointing to a throwaway database with the schema.

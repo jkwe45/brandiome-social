@@ -76,11 +76,10 @@ describe('plans', () => {
     ]);
   });
 
-  it('includes no video, clipping or automations anywhere', () => {
+  it('includes no video or clipping anywhere', () => {
     for (const plan of Object.values(pricing)) {
       expect(plan.generate_videos).toBe(0);
       expect(plan.clipping_minutes).toBe(0);
-      expect(plan.automation_runs).toBe(0);
     }
   });
 });

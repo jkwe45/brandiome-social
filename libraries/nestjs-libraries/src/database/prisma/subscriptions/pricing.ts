@@ -57,7 +57,6 @@ export const pricing: PricingInterface = {
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
-    // automated outreach is against the rules of payment providers
     automation_runs: 0,
   },
   STANDARD: {
@@ -83,8 +82,7 @@ export const pricing: PricingInterface = {
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
-    // automated outreach is against the rules of payment providers
-    automation_runs: 0,
+    automation_runs: 200,
   },
   TEAM: {
     current: 'TEAM',
@@ -109,8 +107,7 @@ export const pricing: PricingInterface = {
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
-    // automated outreach is against the rules of payment providers
-    automation_runs: 0,
+    automation_runs: 500,
   },
   PRO: {
     current: 'PRO',
@@ -135,8 +132,7 @@ export const pricing: PricingInterface = {
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
-    // automated outreach is against the rules of payment providers
-    automation_runs: 0,
+    automation_runs: 1000,
   },
   ULTIMATE: {
     current: 'ULTIMATE',
@@ -161,7 +157,6 @@ export const pricing: PricingInterface = {
     // videos and clipping cost us money per use, no plan includes them
     generate_videos: 0,
     clipping_minutes: 0,
-    // automated outreach is against the rules of payment providers
-    automation_runs: 0,
+    automation_runs: 3000,
   },
 };

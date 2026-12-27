@@ -57,6 +57,7 @@ export class AutomationRepository {
       platform: string;
       data: string;
       channels: string[];
+      language?: string;
     },
     id?: string,
     // only for a new automation, an edit keeps its status
@@ -81,6 +82,7 @@ export class AutomationRepository {
       data: {
         ...values,
         activated,
+        activatedAt: activated ? new Date() : null,
         organizationId: orgId,
       },
     });
@@ -95,6 +97,8 @@ export class AutomationRepository {
       },
       data: {
         activated: status,
+        // turning it on again starts over: comments from before stay quiet
+        ...(status ? { activatedAt: new Date() } : {}),
       },
     });
     return count;
@@ -334,6 +338,8 @@ export class AutomationRepository {
         id: true,
         organizationId: true,
         data: true,
+        activatedAt: true,
+        language: true,
       },
     });
   }
@@ -357,6 +363,8 @@ export class AutomationRepository {
         platform: true,
         channels: true,
         data: true,
+        activatedAt: true,
+        language: true,
       },
       orderBy: {
         createdAt: 'asc',

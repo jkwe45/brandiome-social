@@ -62,6 +62,9 @@ import { AdminStatsRepository } from '@gitroom/nestjs-libraries/database/prisma/
 import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/admin-stats/admin-stats.service';
 
 import { InboxService } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.service';
+import { PolledAutomationRepository } from '@gitroom/nestjs-libraries/database/prisma/automations/polled.automation.repository';
+import { PolledReplyService } from '@gitroom/nestjs-libraries/database/prisma/automations/polled.reply.service';
+import { PolledAutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/polled.automation.service';
 import { InboxRepository } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.repository';
 import { AccessRepository } from '@gitroom/nestjs-libraries/database/prisma/access/access.repository';
 import { LimitsService } from '@gitroom/nestjs-libraries/database/prisma/access/limits.service';
@@ -171,6 +174,9 @@ import { ReportsService } from '@gitroom/nestjs-libraries/database/prisma/report
     AdminStatsService,
     InboxRepository,
     InboxService,
+    PolledAutomationRepository,
+    PolledReplyService,
+    PolledAutomationService,
     AccessRepository,
     LimitsService,
     AccessService,

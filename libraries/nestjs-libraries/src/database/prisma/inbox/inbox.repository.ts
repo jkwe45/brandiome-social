@@ -212,6 +212,35 @@ export class InboxRepository {
     return groups.map((g) => g.threadId);
   }
 
+  // one comment as stored, for an automatic reply
+  getStoredComment(
+    organizationId: string,
+    integrationId: string,
+    commentId: string
+  ) {
+    return this._items.model.inboxItem.findFirst({
+      where: { ...ofOrganization(organizationId), integrationId, commentId },
+    });
+  }
+
+  // of these comments the ones nobody has answered, oldest first
+  getWaitingComments(
+    organizationId: string,
+    integrationId: string,
+    commentIds: string[]
+  ) {
+    return this._items.model.inboxItem.findMany({
+      where: {
+        ...ofOrganization(organizationId),
+        ...INBOX_WAITING,
+        integrationId,
+        commentId: { in: commentIds },
+        replyState: null,
+      },
+      orderBy: [{ publishedAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
   async hasSynced(integrationId: string) {
     const sync = await this._syncs.model.inboxSync.findUnique({
       where: { integrationId },

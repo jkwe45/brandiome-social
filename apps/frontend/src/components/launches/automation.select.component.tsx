@@ -12,6 +12,7 @@ import { AutomationModal } from '@gitroom/frontend/components/automations/automa
 import { AutomationSummary } from '@gitroom/frontend/components/automations/automation.summary';
 import { AutomationNote } from '@gitroom/frontend/components/automations/automation.note';
 import { AutomationButton } from '@gitroom/frontend/components/automations/automation.button';
+import { useAutomationText } from '@gitroom/frontend/components/automations/use.automation.text';
 import {
   DropdownArrowIcon,
   PlusIcon,
@@ -44,6 +45,7 @@ const RunStat: FC<{ label: string; value: number; tone?: string }> = (
 // in the channel's settings form and saved on the post
 export const AutomationSelect: FC = () => {
   const t = useT();
+  const translate = useAutomationText();
   const form = useFormContext();
   const modals = useModals();
   const { integration, value } = useIntegration();
@@ -160,10 +162,15 @@ export const AutomationSelect: FC = () => {
           {t('automation', 'Automation')}
         </div>
         <div className="text-[13px] text-textItemBlur">
-          {t(
-            'automation_select_description',
-            'Reply to comments on this post and send a private message to the people who comment.'
-          )}
+          {type.actions.some((action) => action.type === 'dm')
+            ? t(
+                'automation_select_description',
+                'Reply to comments on this post and send a private message to the people who comment.'
+              )
+            : t(
+                'automation_select_description_reply',
+                'Reply to the comments on this post automatically.'
+              )}
         </div>
       </div>
 
@@ -296,12 +303,25 @@ export const AutomationSelect: FC = () => {
           )}
         </AutomationNote>
       )}
+      {!!type.polled && (
+        <div className="text-[13px] text-textItemBlur">
+          {t(
+            'automations_polled_note',
+            'On Threads and YouTube comments are checked about every 15 minutes, so a reply is not instant.'
+          )}
+        </div>
+      )}
       {list.some(blocked) && (
         <AutomationNote>
-          {t(
-            'automation_reconnect_channel',
-            'Reconnect this channel (preferences in the calendar) to allow automated replies and private messages.'
-          )}
+          {type.actions.some((action) => action.type === 'dm')
+            ? t(
+                'automation_reconnect_channel',
+                'Reconnect this channel (preferences in the calendar) to allow automated replies and private messages.'
+              )
+            : t(
+                'automation_reconnect_channel_reply',
+                'Reconnect this channel (preferences in the calendar) to allow automated replies.'
+              )}
         </AutomationNote>
       )}
 
@@ -360,7 +380,7 @@ export const AutomationSelect: FC = () => {
               </div>
               {!!run.reason && (
                 <div className="text-[12px] text-textItemBlur break-words">
-                  {run.reason}
+                  {translate(run.reason)}
                 </div>
               )}
             </li>

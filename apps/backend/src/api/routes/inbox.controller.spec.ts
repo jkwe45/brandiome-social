@@ -13,6 +13,7 @@ import { TemporalService } from 'nestjs-temporal-core';
 import { InboxController } from './inbox.controller';
 import { CHECK_POLICIES_KEY } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { InboxService } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.service';
+import { PolledAutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/polled.automation.service';
 import { InboxRepository } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.repository';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
@@ -49,6 +50,7 @@ describe('Inbox API', () => {
         { provide: TemporalService, useValue: {} },
         { provide: OpenaiService, useValue: {} },
         { provide: NotificationService, useValue: {} },
+        { provide: PolledAutomationService, useValue: {} },
       ],
     }).compile();
 

@@ -705,6 +705,10 @@ model Automation {
   // runs on every post of these channels that has no automation of its own
   channels       String[]        @default([])
   activated      Boolean         @default(true)
+  // the last time it was turned on: older comments are never answered
+  activatedAt    DateTime?
+  // of the person who saved it last, for its notifications
+  language       String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   deletedAt      DateTime?

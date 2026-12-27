@@ -27,6 +27,8 @@ import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import i18next from '@gitroom/react/translation/i18next';
+import { useAutomationText } from '@gitroom/frontend/components/automations/use.automation.text';
 import { AutomationPreview } from '@gitroom/frontend/components/automations/automation.preview';
 import { AutomationNote } from '@gitroom/frontend/components/automations/automation.note';
 import { AutomationButton } from '@gitroom/frontend/components/automations/automation.button';
@@ -402,6 +404,7 @@ export const AutomationModal: FC<{
   const toaster = useToaster();
   const modal = useModals();
   const t = useT();
+  const translate = useAutomationText();
   const [showPreview, setShowPreview] = useState(false);
 
   const reply = type.actions.find((p) => p.type === 'reply');
@@ -567,6 +570,7 @@ export const AutomationModal: FC<{
               : [],
             dm: values.dmOn ? (values.dm || []).map((p: any) => p.value) : [],
             channels: values.scope === 'channels' ? values.channels : [],
+            language: i18next.resolvedLanguage,
             // a new automation is saved live or paused at once
             ...(automation?.id ? {} : { activated: activate }),
           }),
@@ -577,7 +581,7 @@ export const AutomationModal: FC<{
         const { message } = await response.json().catch(() => ({}));
         toaster.show(
           typeof message === 'string'
-            ? message
+            ? translate(message)
             : t(
                 'could_not_save_the_automation',
                 'Could not save the automation'
@@ -656,6 +660,14 @@ export const AutomationModal: FC<{
             ? t('hide_preview', 'Hide preview')
             : t('show_preview', 'Show preview')}
         </AutomationButton>
+        {!!type.polled && (
+          <AutomationNote>
+            {t(
+              'automations_polled_note',
+              'On Threads and YouTube comments are checked about every 15 minutes, so a reply is not instant.'
+            )}
+          </AutomationNote>
+        )}
         <div className="flex gap-[24px] mobile:flex-col-reverse">
           <div className="flex-1 min-w-0 flex flex-col gap-[16px]">
             <Section
@@ -834,10 +846,14 @@ export const AutomationModal: FC<{
                     'reply_to_the_comment_description',
                     'A public reply under the comment, everyone can see it.'
                   )}
-                  placeholder={t(
-                    'reply_placeholder',
-                    'Thank you! Check your DMs'
-                  )}
+                  placeholder={
+                    dm
+                      ? t('reply_placeholder', 'Thank you! Check your DMs')
+                      : t(
+                          'reply_placeholder_no_dm',
+                          'Thank you! All the details are in our profile'
+                        )
+                  }
                   warning={
                     !reply.linksClickable
                       ? t(
@@ -892,6 +908,7 @@ export const AutomationModal: FC<{
                 reply={replyOn ? firstReply : undefined}
                 replyVariations={replyOn ? replyValues.length : 0}
                 replyLinksClickable={!!reply?.linksClickable}
+                showDm={!!dm}
                 dm={dmOn ? firstDm : undefined}
                 dmVariations={dmOn ? dmValues.length : 0}
               />

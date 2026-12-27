@@ -48,6 +48,8 @@ export const AutomationPreview: FC<{
   reply?: string;
   replyVariations: number;
   replyLinksClickable: boolean;
+  // false where the network has no private messages
+  showDm: boolean;
   dm?: string;
   dmVariations: number;
 }> = (props) => {
@@ -57,6 +59,7 @@ export const AutomationPreview: FC<{
     reply,
     replyVariations,
     replyLinksClickable,
+    showDm,
     dm,
     dmVariations,
   } = props;
@@ -108,28 +111,38 @@ export const AutomationPreview: FC<{
             </div>
           )}
         </div>
-        <div className="h-[1px] bg-newTableBorder" />
-        <div className="flex flex-col gap-[10px]">
-          <div className="text-[11px] font-[600] uppercase tracking-[0.04em] text-textItemBlur">
-            {t('preview_in_their_messages', 'In their messages')}
-          </div>
-          {dm ? (
-            <div className="flex flex-col gap-[6px]">
-              <div className="flex items-center gap-[8px]">
-                <Avatar picture={channel?.picture} letter={name[0]} size={22} />
-                <span className="text-[13px] font-[600] truncate">{name}</span>
+        {showDm && (
+          <>
+            <div className="h-[1px] bg-newTableBorder" />
+            <div className="flex flex-col gap-[10px]">
+              <div className="text-[11px] font-[600] uppercase tracking-[0.04em] text-textItemBlur">
+                {t('preview_in_their_messages', 'In their messages')}
               </div>
-              <div className="self-start max-w-[90%] rounded-[18px] rounded-ss-[4px] bg-btnSimple px-[12px] py-[8px] text-[13px] leading-[18px] break-words whitespace-pre-wrap">
-                {withLinks(dm, true)}
-              </div>
-              {variationsNote(dmVariations)}
+              {dm ? (
+                <div className="flex flex-col gap-[6px]">
+                  <div className="flex items-center gap-[8px]">
+                    <Avatar
+                      picture={channel?.picture}
+                      letter={name[0]}
+                      size={22}
+                    />
+                    <span className="text-[13px] font-[600] truncate">
+                      {name}
+                    </span>
+                  </div>
+                  <div className="self-start max-w-[90%] rounded-[18px] rounded-ss-[4px] bg-btnSimple px-[12px] py-[8px] text-[13px] leading-[18px] break-words whitespace-pre-wrap">
+                    {withLinks(dm, true)}
+                  </div>
+                  {variationsNote(dmVariations)}
+                </div>
+              ) : (
+                <div className="text-[13px] text-textItemBlur">
+                  {t('preview_no_message', 'No private message is sent')}
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="text-[13px] text-textItemBlur">
-              {t('preview_no_message', 'No private message is sent')}
-            </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

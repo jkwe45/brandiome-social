@@ -35,6 +35,8 @@ import {
 } from '@gitroom/frontend/components/automations/automation.modal';
 import { AutomationSummary } from '@gitroom/frontend/components/automations/automation.summary';
 import { AutomationButton } from '@gitroom/frontend/components/automations/automation.button';
+import { AutomationNote } from '@gitroom/frontend/components/automations/automation.note';
+import { useAutomationText } from '@gitroom/frontend/components/automations/use.automation.text';
 import {
   AutomationInterface,
   AutomationTypeInterface,
@@ -170,6 +172,7 @@ const AutomationRow: FC<{
   const fetch = useFetch();
   const toaster = useToaster();
   const t = useT();
+  const translate = useAutomationText();
 
   const changeActivation = useCallback(
     async (status: 'on' | 'off') => {
@@ -181,7 +184,7 @@ const AutomationRow: FC<{
         const { message } = await response.json().catch(() => ({}));
         toaster.show(
           typeof message === 'string'
-            ? message
+            ? translate(message)
             : t(
                 'could_not_save_the_automation',
                 'Could not save the automation'
@@ -273,15 +276,42 @@ const AutomationRow: FC<{
   );
 };
 
-const useTemplates = () => {
+type Template = {
+  id: string;
+  title: string;
+  description: string;
+  draft: AutomationDraft;
+};
+
+const useTemplates = (hasDm: boolean) => {
   const t = useT();
-  return useMemo(
-    (): {
-      id: string;
-      title: string;
-      description: string;
-      draft: AutomationDraft;
-    }[] => [
+  return useMemo(() => {
+    // without private messages the answer itself is public
+    const answers: Template[] = hasDm
+      ? []
+      : [
+          {
+            id: 'keyword',
+            title: t('template_keyword_title', 'Answer a frequent question'),
+            description: t(
+              'template_keyword_description',
+              'People comment PRICE and get your answer under their comment.'
+            ),
+            draft: {
+              match: 'word',
+              keywords: [t('template_keyword_word', 'price')],
+              reply: [
+                t(
+                  'template_keyword_reply_1',
+                  'Thank you for asking! All the details are in our profile.'
+                ),
+              ],
+              dm: [],
+            },
+          },
+        ];
+    const templates: Template[] = [
+      ...answers,
       {
         id: 'link',
         title: t('template_link_title', 'Send a link by private message'),
@@ -335,21 +365,24 @@ const useTemplates = () => {
           dm: [],
         },
       },
-    ],
-    [t]
-  );
+    ];
+    return templates.filter((template) => hasDm || !template.draft.dm?.length);
+  }, [t, hasDm]);
 };
 
-const EmptyState: FC<{ start: (draft?: AutomationDraft) => void }> = (
-  props
-) => {
-  const { start } = props;
+const EmptyState: FC<{
+  hasDm: boolean;
+  start: (draft?: AutomationDraft) => void;
+}> = (props) => {
+  const { hasDm, start } = props;
   const t = useT();
-  const templates = useTemplates();
+  const templates = useTemplates(hasDm);
   const steps = [
     t('empty_step_1', 'Someone comments a keyword on your post'),
     t('empty_step_2', 'Brandiome Social replies under the comment'),
-    t('empty_step_3', 'They get your private message with the link'),
+    hasDm
+      ? t('empty_step_3', 'They get your private message with the link')
+      : t('empty_step_reply_3', 'They get the answer without waiting for you'),
   ];
 
   return (
@@ -359,10 +392,15 @@ const EmptyState: FC<{ start: (draft?: AutomationDraft) => void }> = (
           {t('automations_empty_title', 'Turn comments into conversations')}
         </h3>
         <p className="text-[14px] text-textItemBlur">
-          {t(
-            'automations_empty_description',
-            'Answer every comment in seconds, even while you sleep. Pick an automation when you schedule a post, or run it on every post of a channel.'
-          )}
+          {hasDm
+            ? t(
+                'automations_empty_description',
+                'Answer every comment in seconds, even while you sleep. Pick an automation when you schedule a post, or run it on every post of a channel.'
+              )
+            : t(
+                'automations_empty_description_reply',
+                'Answer comments with keywords, even while you sleep. Pick an automation when you schedule a post, or run it on every post of a channel.'
+              )}
         </p>
       </div>
       <ol className="flex gap-[12px] w-full max-w-[760px] mobile:flex-col">
@@ -415,6 +453,7 @@ const AutomationsList: FC<{
   const modals = useModals();
   const t = useT();
   const [status, setStatus] = useState<Status>('all');
+  const hasDm = type.actions.some((action) => action.type === 'dm');
 
   const open = useCallback(
     (automation?: AutomationInterface, draft?: AutomationDraft) => {
@@ -490,16 +529,29 @@ const AutomationsList: FC<{
             {type.name.split('\n')[0]}
           </h2>
           <div className="text-[13px] text-textItemBlur">
-            {t(
-              'automations_description',
-              'Reply to comments and send private messages automatically. Pick the automation of a post when you schedule it.'
-            )}
+            {hasDm
+              ? t(
+                  'automations_description',
+                  'Reply to comments and send private messages automatically. Pick the automation of a post when you schedule it.'
+                )
+              : t(
+                  'automations_description_reply',
+                  'Reply to comments automatically. Pick the automation of a post when you schedule it.'
+                )}
           </div>
         </div>
         <Button onClick={() => open()}>
           {t('create_automation', 'Create automation')}
         </Button>
       </div>
+      {!!type.polled && (
+        <AutomationNote>
+          {t(
+            'automations_polled_note',
+            'On Threads and YouTube comments are checked about every 15 minutes, so a reply is not instant.'
+          )}
+        </AutomationNote>
+      )}
       {!!needsReconnect.length && (
         <ReconnectBanner
           title={t(
@@ -515,7 +567,7 @@ const AutomationsList: FC<{
         </ReconnectBanner>
       )}
       {!automations.length ? (
-        <EmptyState start={(draft) => open(undefined, draft)} />
+        <EmptyState hasDm={hasDm} start={(draft) => open(undefined, draft)} />
       ) : (
         <div className="flex flex-col gap-[12px]">
           <div className="flex items-center gap-[12px] flex-wrap">

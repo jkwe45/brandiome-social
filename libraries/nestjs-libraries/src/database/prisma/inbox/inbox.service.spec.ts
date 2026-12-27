@@ -106,7 +106,11 @@ const setup = () => {
     refresh as any,
     temporal as any,
     openai as any,
-    notifications as any
+    notifications as any,
+    {
+      newComments: vi.fn().mockResolvedValue([]),
+      answer: vi.fn().mockResolvedValue(undefined),
+    } as any
   );
   return {
     service,

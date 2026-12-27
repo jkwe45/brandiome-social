@@ -37,6 +37,8 @@ export interface Limits extends FreeLimits {
   autoPost: boolean;
   aiVideos: number;
   clippingMinutes: number;
+  // comment automation runs a month
+  automationRuns: number;
 }
 
 export const isActiveAccess = (record: AccessRecord, now: Date) =>
@@ -58,6 +60,7 @@ const planLimits = (tier: PlanTier, channels?: number): Limits => {
     autoPost: plan.autoPost,
     aiVideos: plan.generate_videos,
     clippingMinutes: plan.clipping_minutes,
+    automationRuns: plan.automation_runs,
   };
 };
 
@@ -83,6 +86,7 @@ const combine = (a: Limits, b: Limits): Limits => ({
   autoPost: a.autoPost || b.autoPost,
   aiVideos: Math.max(a.aiVideos, b.aiVideos),
   clippingMinutes: Math.max(a.clippingMinutes, b.clippingMinutes),
+  automationRuns: Math.max(a.automationRuns, b.automationRuns),
 });
 
 // Effective limits: for each one the highest of the free plan, the
@@ -122,6 +126,8 @@ export const resolveLimits = ({
         xPosts: record.xPosts,
         teamMembers: record.teamMembers,
         textAi: record.textAi,
+        // grants are the agency's own clients
+        automationRuns: pricing.PRO.automation_runs,
       };
     });
 
