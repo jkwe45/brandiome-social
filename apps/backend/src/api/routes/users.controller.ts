@@ -38,6 +38,10 @@ import {
   AuthorizationActions,
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+import {
+  referralsMode,
+  referralsVisible,
+} from '@gitroom/helpers/utils/referral';
 import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 import { GetMemberScope } from '@gitroom/backend/services/auth/client-access/request.scope';
@@ -129,6 +133,13 @@ export class UsersController {
       // @ts-ignore
       role: organization?.users[0]?.role,
       limited: !!scope,
+      referrals: referralsVisible(
+        user,
+        // @ts-ignore
+        organization?.users[0]?.role,
+        !!scope
+      ),
+      referralsAdmin: !!user.isSuperAdmin && referralsMode() !== 'off',
       // @ts-ignore
       isLifetime: !!organization?.subscription?.isLifetime,
       admin: !!user.isSuperAdmin,

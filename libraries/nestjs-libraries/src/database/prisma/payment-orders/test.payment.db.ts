@@ -6,8 +6,8 @@ import { PaymentOrderService } from './payment.order.service';
 import { PaymentReminderService } from './payment.reminder.service';
 import { PaymentSettlementService } from './payment.settlement.service';
 
-export const paymentSetup = () => {
-  const ctx = setup();
+export const paymentSetup = (url?: string) => {
+  const ctx = setup(url);
   const model = { model: ctx.prisma } as any;
   const orders = new PaymentOrderRepository(model, model, model);
   const notifications = { sendEmail: vi.fn(async () => undefined) };
@@ -20,7 +20,8 @@ export const paymentSetup = () => {
       orders,
       ctx.limits,
       ctx.access,
-      notifications as any
+      notifications as any,
+      { rewardOrder: vi.fn(async () => undefined) } as any
     ),
     reminders: new PaymentReminderService(
       orders,

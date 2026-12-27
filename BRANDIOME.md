@@ -173,7 +173,7 @@ In order. Nothing here is built unless it says so.
 7. Bulk scheduling from CSV, with a preview of errors.
 8. Comment automations by keyword: built for Threads and YouTube, see "Keyword auto-replies" below. Instagram and Facebook still need the Meta webhooks and permissions.
 9. AI features: upstream code, off without keys. Needs limits per plan first.
-10. Our own referral programme, after payments are live. The upstream one stays hidden.
+10. Our own referral programme: built, switched off, see "Referral programme" below. The upstream one stays hidden.
 11. Hints for labelling ads.
 12. More networks, switched on only by the owner's decision (`HIDDEN_PROVIDERS`).
 
@@ -191,3 +191,18 @@ Upstream's automations answer Instagram and Facebook from Meta webhooks (`AUTOMA
 - Reasons and errors are stored in English and shown in Russian from `libraries/helpers/src/utils/automation.texts.ts`. Notifications use the language of whoever saved the automation last.
 - The schema gets `Automation.activatedAt` and `Automation.language` (`prisma db push`).
 - Tests: `pnpm test:replies`; the database ones need `REPLIES_TEST_DATABASE_URL` pointing to a throwaway database with the schema.
+
+## Referral programme
+
+Our own one. An organization's owner or admin gets a link `<site>/r/<code>` (settings, "Referral programme"); who registers by it within 60 days of the visit earns the partner 20 % of every paid one-time order for 12 months. The rules are constants in `libraries/helpers/src/utils/referral.ts`.
+
+- `REFERRALS_MODE`: `off` (default), `admin` (only a superadmin sees the pages; links of those partners work), `on`. The backend, the web server and the orchestrator all need it.
+- The visit is handled by the web server (`apps/frontend/src/referral.visit.ts`): an httpOnly cookie with the code only, the first partner wins. Each address has its own cookie.
+- Only a new organization is attributed, never one joining a team by invitation.
+- `ReferralEntry` is a ledger, balances are always its sum. A reward is pending for 14 days. A rejected one (shared member, the same email, the partner paid) is shown to the superadmin only.
+- Refunds are made in the payment cabinet, then recorded at `/admin/referrals` ("Payment refunded"): the reward is cancelled, a spent one makes the balance negative.
+- A balance buys whole months of a plan by the rules of a purchase and never moves the end date earlier. It needs billing to be on, is not an order and earns nobody a reward. No money is paid out. Such months get no "plan ends soon" email.
+- Settlement does not wait for the reward, the hourly `accessExpiryWorkflow` makes the missing ones (`RUN_CRON`).
+- A disabled partner cannot be enabled again from the app.
+- The schema gets `ReferralPartner`, `ReferralAttribution` and `ReferralEntry` (`prisma db push`).
+- Tests: `pnpm test:referrals`; the database ones need `REFERRALS_TEST_DATABASE_URL` pointing to a throwaway database with the schema.

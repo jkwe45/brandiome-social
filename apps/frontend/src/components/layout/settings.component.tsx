@@ -35,6 +35,7 @@ import { AppsComponent } from '@gitroom/frontend/components/settings/apps.compon
 import { ThirdPartyComponent } from '@gitroom/frontend/components/third-parties/third-party.component';
 import { Plugs } from '@gitroom/frontend/components/plugs/plugs';
 import { SourceCodeNotice } from '@gitroom/frontend/components/brand/source.code.notice';
+import { ReferralsComponent } from '@gitroom/frontend/components/referrals/referrals.component';
 import { isSettingsTabDenied } from '@gitroom/frontend/components/client-access/access.utils';
 export const SettingsPopup: FC<{
   getRef?: Ref<any>;
@@ -118,6 +119,12 @@ export const SettingsPopup: FC<{
     arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
     arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
     arr.push({ tab: 'apps', label: t('apps', 'Apps') });
+    if (user?.referrals) {
+      arr.push({
+        tab: 'referrals',
+        label: t('referral_title', 'Referral programme'),
+      });
+    }
 
     return user?.limited
       ? arr.filter((item) => !isSettingsTabDenied(item.tab))
@@ -240,6 +247,12 @@ export const SettingsPopup: FC<{
                     <PublicComponent />
                   </div>
                 )}
+
+              {tab === 'referrals' && !!user?.referrals && (
+                <div>
+                  <ReferralsComponent />
+                </div>
+              )}
 
               {tab === 'apps' && (
                 <div>

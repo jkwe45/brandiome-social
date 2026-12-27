@@ -77,6 +77,12 @@ import { PublicTelegramAlertsController } from '@gitroom/backend/api/routes/publ
 
 import { ReportsController } from '@gitroom/backend/api/routes/reports.controller';
 
+import {
+  PublicReferralsController,
+  ReferralsController,
+} from '@gitroom/backend/api/routes/referrals.controller';
+import { AdminReferralsController } from '@gitroom/backend/api/routes/admin.referrals.controller';
+
 export const authenticatedController = [
   UsersController,
   AnalyticsController,
@@ -106,6 +112,8 @@ export const authenticatedController = [
   ApprovalsController,
   ChannelHealthController,
   ReportsController,
+  ReferralsController,
+  AdminReferralsController,
 ];
 @Module({
   imports: [UploadModule],
@@ -130,6 +138,7 @@ export const authenticatedController = [
         MetaCallbacksController,
         PublicApprovalsController,
         PublicTelegramAlertsController,
+        PublicReferralsController,
         OAuthController,
         MediaWidgetController,
         ClippingWidgetController,

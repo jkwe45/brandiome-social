@@ -12,6 +12,7 @@ import {
   SITE_CHECKED_COOKIE,
   toRussianSite,
 } from '@gitroom/helpers/subdomain/site';
+import { referralVisit } from './referral.visit';
 import acceptLanguage from 'accept-language';
 import {
   cookieName,
@@ -24,6 +25,10 @@ acceptLanguage.languages(languages);
 export async function proxy(request: NextRequest) {
   const nextUrl = request.nextUrl;
   const host = request.headers.get('host');
+  const referral = await referralVisit(request);
+  if (referral) {
+    return referral;
+  }
   // a sign-in started on the Russian address: its cookies are there
   if (
     russianOrigin() &&

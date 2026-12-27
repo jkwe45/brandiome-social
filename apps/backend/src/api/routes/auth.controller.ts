@@ -25,6 +25,7 @@ import { ForgotPasswordDto } from '@gitroom/nestjs-libraries/dtos/auth/forgot.pa
 import { ResendActivationDto } from '@gitroom/nestjs-libraries/dtos/auth/resend-activation.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
+import { REFERRAL_COOKIE } from '@gitroom/helpers/utils/referral';
 import { loginState } from '@gitroom/helpers/subdomain/site';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { RealIP } from 'nestjs-real-ip';
@@ -91,7 +92,8 @@ export class AuthController {
         userAgent,
         getOrgFromCookie,
         pixel,
-        req?.cookies?.[INVITE_COOKIE]
+        req?.cookies?.[INVITE_COOKIE],
+        req?.cookies?.[REFERRAL_COOKIE]
       );
 
       // the invite is spent, or the person already had an account
@@ -171,7 +173,11 @@ export class AuthController {
         body,
         ip,
         userAgent,
-        getOrgFromCookie
+        getOrgFromCookie,
+        undefined,
+        undefined,
+        // a sign-in with a provider can open an account too
+        req?.cookies?.[REFERRAL_COOKIE]
       );
 
       response.cookie('auth', jwt, {

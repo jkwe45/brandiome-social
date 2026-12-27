@@ -2299,3 +2299,60 @@ model ReportBranding {
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
+
+// Our referral programme. Plain id columns, without foreign keys: the ledger
+// outlives the organizations and orders it was made for
+model ReferralPartner {
+  id             String    @id @default(uuid())
+  organizationId String    @unique
+  code           String    @unique
+  disabledAt     DateTime?
+  disabledById   String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+// which partner an organization came from, stored when it was registered
+model ReferralAttribution {
+  id             String   @id @default(uuid())
+  partnerId      String
+  organizationId String   @unique
+  registeredAt   DateTime
+  // orders paid before this earn a reward
+  endsAt         DateTime
+  rejectReason   String?
+  createdAt      DateTime @default(now())
+
+  @@index([partnerId])
+  @@index([endsAt])
+}
+
+// The ledger. A balance is always the sum of these rows, never a stored number
+model ReferralEntry {
+  id            String            @id @default(uuid())
+  partnerId     String
+  kind          ReferralEntryKind
+  currency      String
+  // minor units, negative for a refund and an exchange
+  amount        Int
+  // pending until this moment
+  availableAt   DateTime
+  orderId       String?
+  attributionId String?
+  // a rejected reward counts for nothing, only the superadmin sees it
+  rejectReason  String?
+  plan          SubscriptionTier?
+  months        Int?
+  accessGrantId String?
+  createdById   String?
+  createdAt     DateTime          @default(now())
+
+  @@unique([orderId, kind])
+  @@index([partnerId, createdAt])
+}
+
+enum ReferralEntryKind {
+  REWARD
+  REFUND
+  REDEMPTION
+}

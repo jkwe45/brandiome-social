@@ -18,6 +18,7 @@ import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { isDisposableEmailDomain } from 'disposable-email-domains-js';
 import { isFakeDomain } from 'fakefilter';
 import { AccessService } from '@gitroom/nestjs-libraries/database/prisma/access/access.service';
+import { ReferralService } from '@gitroom/nestjs-libraries/database/prisma/referrals/referral.service';
 import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payment.service';
 
 @Injectable()
@@ -30,7 +31,8 @@ export class AuthService {
     private _attributionService: AttributionService,
     private _trackService: TrackService,
     private _paymentService: PaymentService,
-    private _accessService: AccessService
+    private _accessService: AccessService,
+    private _referralService: ReferralService
   ) {}
 
   // both packages ship their list and match subdomains of a listed domain
@@ -62,7 +64,8 @@ export class AuthService {
     body: Parameters<OrganizationService['createOrgAndUser']>[0],
     ip: string,
     userAgent: string,
-    inviteToken?: string
+    inviteToken?: string,
+    referralCode?: string
   ) {
     const invite = inviteToken
       ? await this._accessService.claimInvite(inviteToken)
@@ -95,6 +98,15 @@ export class AuthService {
       }
     }
 
+    if (referralCode) {
+      try {
+        await this._referralService.attribute(create.id, referralCode);
+      } catch (err) {
+        // a registration never fails because of the referral programme
+        console.error(`Could not attribute the organization ${create.id}`);
+      }
+    }
+
     return create;
   }
 
@@ -113,8 +125,11 @@ export class AuthService {
           clientIds?: string[];
         },
     pixel?: ReturnType<TrackService['identify']>,
-    inviteToken?: string
+    inviteToken?: string,
+    referralCode?: string
   ) {
+    // joining a team is not a registration somebody is rewarded for
+    const referral = addToOrg ? undefined : referralCode;
     if (provider === Provider.LOCAL) {
       if (process.env.DISALLOW_PLUS && body.email.includes('+')) {
         throw new Error('Email with plus sign is not allowed');
@@ -139,7 +154,8 @@ export class AuthService {
           body,
           ip,
           userAgent,
-          inviteToken
+          inviteToken,
+          referral
         );
 
         this._attributionService
@@ -203,7 +219,8 @@ export class AuthService {
       ip,
       userAgent,
       pixel,
-      inviteToken
+      inviteToken,
+      referral
     );
 
     const addedOrg =
@@ -256,7 +273,8 @@ export class AuthService {
     ip: string,
     userAgent: string,
     pixel?: ReturnType<TrackService['identify']>,
-    inviteToken?: string
+    inviteToken?: string,
+    referralCode?: string
   ) {
     const providerInstance = this._providerManager.getProvider(provider);
     const providerToken = await this.loadProviderToken(
@@ -296,7 +314,8 @@ export class AuthService {
       },
       ip,
       userAgent,
-      inviteToken
+      inviteToken,
+      referralCode
     );
 
     this._track('register', providerUser.email, body.datafast_visitor_id).catch(
