@@ -1093,7 +1093,7 @@
   "match_exact_short": "the whole comment",
   "automation_conflict": "{{name}} already answers these comments on the same channel. The automation created first is the one used.",
   "ignore_some_words": "Ignore comments with some words",
-  "matching_help": "Upper and lower case do not matter. Every person gets it once per post.",
+  "matching_help": "Upper and lower case do not matter. Every person gets it once per post and at most once a day.",
   "then_they_get": "Then they get",
   "send_a_private_message_short": "Sent to the person who commented.",
   "automation_test_hint": "To test it, comment a keyword from another account once the post is live.",

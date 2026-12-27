@@ -827,7 +827,7 @@ export const AutomationModal: FC<{
               <div className="text-[12px] text-textItemBlur">
                 {t(
                   'matching_help',
-                  'Upper and lower case do not matter. Every person gets it once per post.'
+                  'Upper and lower case do not matter. Every person gets it once per post and at most once a day.'
                 )}
               </div>
             </Section>

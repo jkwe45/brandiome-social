@@ -53,6 +53,8 @@ export const Checkbox = forwardRef<
           'cursor-pointer rounded-[4px] select-none w-[24px] h-[24px] shrink-0 justify-center items-center flex text-white',
           variant === 'default' || !variant
             ? 'bg-forth'
+            : val
+            ? 'border-forth border-2 bg-forth'
             : 'border-textItemBlur border-2 bg-newBgColorInner',
           className
         )}

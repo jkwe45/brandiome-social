@@ -540,7 +540,7 @@ const AutomationsList: FC<{
                 )}
           </div>
         </div>
-        <Button onClick={() => open()}>
+        <Button className="shrink-0 whitespace-nowrap" onClick={() => open()}>
           {t('create_automation', 'Create automation')}
         </Button>
       </div>

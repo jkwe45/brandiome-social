@@ -107,12 +107,6 @@ export const ReferralRedeem: FC<{
       <div className="text-[16px] font-[600]">
         {t('referral_redeem', 'Exchange for a subscription')}
       </div>
-      <div className="text-[13px] text-textItemBlur">
-        {t(
-          'referral_no_cash',
-          'The balance can only be exchanged for a subscription. It is not paid out in money.'
-        )}
-      </div>
       {!spendable.length || data.disabled ? (
         <div className="text-[13px]">
           {t('referral_nothing_to_redeem', 'There is nothing to exchange yet.')}
