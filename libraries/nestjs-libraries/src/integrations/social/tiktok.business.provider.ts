@@ -754,19 +754,20 @@ export class TiktokBusinessProvider
     integration: Integration
   ): Promise<PostResponse[]> {
     const [firstPost] = postDetails;
-    // a photo post saved without a choice is refused, never published to
-    // everyone. Videos have no privacy field here
-    if (
-      !hasExtension(firstPost?.media?.[0]?.path, 'mp4') &&
-      isDirectPost(firstPost.settings) &&
-      !isPrivacyLevel(firstPost.settings?.privacy_level)
-    ) {
-      throw new BadBody(
-        'tiktok-business-error-upload',
-        '{}',
-        '{}',
-        TIKTOK_MESSAGES.privacy
-      );
+    // never published wider than chosen: a post saved without a choice is
+    // refused, and so is a video that was meant for fewer than everyone, as the
+    // video endpoint has no privacy field
+    if (isDirectPost(firstPost.settings)) {
+      const privacy = firstPost.settings?.privacy_level;
+      const refusal = !isPrivacyLevel(privacy)
+        ? TIKTOK_MESSAGES.privacy
+        : hasExtension(firstPost?.media?.[0]?.path, 'mp4') &&
+          privacy !== 'PUBLIC_TO_EVERYONE'
+        ? TIKTOK_MESSAGES.businessVideo
+        : undefined;
+      if (refusal) {
+        throw new BadBody('tiktok-business-error-upload', '{}', '{}', refusal);
+      }
     }
     const isPhoto = !hasExtension(firstPost?.media?.[0]?.path, 'mp4');
 

@@ -117,6 +117,27 @@ describe.each([
 });
 
 describe('TikTok Business video', () => {
+  const url = 'https://example.com/a.mp4';
+
+  it.each([undefined, 'SELF_ONLY', 'MUTUAL_FOLLOW_FRIENDS'])(
+    'is not published wider than saved (%s)',
+    async (privacy_level) => {
+      await expect(
+        publish(new TiktokBusinessProvider(), { privacy_level }, url)
+      ).rejects.toMatchObject({ type: 'bad_body' });
+    }
+  );
+
+  it('is published when saved for everyone', async () => {
+    await expect(
+      publish(
+        new TiktokBusinessProvider(),
+        { privacy_level: 'PUBLIC_TO_EVERYONE' },
+        url
+      )
+    ).resolves.toBeDefined();
+  });
+
   const video = [[{ path: 'https://example.com/a.mp4' }]];
   const check = (settings: object) =>
     new TiktokBusinessProvider().checkValidity(video, settings);
