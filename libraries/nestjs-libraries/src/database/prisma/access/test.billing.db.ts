@@ -7,8 +7,8 @@ import { LimitsService } from './limits.service';
 
 export const databaseUrl = process.env.BILLING_TEST_DATABASE_URL;
 
-export const setup = () => {
-  const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
+export const setup = (url = databaseUrl) => {
+  const prisma = new PrismaClient({ datasourceUrl: url });
   const model = { model: prisma } as any;
   const repository = new AccessRepository(
     model,

@@ -23,6 +23,7 @@ const icon = (path: string) => (
 
 const ICONS: Record<AdminItemKey, ReactNode> = {
   access: icon('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2'),
+  referrals: icon('M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20a6 6 0 0 1 12 0M18 8v6M15 11h6'),
   users: icon('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0'),
   announcement: icon('M4 10v4h3l8 5V5l-8 5zM19 9a4 4 0 0 1 0 6'),
   errors: icon('M12 4 2 20h20zM12 10v4M12 17.5v.01'),
@@ -37,6 +38,7 @@ export const useAdminMenu = () => {
 
   const labels: Record<AdminItemKey, string> = {
     access: t('view_access', 'Access & Limits'),
+    referrals: t('referral_partners', 'Partners'),
     users: t('admin_users', 'Users'),
     announcement: t('admin_announcement', 'Announcement'),
     errors: t('admin_errors', 'Errors'),

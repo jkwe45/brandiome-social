@@ -13,6 +13,7 @@ import type {
 } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 import { decideGrant } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.rules';
 import type { PaymentEvent } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.webhook';
+import { ReferralRewardService } from '@gitroom/nestjs-libraries/database/prisma/referrals/referral.reward.service';
 import { OrderTx, PaymentOrderRepository } from './payment.order.repository';
 
 type Outcome = 'granted' | 'review' | 'paid_twice' | 'nothing';
@@ -26,7 +27,8 @@ export class PaymentSettlementService {
     private _orders: PaymentOrderRepository,
     private _limitsService: LimitsService,
     private _accessService: AccessService,
-    private _notificationService: NotificationService
+    private _notificationService: NotificationService,
+    private _referralRewards: ReferralRewardService
   ) {}
 
   async apply(event: PaymentEvent) {
@@ -49,6 +51,12 @@ export class PaymentSettlementService {
 
     // the money and the plan are saved, what follows must not undo the answer
     if (outcome === 'granted') {
+      // not waited for: the hourly job makes what this one misses
+      this._referralRewards
+        .rewardOrder(order.id)
+        .catch(() =>
+          this._logger.error(`Could not reward the order ${order.id}`)
+        );
       await this.applyLimits(order, before);
     }
     if (outcome === 'review' || outcome === 'paid_twice') {

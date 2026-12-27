@@ -75,7 +75,10 @@ async function start() {
 
   // these change what an organization may use: only a real JSON body, which a
   // page on another site cannot send with the visitor's cookie
-  app.use(['/admin/access', '/user/access-invite'], requireJson);
+  app.use(
+    ['/admin/access', '/user/access-invite', '/referrals', '/admin/referrals'],
+    requireJson
+  );
 
   app.use(['/copilot/{*splat}', '/posts'], (req: any, res: any, next: any) => {
     json({ limit: '50mb' })(req, res, next);

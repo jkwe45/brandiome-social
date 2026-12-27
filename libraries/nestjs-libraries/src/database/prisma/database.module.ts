@@ -99,6 +99,10 @@ import { BrandingRepository } from '@gitroom/nestjs-libraries/database/prisma/re
 import { BrandingService } from '@gitroom/nestjs-libraries/database/prisma/reports/branding.service';
 import { ReportsService } from '@gitroom/nestjs-libraries/database/prisma/reports/reports.service';
 
+import { ReferralRepository } from '@gitroom/nestjs-libraries/database/prisma/referrals/referral.repository';
+import { ReferralRewardService } from '@gitroom/nestjs-libraries/database/prisma/referrals/referral.reward.service';
+import { ReferralService } from '@gitroom/nestjs-libraries/database/prisma/referrals/referral.service';
+
 @Global()
 @Module({
   imports: [],
@@ -201,6 +205,9 @@ import { ReportsService } from '@gitroom/nestjs-libraries/database/prisma/report
     BrandingRepository,
     BrandingService,
     ReportsService,
+    ReferralRepository,
+    ReferralRewardService,
+    ReferralService,
   ],
   get exports() {
     return this.providers;

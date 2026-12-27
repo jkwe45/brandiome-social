@@ -23,6 +23,8 @@ export const UserContext = createContext<
       isTrailing: boolean;
       streakSince: string | null;
       limited?: boolean;
+      referrals?: boolean;
+      referralsAdmin?: boolean;
     })
 >(undefined);
 // the plan of the organization, with what a grant or the edited free plan add

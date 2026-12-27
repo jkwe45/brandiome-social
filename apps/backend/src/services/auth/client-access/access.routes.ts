@@ -280,6 +280,8 @@ const allDenied = [
   'AdminController',
   'AdminAccessController',
   'AccessAcceptController',
+  'ReferralsController',
+  'AdminReferralsController',
 ];
 
 // own keys only, a handler called like an Object method has no rule

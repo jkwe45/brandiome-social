@@ -44,6 +44,7 @@
     "test:vk": "vitest run --config vitest.vk.config.mts",
     "test:meta": "vitest run --config vitest.meta.config.mts",
     "test:billing": "vitest run --config vitest.billing.config.mts",
+    "test:referrals": "vitest run --config vitest.referrals.config.mts",
     "test:approvals": "vitest run --config vitest.approvals.config.mts",
     "test:reports": "vitest run --config vitest.reports.config.mts",
     "test:site": "vitest run --config vitest.site.config.mts",
