@@ -80,3 +80,23 @@ export const relativeTime = (date: Date, now: number, language: string) => {
       unit === 'day' || unit === 'month' || unit === 'year' ? 'long' : 'short',
   }).format(-Math.floor(seconds / size) || 0, unit);
 };
+
+export interface ReplyChoice {
+  message: string;
+  // the suggestion last put into the box
+  picked: string;
+  // what the user wrote or edited and a suggestion replaced
+  own: string[];
+}
+
+export const chooseReply = (
+  { message, picked, own }: ReplyChoice,
+  next: string
+): ReplyChoice => ({
+  message: next,
+  picked: next,
+  own:
+    !message.trim() || message === picked || own.includes(message)
+      ? own
+      : [...own, message],
+});

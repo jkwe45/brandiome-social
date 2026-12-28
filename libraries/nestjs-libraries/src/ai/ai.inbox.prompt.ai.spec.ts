@@ -14,6 +14,10 @@ const input = {
 };
 
 describe('the inbox draft prompt', () => {
+  it('asks for two or three different replies', () => {
+    expect(inboxPrompt(input).system).toContain('two or three');
+  });
+
   it('keeps the comments as delimited data', () => {
     const { system, user } = inboxPrompt(input);
 

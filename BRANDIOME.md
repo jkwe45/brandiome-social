@@ -106,6 +106,7 @@ A provider plugs in only through `services/payment` (`PaymentProviderAbstract`, 
 
 - Provider is OpenRouter. `OPENROUTER_API_KEY` and `AI_MODE` (`off` by default, `admin` for superadmins only, `on`) are needed by the backend and the frontend. `OPENAI_API_KEY` switches nothing on.
 - Open: the composer assistant (`POST /ai/text`), picture generation, the inbox reply draft, "split into thread".
+- The inbox reply draft offers two or three options in one call (one text of the limit): the chosen one goes into the reply box, only the user sends it.
 - Every provider call goes through `AiUsageService.run` (`database/prisma/ai-usage`): mode, 20 calls a minute per user, the plan's monthly texts (`aiTexts` in `access/limits.ts`, pictures are the `ai_images` credits), then the instance limits `AI_DAILY_USD` and `AI_MONTHLY_USD`. Money is reserved before the call and settled with the cost the answer reports; when in doubt it stays counted. Plan limits apply only with billing on, the rest always.
 - `AiUsage` keeps who, feature, model, tokens, cost and status, never a prompt or a text. Totals are on `/admin/access`.
 - Closed because they cannot be metered (`UPSTREAM_AI_OPEN` in `libraries/helpers/src/utils/ai.closed.ts`): the agent page and `/copilot/*` (chat, agent, autosuggestions), the post generator, `POST /public/agent`, AI texts and pictures of autopost, clipping, AI video and slides, the MCP generation tools and `ask_postiz`, HeyGen. A feed post of autopost goes out with its own text.

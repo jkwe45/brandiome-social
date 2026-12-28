@@ -21,13 +21,19 @@ import {
   InboxComment,
   useInboxSettings,
 } from '@gitroom/frontend/components/inbox/use.inbox';
+import {
+  chooseReply,
+  ReplyChoice,
+} from '@gitroom/frontend/components/inbox/inbox.utils';
 
 // What was written for a comment, kept while the inbox is open. The request id
 // stays the same until the server answers, so a repeat is not sent twice
-export interface Draft {
-  message: string;
+export interface Draft extends ReplyChoice {
   requestId: string;
   sending: boolean;
+  options: string[];
+  // the running request for options
+  drafting?: Promise<void>;
 }
 export type Drafts = MutableRefObject<Map<string, Draft>>;
 
@@ -48,6 +54,9 @@ export const ReplyBox: FC<{
   const stored = () => {
     const draft = drafts.current.get(target.id) || {
       message: '',
+      picked: '',
+      own: [],
+      options: [],
       requestId: makeId(16),
       sending: false,
     };
@@ -56,10 +65,10 @@ export const ReplyBox: FC<{
   };
   const [message, setText] = useState(() => stored().message);
   const [sending, setSending] = useState(() => stored().sending);
-  const [drafting, setDrafting] = useState(false);
+  const [drafting, setDrafting] = useState(() => !!stored().drafting);
+  const [options, setOptions] = useState(() => stored().options);
+  const [own, setOwn] = useState(() => stored().own);
   const [picker, setPicker] = useState(false);
-  // the suggestion in the box: only an empty or untouched box is replaced
-  const lastDraft = useRef('');
   const input = useRef<HTMLTextAreaElement>(null);
 
   const setMessage = useCallback(
@@ -77,6 +86,11 @@ export const ReplyBox: FC<{
     if (focus) {
       input.current?.focus({ preventScroll: true });
     }
+    // a box opened again while options are on their way
+    stored().drafting?.then(() => {
+      setOptions(stored().options);
+      setDrafting(false);
+    });
   }, []);
 
   const unknown = target.replyState === 'UNKNOWN';
@@ -135,8 +149,11 @@ export const ReplyBox: FC<{
       draft.requestId = makeId(16);
       ok = response.ok;
       if (ok) {
-        setMessage('');
-        draft.message = '';
+        // the options and the kept texts go with the answered comment
+        drafts.current.delete(target.id);
+        setText('');
+        setOptions([]);
+        setOwn([]);
         toaster.show(t('inbox_reply_sent', 'Reply sent'), 'success');
       } else {
         const body = await response.json().catch((): null => null);
@@ -157,9 +174,7 @@ export const ReplyBox: FC<{
     }
   };
 
-  // fills the box, sending stays the user's own click
-  const suggest = async () => {
-    setDrafting(true);
+  const loadOptions = async (draft: Draft) => {
     try {
       const response = await fetch(`/inbox/${target.id}/draft`, {
         method: 'POST',
@@ -168,13 +183,12 @@ export const ReplyBox: FC<{
         const body = await response.json().catch(() => ({}));
         throw new Error(body?.code || String(response.status));
       }
-      const { draft: text } = await response.json();
-      const replaced = lastDraft.current;
-      lastDraft.current = text;
-      // what was typed meanwhile stays
-      setMessage((current) =>
-        !current.trim() || current === replaced ? text : current
-      );
+      const { drafts: next } = await response.json();
+      // a reply sent meanwhile has closed this draft
+      if (drafts.current.get(target.id) === draft) {
+        draft.options = next;
+        setOptions(next);
+      }
     } catch (err: any) {
       toaster.show(
         err?.message?.startsWith('AI_')
@@ -184,10 +198,58 @@ export const ReplyBox: FC<{
           : t('inbox_draft_failed', 'Could not write a draft, try again'),
         'warning'
       );
-    } finally {
-      setDrafting(false);
     }
   };
+
+  // only offers options, the box changes when one is chosen
+  const suggest = () => {
+    const draft = stored();
+    // state updates come too late for a second click, the draft does not
+    if (draft.drafting || inFlight) {
+      return;
+    }
+    setDrafting(true);
+    draft.drafting = loadOptions(draft).finally(() => {
+      draft.drafting = undefined;
+      setDrafting(false);
+    });
+  };
+
+  // fills the box, sending stays the user's own click
+  const choose = (next: string) => {
+    const draft = stored();
+    Object.assign(draft, chooseReply(draft, next));
+    setText(draft.message);
+    setOwn(draft.own);
+    input.current?.focus({ preventScroll: true });
+  };
+
+  const closeOptions = () => {
+    stored().options = [];
+    setOptions([]);
+  };
+
+  const option = (text: string, label?: string) => (
+    <button
+      key={`${label || ''}${text}`}
+      type="button"
+      onClick={() => choose(text)}
+      disabled={inFlight}
+      aria-pressed={text === message}
+      className={clsx(
+        'w-full text-start whitespace-pre-wrap break-words rounded-[12px] border px-[12px] py-[8px] text-[14px] hover:bg-boxHover disabled:opacity-50 disabled:cursor-default',
+        text === message ? 'border-btnPrimary' : 'border-newTableBorder'
+      )}
+    >
+      {!!label && (
+        <span className="block text-[12px] text-textItemBlur">{label}</span>
+      )}
+      {text}
+    </button>
+  );
+
+  // the user's own texts stay reachable after the suggestions are closed
+  const showOptions = !!options.length || own.some((text) => text !== message);
 
   const insert = (emoji: string) => {
     const at = input.current?.selectionStart ?? message.length;
@@ -243,6 +305,30 @@ export const ReplyBox: FC<{
         placeholder={t('inbox_your_reply', 'Your reply')}
         className="w-full rounded-[12px] border border-newTableBorder focus:border-btnPrimary bg-newBgColorInner px-[12px] py-[10px] text-[14px] outline-none resize-y min-h-[68px]"
       />
+      {showOptions && (
+        <div
+          role="group"
+          aria-label={t('inbox_reply_options', 'Reply options')}
+          className="flex flex-col gap-[6px]"
+        >
+          {!!options.length && (
+            <div className="flex items-center justify-between text-[12px] text-textItemBlur">
+              {t('inbox_reply_options', 'Reply options')}
+              <button
+                type="button"
+                onClick={closeOptions}
+                aria-label={t('close', 'Close')}
+                title={t('close', 'Close')}
+                className="w-[28px] h-[28px] rounded-full hover:bg-boxHover"
+              >
+                <span aria-hidden>✕</span>
+              </button>
+            </div>
+          )}
+          {options.map((text) => option(text))}
+          {own.map((text) => option(text, t('inbox_my_text', 'My text')))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-[8px]">
         <div className="relative">
           <button
@@ -280,16 +366,23 @@ export const ReplyBox: FC<{
           <button
             type="button"
             onClick={suggest}
-            disabled={
-              drafting ||
-              inFlight ||
-              (!!message.trim() && message !== lastDraft.current)
-            }
-            className="h-[36px] px-[14px] rounded-full border border-newTableBorder text-[13px] hover:bg-boxHover disabled:opacity-50 disabled:cursor-default"
+            disabled={drafting || inFlight}
+            className="h-[36px] px-[14px] inline-flex items-center gap-[6px] rounded-full border border-newTableBorder text-[13px] hover:bg-boxHover disabled:opacity-50 disabled:cursor-default"
           >
+            <svg
+              aria-hidden
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9L10 3zm8 11l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5z" />
+            </svg>
             {drafting
               ? t('inbox_drafting', 'Writing…')
-              : t('inbox_draft_reply', 'Draft reply')}
+              : options.length
+              ? t('inbox_generate_more', 'Other options')
+              : t('inbox_generate_reply', 'Generate a reply')}
           </button>
         )}
         <div

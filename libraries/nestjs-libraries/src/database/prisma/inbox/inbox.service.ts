@@ -38,6 +38,7 @@ export const INBOX_DRAFTS_PER_HOUR = 60;
 const DRAFT_COMMENTS = 10;
 const DRAFT_COMMENT_LENGTH = 600;
 const DRAFT_MAX_LENGTH = 1000;
+const DRAFT_OPTIONS = 3;
 // older comments are not news
 const LEAD_MAX_AGE = 24 * 3600_000;
 // what one email takes, the rest goes with the next round
@@ -106,6 +107,16 @@ const canLike = (
   return granted
     ? granted.includes(needs.scope)
     : process.env[needs.setting] === 'true';
+};
+
+// trimmed, and cut at a word boundary where there is one
+const cutReply = (answer: string, maxLength: number) => {
+  const reply = answer.trim();
+  if (reply.length <= maxLength) {
+    return reply;
+  }
+  const cut = reply.slice(0, maxLength + 1);
+  return cut.slice(0, cut.lastIndexOf(' ') + 1 || maxLength).trim();
 };
 
 @Injectable()
@@ -688,7 +699,7 @@ export class InboxService {
     }
   }
 
-  // Only a suggestion for the reply box: nothing here can send
+  // Only suggestions for the reply box: nothing here can send
   async draft(
     organizationId: string,
     id: string,
@@ -724,29 +735,29 @@ export class InboxService {
       this._inboxRepository.getSettings(organizationId),
     ]);
 
-    let answer = '';
+    let answers: string[] = [];
     try {
-      answer = await this._aiService.inboxDraft(
+      answers = await this._aiService.inboxDraft(
         {
           organizationId,
           userId: user?.id,
           isSuperAdmin: !!user?.isSuperAdmin,
         },
         {
-        brandVoice: settings?.brandVoice || undefined,
-        maxLength,
-        platform,
-        postTitle: (item.postTitle || '').slice(0, 200),
-        thread: thread.slice(-DRAFT_COMMENTS).map((comment) => ({
-          author: comment.authorName,
-          fromUs: comment.isOwn,
-          text: comment.text.slice(0, DRAFT_COMMENT_LENGTH),
-        })),
-        replyTo: {
-          author: item.authorName,
-          text: (item.text || '').slice(0, DRAFT_COMMENT_LENGTH * 2),
-        },
-      }
+          brandVoice: settings?.brandVoice || undefined,
+          maxLength,
+          platform,
+          postTitle: (item.postTitle || '').slice(0, 200),
+          thread: thread.slice(-DRAFT_COMMENTS).map((comment) => ({
+            author: comment.authorName,
+            fromUs: comment.isOwn,
+            text: comment.text.slice(0, DRAFT_COMMENT_LENGTH),
+          })),
+          replyTo: {
+            author: item.authorName,
+            text: (item.text || '').slice(0, DRAFT_COMMENT_LENGTH * 2),
+          },
+        }
       );
     } catch (err: any) {
       // the gate's refusal says why: the limit, too fast, switched off
@@ -757,19 +768,18 @@ export class InboxService {
       this._logger.warn(`Inbox draft failed: ${err?.status || err?.name}`);
     }
 
-    let draft = (answer || '').trim();
-    if (draft.length > maxLength) {
-      // at a word boundary where there is one
-      const cut = draft.slice(0, maxLength + 1);
-      draft = cut.slice(0, cut.lastIndexOf(' ') + 1 || maxLength).trim();
-    }
-    if (!draft) {
+    const drafts = [
+      ...new Set(
+        answers.map((answer) => cutReply(answer, maxLength)).filter(Boolean)
+      ),
+    ].slice(0, DRAFT_OPTIONS);
+    if (!drafts.length) {
       throw new HttpException(
         'Could not write a draft, try again',
         HttpStatus.SERVICE_UNAVAILABLE
       );
     }
-    return { draft };
+    return { drafts };
   }
 
   private async saveReply(

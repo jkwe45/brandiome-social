@@ -81,7 +81,7 @@ const setup = () => {
   const notifications = {
     sendEmailsToOrg: vi.fn().mockResolvedValue(undefined),
   };
-  const ai = { inboxDraft: vi.fn().mockResolvedValue(' Sure ') };
+  const ai = { inboxDraft: vi.fn().mockResolvedValue([' Sure ', 'Thanks!']) };
   const integrations = {
     getIntegrationById: vi.fn(async (_org: string, id: string) => ({
       ...channel,
@@ -273,10 +273,12 @@ describe('InboxService', () => {
       vi.restoreAllMocks();
     });
 
-    it('suggests a reply and never sends it', async () => {
+    it('suggests replies to choose from and never sends one', async () => {
       t.provider.inboxReplyMaxLength = 500;
 
-      expect(await t.service.draft('org1', 'i1')).toEqual({ draft: 'Sure' });
+      expect(await t.service.draft('org1', 'i1')).toEqual({
+        drafts: ['Sure', 'Thanks!'],
+      });
 
       const [, input] = t.ai.inboxDraft.mock.calls[0];
       expect(input).toMatchObject({ brandVoice: 'Warm', maxLength: 500 });
@@ -286,10 +288,18 @@ describe('InboxService', () => {
     });
 
     it('cuts a draft that is over the platform limit', async () => {
-      t.ai.inboxDraft.mockResolvedValue('Hello you all');
+      t.ai.inboxDraft.mockResolvedValue(['Hello you all', 'Hi']);
 
       expect(await t.service.draft('org1', 'i1')).toEqual({
-        draft: 'Hello you',
+        drafts: ['Hello you', 'Hi'],
+      });
+    });
+
+    it('offers at most three different replies', async () => {
+      t.ai.inboxDraft.mockResolvedValue(['A', ' A ', '', 'B', 'C', 'D']);
+
+      expect(await t.service.draft('org1', 'i1')).toEqual({
+        drafts: ['A', 'B', 'C'],
       });
     });
 
@@ -322,9 +332,10 @@ describe('InboxService', () => {
     it('reports a failed or empty answer', async () => {
       t.ai.inboxDraft
         .mockRejectedValueOnce(new Error('with comment text'))
-        .mockResolvedValueOnce('');
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([' ']);
 
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({
           status: 503,
         });

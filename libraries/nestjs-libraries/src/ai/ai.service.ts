@@ -25,6 +25,7 @@ const MAX_TOKENS = 4000;
 
 const textAnswer = z.object({ text: z.string().min(1) });
 const threadAnswer = z.object({ posts: z.array(z.string()).min(1) });
+const repliesAnswer = z.object({ replies: z.array(z.string()).min(1) });
 
 const strictObject = (properties: Record<string, object>) => ({
   type: 'object',
@@ -112,13 +113,15 @@ export class AiService {
 
   async inboxDraft(actor: AiActor, input: InboxDraftInput) {
     // a person is waiting for it
-    const { text } = await this.textOf(
+    const { replies } = await this.json(
       actor,
       'inbox-draft',
+      repliesAnswer,
+      strictObject({ replies: { type: 'array', items: { type: 'string' } } }),
       inboxPrompt(input),
       30_000
     );
-    return text;
+    return replies;
   }
 
   async separatePosts(actor: AiActor, content: string, length: number) {

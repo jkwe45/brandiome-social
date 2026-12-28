@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chooseReply,
   defaultTarget,
   keepOrder,
   nextWaiting,
@@ -68,5 +69,33 @@ describe('inbox view rules', () => {
     expect(ago(5 * 60, 'en')).toBe('5 min. ago');
     expect(ago(3 * 3600, 'ru')).toBe('3 ч назад');
     expect(ago(2 * 86400, 'en')).toBe('2 days ago');
+  });
+});
+
+describe('choosing a suggested reply', () => {
+  const empty = { message: '', picked: '', own: [] };
+
+  it('puts the choice into an empty box, with nothing to keep', () => {
+    expect(chooseReply(empty, 'Thanks!')).toEqual({
+      message: 'Thanks!',
+      picked: 'Thanks!',
+      own: [],
+    });
+  });
+
+  it('keeps what the user typed or edited', () => {
+    const first = chooseReply({ ...empty, message: 'hello' }, 'A');
+    expect(first.own).toEqual(['hello']);
+    expect(chooseReply({ ...first, message: 'A!' }, 'B').own).toEqual([
+      'hello',
+      'A!',
+    ]);
+  });
+
+  it('does not keep an untouched suggestion or the same text twice', () => {
+    const first = chooseReply({ ...empty, message: 'hello' }, 'A');
+    const back = chooseReply(chooseReply(first, 'B'), 'hello');
+    expect(back).toEqual({ message: 'hello', picked: 'hello', own: ['hello'] });
+    expect(chooseReply(back, 'A').own).toEqual(['hello']);
   });
 });

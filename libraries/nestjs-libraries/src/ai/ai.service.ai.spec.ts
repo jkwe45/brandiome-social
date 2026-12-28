@@ -69,6 +69,29 @@ describe('AiService', () => {
     });
   });
 
+  it('asks for the replies to a comment in one call', async () => {
+    t.client.text.mockResolvedValue({
+      content: '{"replies":["Thanks!","What do you think?"]}',
+      costUsd: 0.001,
+      tokensIn: 1,
+      tokensOut: 1,
+    });
+
+    expect(
+      await t.service.inboxDraft(actor, {
+        maxLength: 500,
+        platform: 'threads',
+        postTitle: 'Post',
+        thread: [],
+        replyTo: { author: 'eve', text: 'Nice' },
+      })
+    ).toEqual(['Thanks!', 'What do you think?']);
+    expect(t.usage.run).toHaveBeenCalledTimes(1);
+    expect(t.usage.run.mock.calls[0][0]).toMatchObject({
+      feature: 'inbox-draft',
+    });
+  });
+
   it('writes by topic in the interface language', async () => {
     await t.service.composer(actor, {
       action: 'write',
