@@ -229,6 +229,7 @@ const table: Record<string, Record<string, RouteRule>> = {
     posts: scoped(query('channel', 'integrationId', { optional: true })),
     post: resource(query('channel', 'integrationId')),
     markRead: resource(body('channel', 'integrationId')),
+    translate: resource(body('channel', 'integrationId')),
     channels: scoped(),
     // asks the platforms for new comments, answers nothing about them
     refresh: open,

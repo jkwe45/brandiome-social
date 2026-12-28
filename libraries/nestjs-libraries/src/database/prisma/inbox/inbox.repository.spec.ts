@@ -38,7 +38,7 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
   beforeAll(async () => {
     prisma = new PrismaClient({ datasourceUrl: url });
     const model = { model: prisma } as any;
-    repository = new InboxRepository(model, model, model, model);
+    repository = new InboxRepository(model, model, model, model, model);
     for (const [i, id] of orgs.entries()) {
       await prisma.organization.create({ data: { id, name: id } });
       await prisma.integration.create({
@@ -421,6 +421,24 @@ describe.skipIf(!url)('InboxRepository (Postgres)', () => {
       leadEmails: false,
     });
     expect(await repository.getSettings(orgs[1])).toBeNull();
+  });
+
+  it('keeps translations by content, per organization and language', async () => {
+    const rows = [{ hash: 'h1', text: 'Привет' }];
+    await repository.saveTranslations(orgs[0], 'ru', rows);
+    // a second request for the same text
+    await repository.saveTranslations(orgs[0], 'ru', rows);
+    const read = (org: string, language: string) =>
+      repository.getTranslations(org, language, ['h1', 'h2']);
+
+    expect(await read(orgs[0], 'ru')).toEqual(rows);
+    expect(await read(orgs[0], 'en')).toEqual([]);
+    expect(await read(orgs[1], 'ru')).toEqual([]);
+
+    await repository.purgeTranslations(new Date(0));
+    expect(await read(orgs[0], 'ru')).toEqual(rows);
+    await repository.purgeTranslations(new Date(Date.now() + 1000));
+    expect(await read(orgs[0], 'ru')).toEqual([]);
   });
 
   it('purges only what was not read from the platform for too long', async () => {

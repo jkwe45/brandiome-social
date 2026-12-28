@@ -4,12 +4,11 @@ import { usePathname } from 'next/navigation';
 import { useMemo } from 'react';
 import { useMenuItem } from '@gitroom/frontend/components/layout/top.menu';
 import { useAdminMenu } from '@gitroom/frontend/components/admin/use.admin.menu';
-import { useInboxChannels } from '@gitroom/frontend/components/inbox/use.inbox';
+import { useInboxWaiting } from '@gitroom/frontend/components/inbox/use.inbox';
 
 // how many comments wait for an answer, beside the title of the inbox
 const InboxWaiting = () => {
-  const { data } = useInboxChannels(60_000);
-  const waiting = data?.reduce((all, c) => all + c.waiting, 0);
+  const waiting = useInboxWaiting();
   return waiting ? (
     <span className="ms-[8px] min-w-[24px] h-[24px] px-[8px] rounded-full bg-forth text-white text-[13px] font-mono inline-flex items-center justify-center">
       {waiting}

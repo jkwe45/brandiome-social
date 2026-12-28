@@ -10,6 +10,7 @@ import {
   InboxPostsDto,
   InboxReplyDto,
   InboxSettingsDto,
+  InboxTranslateDto,
 } from '@gitroom/nestjs-libraries/dtos/inbox/inbox.dto';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import {
@@ -55,6 +56,22 @@ export class InboxController {
       org.id,
       body.integrationId,
       body.postId
+    );
+  }
+
+  @Post('/posts/translate')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  async translate(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: InboxTranslateDto
+  ) {
+    return this._inboxService.translatePost(
+      org.id,
+      body.integrationId,
+      body.postId,
+      user,
+      body.interfaceLanguage
     );
   }
 

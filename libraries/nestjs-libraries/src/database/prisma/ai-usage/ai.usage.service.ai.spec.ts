@@ -98,6 +98,7 @@ describe.skipIf(!databaseUrl)('the AI gate', () => {
   it.each([
     ['text', 50000],
     ['picture', 200000],
+    ['translation', 5000],
   ])('settles a %s without a cost at the reservation', async (kind, micros) => {
     await run(answer(undefined), {}, kind);
     expect((await rows())[0].costMicros).toBe(micros);
@@ -154,6 +155,15 @@ describe.skipIf(!databaseUrl)('the AI gate', () => {
     expect(await run(answer(), { organizationId: 'ai-org-2' })).toBe('done');
     // pictures are counted by credits, not here
     expect(await run(answer(), {}, 'picture')).toBe('done');
+  });
+
+  it('does not count translations towards the texts of the plan', async () => {
+    t.state.texts = 1;
+    await run(answer(), {}, 'translation');
+    await run(answer(), {}, 'translation');
+    expect(await run()).toBe('done');
+    // and they go on when the texts are used up
+    expect(await run(answer(), {}, 'translation')).toBe('done');
   });
 
   it('has no monthly limit per organization without billing', async () => {

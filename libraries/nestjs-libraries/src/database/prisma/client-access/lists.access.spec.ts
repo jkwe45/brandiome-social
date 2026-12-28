@@ -53,7 +53,7 @@ describe.skipIf(!databaseUrl)('lists of a limited member', () => {
     );
     analytics = new AnalyticsRepository(model, model, model);
     approvals = new ApprovalsRepository(model, model, model, model, model);
-    inbox = new InboxRepository(model, model, model, model);
+    inbox = new InboxRepository(model, model, model, model, model);
     health = new ChannelHealthService(
       new ChannelHealthRepository(model, model, model),
       { getSocialIntegration: vi.fn() } as any

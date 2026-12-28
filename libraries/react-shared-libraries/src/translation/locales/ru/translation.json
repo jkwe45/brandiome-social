@@ -1210,6 +1210,8 @@
   "inbox_send_reply": "Отправить ответ",
   "inbox_send_again": "Отправить ещё один ответ",
   "inbox_could_not_load": "Не удалось загрузить, попробуйте ещё раз",
+  "inbox_translate_failed": "Не удалось перевести",
+  "inbox_translate_retry": "Повторить",
   "inbox_open_original": "Открыть исходный пост",
   "inbox_refresh_too_soon": "Входящие только что обновлялись, попробуйте через минуту",
   "inbox_refresh_failed": "Не удалось запустить обновление, попробуйте ещё раз",

@@ -10,18 +10,26 @@ import {
   AiTextDto,
 } from '@gitroom/nestjs-libraries/dtos/ai/ai.text.dto';
 import { OpenRouterClient } from './openrouter.client';
-import { aiImageModel, aiTextModel } from './ai.config';
+import {
+  AiKind,
+  aiImageModel,
+  aiTextModel,
+  aiTranslateModel,
+} from './ai.config';
 import {
   composerPrompt,
   InboxDraftInput,
   inboxPrompt,
   threadPrompt,
+  translatePrompt,
 } from './ai.prompts';
 import { splitText } from './split.text';
 
 export const AI_PICTURE_PROMPT_MAX = 4000;
 // bounds what one answer can cost
 const MAX_TOKENS = 4000;
+// one answer holds the translations of up to 40 texts of 1000 characters
+const TRANSLATION_MAX_TOKENS = 32_000;
 
 const textAnswer = z.object({ text: z.string().min(1) });
 const threadAnswer = z.object({ posts: z.array(z.string()).min(1) });
@@ -29,6 +37,9 @@ const repliesAnswer = z.object({
   replies: z
     .array(z.object({ text: z.string(), translation: z.string() }))
     .min(1),
+});
+const translationsAnswer = z.object({
+  translations: z.array(z.object({ id: z.number(), text: z.string() })),
 });
 
 const strictObject = (properties: Record<string, object>) => ({
@@ -62,18 +73,22 @@ export class AiService {
     schema: z.ZodType<T>,
     jsonSchema: object,
     prompt: { system: string; user: string },
-    timeout?: number
+    timeout?: number,
+    {
+      kind = 'text' as AiKind,
+      model = aiTextModel(),
+      maxTokens = MAX_TOKENS,
+    } = {}
   ) {
-    const model = aiTextModel();
     return this._usage.run<T>(
-      { ...actor, feature, kind: 'text', model },
+      { ...actor, feature, kind, model },
       async () => {
         const { content, ...usage } = await this._client.text({
           ...prompt,
           model,
           schemaName: 'answer',
           schema: jsonSchema,
-          maxTokens: MAX_TOKENS,
+          maxTokens,
           timeout,
         });
         return { ...usage, value: parse(schema, content) };
@@ -134,6 +149,35 @@ export class AiService {
       30_000
     );
     return replies;
+  }
+
+  async translate(
+    actor: AiActor,
+    texts: { id: number; text: string }[],
+    language: string
+  ) {
+    const { translations } = await this.json(
+      actor,
+      'translation',
+      translationsAnswer,
+      strictObject({
+        translations: {
+          type: 'array',
+          items: strictObject({
+            id: { type: 'integer' },
+            text: { type: 'string' },
+          }),
+        },
+      }),
+      translatePrompt(texts, language),
+      undefined,
+      {
+        kind: 'translation',
+        model: aiTranslateModel(),
+        maxTokens: TRANSLATION_MAX_TOKENS,
+      }
+    );
+    return translations;
   }
 
   async separatePosts(actor: AiActor, content: string, length: number) {

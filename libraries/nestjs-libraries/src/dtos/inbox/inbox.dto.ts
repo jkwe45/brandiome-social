@@ -62,6 +62,12 @@ export class InboxDraftDto {
   interfaceLanguage?: string;
 }
 
+export class InboxTranslateDto extends InboxPostDto {
+  @IsOptional()
+  @IsIn(Object.keys(LANGUAGE_NAMES))
+  interfaceLanguage?: string;
+}
+
 export class InboxReplyDto {
   @IsString()
   @IsNotEmpty()

@@ -3,6 +3,10 @@ import {
   chooseReply,
   defaultTarget,
   keepOrder,
+  loadTranslations,
+  menuBadge,
+  translationSignature,
+  waitingTotal,
   nextWaiting,
   postKey,
   relativeTime,
@@ -97,5 +101,106 @@ describe('choosing a suggested reply', () => {
     const back = chooseReply(chooseReply(first, 'B'), 'hello');
     expect(back).toEqual({ message: 'hello', picked: 'hello', own: ['hello'] });
     expect(chooseReply(back, 'A').own).toEqual(['hello']);
+  });
+});
+
+describe('the counter of the menu', () => {
+  it('sums what waits in every channel', () => {
+    expect(waitingTotal(undefined)).toBe(0);
+    expect(waitingTotal([{ waiting: 2 }, { waiting: 0 }, { waiting: 3 }])).toBe(
+      5
+    );
+  });
+
+  it.each([
+    [0, ''],
+    [1, '1'],
+    [99, '99'],
+    [100, '99+'],
+  ])('shows %i as %j', (count, shown) => {
+    expect(menuBadge(count)).toBe(shown);
+  });
+});
+
+describe('translations', () => {
+  const one = (id: string, text: string) => ({ id, text });
+
+  it('changes its signature with the texts, not with their order', () => {
+    const post = (...comments: { id: string; text: string }[]) => ({
+      postTitle: 'Post',
+      threads: [{ comments }],
+    });
+    const before = translationSignature(post(one('a', 'x'), one('b', 'y')));
+
+    expect(translationSignature(post(one('b', 'y'), one('a', 'x')))).toBe(
+      before
+    );
+    for (const other of [
+      post(one('a', 'x')),
+      post(one('a', 'x'), one('b', 'edited')),
+      { ...post(one('a', 'x'), one('b', 'y')), postTitle: 'New' },
+    ]) {
+      expect(translationSignature(other)).not.toBe(before);
+    }
+  });
+
+  const answers = (...list: object[]) => {
+    let call = 0;
+    const request = async () => {
+      const next = list[Math.min(call, list.length - 1)];
+      call++;
+      if (next instanceof Error) {
+        throw next;
+      }
+      return next as any;
+    };
+    return { request, calls: () => call };
+  };
+  const items = (count: number) =>
+    Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${i}`, '']));
+
+  it('asks once when nothing remains', async () => {
+    const t = answers({ items: items(1), more: false });
+    expect(await loadTranslations(t.request)).toMatchObject({ more: false });
+    expect(t.calls()).toBe(1);
+  });
+
+  it('asks again while more arrives', async () => {
+    const t = answers(
+      { items: items(1), more: true },
+      { items: items(2), post: 'p', more: true },
+      { items: items(3), post: 'p', more: false }
+    );
+    expect(await loadTranslations(t.request)).toMatchObject({
+      items: items(3),
+    });
+    expect(t.calls()).toBe(3);
+  });
+
+  it('stops when nothing new arrives', async () => {
+    const t = answers({ items: items(2), more: true });
+    await loadTranslations(t.request);
+    expect(t.calls()).toBe(2);
+  });
+
+  it('stops after five rounds', async () => {
+    let calls = 0;
+    await loadTranslations(async () => ({ items: items(++calls), more: true }));
+    expect(calls).toBe(5);
+  });
+
+  it('keeps what arrived when a later round fails', async () => {
+    const t = answers({ items: items(1), more: true }, new Error('429'));
+    expect(await loadTranslations(t.request)).toEqual({
+      items: items(1),
+      more: true,
+      failed: true,
+    });
+  });
+
+  it('fails when the first round does', async () => {
+    await expect(
+      loadTranslations(answers(new Error('500')).request)
+    ).rejects.toThrow('500');
   });
 });

@@ -1210,6 +1210,8 @@
   "inbox_send_reply": "Send reply",
   "inbox_send_again": "Send another reply",
   "inbox_could_not_load": "Could not load, try again",
+  "inbox_translate_failed": "Could not translate",
+  "inbox_translate_retry": "Try again",
   "inbox_open_original": "Open the original post",
   "inbox_refresh_too_soon": "The inbox was just refreshed, try again in a minute",
   "inbox_refresh_failed": "Could not start the refresh, try again",

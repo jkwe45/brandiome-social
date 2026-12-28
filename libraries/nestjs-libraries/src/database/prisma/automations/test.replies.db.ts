@@ -83,7 +83,7 @@ export const setup = async (prisma: PrismaClient) => {
     model,
     model
   );
-  const inboxRepository = new InboxRepository(model, model, model, model);
+  const inboxRepository = new InboxRepository(model, model, model, model, model);
   const polledRepository = new PolledAutomationRepository(model, model);
   const limits = new LimitsService(
     new AccessRepository(

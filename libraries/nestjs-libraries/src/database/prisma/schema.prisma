@@ -50,6 +50,7 @@ model Organization {
   oauthAuthorizations OAuthAuthorization[]
   inboxItems          InboxItem[]
   inboxSettings       InboxSettings?
+  inboxTranslations   InboxTranslation[]
   inboxSyncs          InboxSync[]
   accessGrants        AccessGrant[]
   paymentOrders       PaymentOrder[]
@@ -2067,6 +2068,20 @@ model InboxSettings {
   leadEmails     Boolean      @default(true)
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+// A cache of translations, keyed by the content: the hash of the trimmed text
+model InboxTranslation {
+  organizationId String
+  language       String
+  hash           String
+  // empty: the text is already in that language
+  text           String
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, language, hash])
+  @@index([createdAt])
 }
 
 // A free grant, or a paid plan assigned by hand (paid by invoice or transfer).

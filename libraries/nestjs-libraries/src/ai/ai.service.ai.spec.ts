@@ -108,6 +108,36 @@ describe('AiService', () => {
     });
   });
 
+  it('translates numbered texts with the cheap model', async () => {
+    t.client.text.mockResolvedValue({
+      content: '{"translations":[{"id":1,"text":"Отлично"}]}',
+      costUsd: 0.001,
+      tokensIn: 1,
+      tokensOut: 1,
+    });
+
+    expect(
+      await t.service.translate(actor, [{ id: 1, text: 'Great' }], 'ru')
+    ).toEqual([{ id: 1, text: 'Отлично' }]);
+    expect(t.usage.run.mock.calls[0][0]).toEqual({
+      ...actor,
+      feature: 'translation',
+      kind: 'translation',
+      model: 'anthropic/claude-haiku-5.5',
+    });
+    const [sent] = t.client.text.mock.calls[0];
+    expect(sent.model).toBe('anthropic/claude-haiku-5.5');
+    expect(sent.maxTokens).toBeGreaterThanOrEqual(32000);
+    expect((sent as any).schema.properties.translations.items).toMatchObject({
+      required: ['id', 'text'],
+      additionalProperties: false,
+    });
+
+    vi.stubEnv('AI_TRANSLATE_MODEL', 'some/cheap');
+    await t.service.translate(actor, [{ id: 1, text: 'Great' }], 'ru');
+    expect(t.client.text.mock.calls[1][0].model).toBe('some/cheap');
+  });
+
   it('writes by topic in the interface language', async () => {
     await t.service.composer(actor, {
       action: 'write',

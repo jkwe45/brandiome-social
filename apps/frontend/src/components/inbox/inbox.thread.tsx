@@ -96,7 +96,8 @@ const Comment: FC<{
   now: number;
   target: boolean;
   actions: CommentActions;
-}> = ({ comment, channel, now, target, actions }) => {
+  translation?: string;
+}> = ({ comment, channel, now, target, actions, translation }) => {
   const t = useT();
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage || 'en';
@@ -167,6 +168,16 @@ const Comment: FC<{
           more={t('inbox_more', 'more')}
           className={clsx('text-[14px]', muted && 'text-textItemBlur')}
         />
+        {!!translation && (
+          <div lang={language}>
+            <InboxClamp
+              text={translation}
+              lines="line-clamp-4"
+              more={t('inbox_more', 'more')}
+              className="text-[13px] text-textItemBlur"
+            />
+          </div>
+        )}
         {!comment.isOwn && (
           <div className="flex flex-wrap items-center gap-[6px]">
             {comment.canReply && !target && (
@@ -214,8 +225,17 @@ export const ThreadCard: FC<{
   now: number;
   targetId?: string;
   actions: CommentActions;
+  translations?: Record<string, string>;
   children?: ReactNode;
-}> = ({ thread, channel, now, targetId, actions, children }) => {
+}> = ({
+  thread,
+  channel,
+  now,
+  targetId,
+  actions,
+  translations,
+  children,
+}) => {
   const waits = thread.comments.some((c) => c.waiting);
   const [top, ...replies] = thread.comments;
   const one = (comment: InboxComment) => (
@@ -226,6 +246,7 @@ export const ThreadCard: FC<{
       now={now}
       target={comment.id === targetId}
       actions={actions}
+      translation={translations?.[comment.id]}
     />
   );
 

@@ -2,6 +2,7 @@ import {
   MemberScope,
 } from '@gitroom/nestjs-libraries/database/prisma/client-access/member.scope';
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { Integration } from '@prisma/client';
 import { TemporalService } from 'nestjs-temporal-core';
 import {
@@ -24,6 +25,7 @@ import {
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { AiService } from '@gitroom/nestjs-libraries/ai/ai.service';
+import { needsTranslation } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.translate.rule';
 import { aiAllowed } from '@gitroom/helpers/utils/ai.mode';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { looksLikeLead } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.lead.rule';
@@ -34,6 +36,10 @@ export const INBOX_PAGE_SIZE = 30;
 export const INBOX_SYNC_PAGE_SIZE = 20;
 export const INBOX_REFRESH_SECONDS = 60;
 export const INBOX_DRAFTS_PER_HOUR = 60;
+// AI calls, not texts: what is stored is not counted
+export const INBOX_TRANSLATIONS_PER_HOUR = 120;
+export const INBOX_TRANSLATE_BATCH = 40;
+const TRANSLATE_LENGTH = 1000;
 // how much of a conversation the model is shown
 const DRAFT_COMMENTS = 10;
 const DRAFT_COMMENT_LENGTH = 600;
@@ -82,6 +88,9 @@ const fromCursor = (cursor: string): Place => {
 };
 
 const reconnect = 'This channel needs to be reconnected';
+
+const hashOf = (text: string) =>
+  createHash('sha256').update(text).digest('hex');
 
 const storedScopes = (scopes?: string | null): string[] | null => {
   try {
@@ -610,6 +619,7 @@ export class InboxService {
         break;
       }
     }
+    await this._inboxRepository.purgeTranslations(before);
   }
 
   // One email per organization with the buying questions of the round. A
@@ -695,20 +705,22 @@ export class InboxService {
     return { success: true };
   }
 
-  private async countDraft(organizationId: string) {
+  private async countHourly(
+    name: 'draft' | 'translate',
+    organizationId: string,
+    max: number,
+    message: string
+  ) {
     // a counter per clock hour
-    const key = `inbox:draft:${organizationId}:${Math.floor(
+    const key = `inbox:${name}:${organizationId}:${Math.floor(
       Date.now() / 3600_000
     )}`;
     const used = await ioRedis.incr(key);
     if (used === 1) {
       await ioRedis.expire(key, 3600);
     }
-    if (used > INBOX_DRAFTS_PER_HOUR) {
-      throw new HttpException(
-        'Too many drafts, try again later',
-        HttpStatus.TOO_MANY_REQUESTS
-      );
+    if (used > max) {
+      throw new HttpException(message, HttpStatus.TOO_MANY_REQUESTS);
     }
   }
 
@@ -732,7 +744,12 @@ export class InboxService {
         HttpStatus.BAD_REQUEST
       );
     }
-    await this.countDraft(organizationId);
+    await this.countHourly(
+      'draft',
+      organizationId,
+      INBOX_DRAFTS_PER_HOUR,
+      'Too many drafts, try again later'
+    );
 
     const platform = item.integration.providerIdentifier;
     const maxLength = Math.min(
@@ -797,6 +814,149 @@ export class InboxService {
       );
     }
     return { drafts };
+  }
+
+  // Translations of a post and its comments, to read only. The texts are the
+  // stored ones, never the client's; at most one AI call
+  async translatePost(
+    organizationId: string,
+    integrationId: string,
+    postId: string,
+    user?: { id?: string; isSuperAdmin?: boolean },
+    interfaceLanguage?: string
+  ) {
+    if (!aiAllowed(user?.isSuperAdmin)) {
+      throw new HttpException(
+        'AI is not configured',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+    const language = interfaceLanguage || 'en';
+    const post = await this.getPost(organizationId, integrationId, postId);
+    const entries = [
+      { id: null as string | null, text: post.postTitle || '' },
+      ...post.threads.flatMap((thread) => thread.comments),
+    ].map(({ id, text }) => {
+      const source = (text || '').trim();
+      return {
+        id,
+        source,
+        hash: needsTranslation(source, language) ? hashOf(source) : null,
+      };
+    });
+
+    const sources = new Map(
+      entries.flatMap((x) => (x.hash ? [[x.hash, x.source] as const] : []))
+    );
+    const known = new Map(
+      sources.size
+        ? (
+            await this._inboxRepository.getTranslations(
+              organizationId,
+              language,
+              [...sources.keys()]
+            )
+          ).map((row) => [row.hash, row.text])
+        : []
+    );
+    const missing = [...sources].filter(([hash]) => !known.has(hash));
+    const batch = missing.slice(0, INBOX_TRANSLATE_BATCH);
+
+    let failed = false;
+    if (batch.length) {
+      const fresh = await this.translateTexts(
+        organizationId,
+        user,
+        language,
+        batch.map(([, source]) => source)
+      );
+      const rows = batch.flatMap(([hash], index) => {
+        const text = fresh[index];
+        return text === undefined ? [] : [{ hash, text }];
+      });
+      failed = rows.length < batch.length;
+      rows.forEach(({ hash, text }) => known.set(hash, text));
+      if (rows.length) {
+        await this._inboxRepository
+          .saveTranslations(organizationId, language, rows)
+          .catch((err) =>
+            this._logger.warn(`Translations not stored: ${err?.code}`)
+          );
+      }
+    }
+
+    // empty: nothing to show under this text
+    const resolved = entries.flatMap(({ id, hash }) => {
+      const text = hash ? known.get(hash) : '';
+      return text === undefined ? [] : [{ id, text }];
+    });
+    const title = resolved.find((x) => x.id === null)?.text;
+    return {
+      items: Object.fromEntries(
+        resolved.flatMap(({ id, text }) => (id ? [[id, text]] : []))
+      ) as Record<string, string>,
+      ...(title ? { post: title } : {}),
+      more: missing.length > batch.length,
+      ...(failed ? { failed } : {}),
+    };
+  }
+
+  // In the order of the sources, undefined where there is no translation
+  private async translateTexts(
+    organizationId: string,
+    user: { id?: string; isSuperAdmin?: boolean } | undefined,
+    language: string,
+    sources: string[]
+  ): Promise<(string | undefined)[]> {
+    const texts = sources.map((source, index) => ({
+      id: index + 1,
+      text: source.slice(0, TRANSLATE_LENGTH),
+    }));
+    try {
+      await this.countHourly(
+        'translate',
+        organizationId,
+        INBOX_TRANSLATIONS_PER_HOUR,
+        'Too many translations, try again later'
+      );
+      const answers = new Map(
+        (
+          await this._aiService.translate(
+            {
+              organizationId,
+              userId: user?.id,
+              isSuperAdmin: !!user?.isSuperAdmin,
+            },
+            texts,
+            language
+          )
+        ).map((answer) => [answer.id, answer.text.trim()])
+      );
+      return texts.map(({ id, text }, index) => {
+        const answer = answers.get(id);
+        if (answer === undefined) {
+          return undefined;
+        }
+        if (!answer || answer === text.trim()) {
+          return '';
+        }
+        // says that only the start of the text is translated
+        return sources[index].length > TRANSLATE_LENGTH
+          ? `${answer}…`
+          : answer;
+      });
+    } catch (err: any) {
+      // AI that is off stays a refusal, the rest only leaves texts as they are
+      if (err instanceof HttpException) {
+        if ((err.getResponse() as any)?.code === 'AI_OFF') {
+          throw err;
+        }
+      } else {
+        // never the message: it can repeat the comments
+        this._logger.warn(`Translation failed: ${err?.status || err?.name}`);
+      }
+      return new Array<undefined>();
+    }
   }
 
   private async saveReply(

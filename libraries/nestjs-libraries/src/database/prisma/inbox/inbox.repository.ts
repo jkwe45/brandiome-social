@@ -61,8 +61,33 @@ export class InboxRepository {
     private _items: PrismaRepository<'inboxItem'>,
     private _syncs: PrismaRepository<'inboxSync'>,
     private _integrations: PrismaRepository<'integration'>,
-    private _settings: PrismaRepository<'inboxSettings'>
+    private _settings: PrismaRepository<'inboxSettings'>,
+    private _translations: PrismaRepository<'inboxTranslation'>
   ) {}
+
+  getTranslations(organizationId: string, language: string, hashes: string[]) {
+    return this._translations.model.inboxTranslation.findMany({
+      where: { organizationId, language, hash: { in: hashes } },
+      select: { hash: true, text: true },
+    });
+  }
+
+  saveTranslations(
+    organizationId: string,
+    language: string,
+    rows: { hash: string; text: string }[]
+  ) {
+    return this._translations.model.inboxTranslation.createMany({
+      data: rows.map((row) => ({ ...row, organizationId, language })),
+      skipDuplicates: true,
+    });
+  }
+
+  purgeTranslations(before: Date) {
+    return this._translations.model.inboxTranslation.deleteMany({
+      where: { createdAt: { lt: before } },
+    });
+  }
 
   getSettings(organizationId: string) {
     return this._settings.model.inboxSettings.findUnique({
@@ -317,6 +342,10 @@ export class InboxRepository {
     const where = { organizationId, integrationId };
     await this._items.model.inboxItem.deleteMany({ where });
     await this._syncs.model.inboxSync.deleteMany({ where });
+    // not stored per channel, and only a cache: all of it goes
+    await this._translations.model.inboxTranslation.deleteMany({
+      where: { organizationId },
+    });
   }
 
   async deleteOrganizationData(organizationId: string) {
@@ -324,6 +353,7 @@ export class InboxRepository {
     await this._items.model.inboxItem.deleteMany({ where });
     await this._syncs.model.inboxSync.deleteMany({ where });
     await this._settings.model.inboxSettings.deleteMany({ where });
+    await this._translations.model.inboxTranslation.deleteMany({ where });
   }
 
   // One batch of the rows that may not be kept: not read from the platform

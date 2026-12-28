@@ -100,3 +100,59 @@ export const chooseReply = (
       ? own
       : [...own, message],
 });
+
+// how many comments wait for an answer in all channels
+export const waitingTotal = (channels?: { waiting: number }[]) =>
+  channels?.reduce((all, c) => all + c.waiting, 0) || 0;
+
+// what the menu shows for that number
+export const menuBadge = (count: number) =>
+  count > 99 ? '99+' : count ? String(count) : '';
+
+export interface Translations {
+  // by comment id, empty: the comment needs none
+  items: Record<string, string>;
+  post?: string;
+  // some are left for the next request
+  more: boolean;
+  failed?: boolean;
+}
+
+const TRANSLATION_ROUNDS = 5;
+
+// Changes only when there is something new to translate: the order of the
+// comments and the rest of their state do not matter
+export const translationSignature = (post: {
+  postTitle?: string;
+  threads: { comments: { id: string; text: string }[] }[];
+}) =>
+  JSON.stringify([
+    post.postTitle || '',
+    post.threads
+      .flatMap((thread) => thread.comments)
+      .map((comment) => [comment.id, comment.text])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  ]);
+
+// One request takes a part of a long post: asks on while each answer has more
+export const loadTranslations = async (
+  request: () => Promise<Translations>
+): Promise<Translations> => {
+  const size = (x: Translations) =>
+    Object.keys(x.items).length + (x.post ? 1 : 0);
+  let result = await request();
+  let before = 0;
+  for (
+    let round = 1;
+    round < TRANSLATION_ROUNDS && result.more && size(result) > before;
+    round++
+  ) {
+    before = size(result);
+    try {
+      result = await request();
+    } catch (err) {
+      return { ...result, failed: true };
+    }
+  }
+  return result;
+};

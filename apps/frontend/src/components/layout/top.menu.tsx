@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, ReactNode } from 'react';
+import { ComponentProps, FC, ReactNode } from 'react';
 import { UPSTREAM_AI_OPEN } from '@gitroom/helpers/utils/ai.closed';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
@@ -9,6 +9,8 @@ import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
 import { useAdminMenu } from '@gitroom/frontend/components/admin/use.admin.menu';
 import { useLimited } from '@gitroom/frontend/components/client-access/use.limited';
 import { isPageDenied } from '@gitroom/frontend/components/client-access/access.utils';
+import { useInboxWaiting } from '@gitroom/frontend/components/inbox/use.inbox';
+import { menuBadge } from '@gitroom/frontend/components/inbox/inbox.utils';
 
 interface MenuItemInterface {
   name: string;
@@ -328,6 +330,21 @@ export const useMenuItem = () => {
   };
 };
 
+// its own component: the comments are counted only where the item is shown
+const InboxMenuItem: FC<ComponentProps<typeof MenuItem>> = (props) => {
+  const t = useT();
+  const waiting = useInboxWaiting();
+  return (
+    <MenuItem
+      {...props}
+      badge={menuBadge(waiting)}
+      badgeLabel={t('inbox_waiting_short', '{{count}} unanswered', {
+        count: waiting,
+      })}
+    />
+  );
+};
+
 export const TopMenu: FC = () => {
   const user = useUser();
   const { firstMenu, secondMenu } = useMenuItem();
@@ -356,16 +373,20 @@ export const TopMenu: FC = () => {
                 }
                 return true;
               })
-              .map((item, index) => (
-                <MenuItem
-                  path={item.path}
-                  label={item.name}
-                  shortLabel={item.shortName}
-                  icon={item.icon}
-                  key={item.name}
-                  onClick={item.onClick}
-                />
-              ))
+              .map((item, index) => {
+                const Item =
+                  item.path === '/inbox' ? InboxMenuItem : MenuItem;
+                return (
+                  <Item
+                    path={item.path}
+                    label={item.name}
+                    shortLabel={item.shortName}
+                    icon={item.icon}
+                    key={item.name}
+                    onClick={item.onClick}
+                  />
+                );
+              })
         }
       </nav>
       {!!adminMenu.length && (

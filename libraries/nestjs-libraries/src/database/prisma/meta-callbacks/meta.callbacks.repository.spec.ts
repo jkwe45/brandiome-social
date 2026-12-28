@@ -168,7 +168,7 @@ describe.skipIf(!url)('Meta callbacks (Postgres)', () => {
       {} as any,
       {} as any,
       {} as any,
-      new InboxRepository(model, model, model, model),
+      new InboxRepository(model, model, model, model, model),
       {} as any
     );
     service = new MetaCallbacksService(integrations, posts as any);

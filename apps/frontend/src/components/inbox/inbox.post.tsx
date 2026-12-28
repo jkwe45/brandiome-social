@@ -2,6 +2,7 @@
 
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
+import i18next from 'i18next';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -24,7 +25,10 @@ import {
   InboxComment,
   InboxThread,
   useInboxPost,
+  useInboxSettings,
+  useInboxTranslations,
 } from '@gitroom/frontend/components/inbox/use.inbox';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { Drafts } from '@gitroom/frontend/components/inbox/inbox.drafts';
 
 export const InboxPostView: FC<{
@@ -39,6 +43,13 @@ export const InboxPostView: FC<{
   const toaster = useToaster();
   const t = useT();
   const { data, error, mutate } = useInboxPost(post, refreshInterval);
+  const user = useUser();
+  const { data: settings } = useInboxSettings();
+  const { translations, failed, retry } = useInboxTranslations(
+    post,
+    data,
+    !!settings?.aiDrafts && !!user?.tier?.ai
+  );
   // undefined: not chosen yet, null: no box is open
   const [box, setBox] = useState<Target | null | undefined>();
   const [focus, setFocus] = useState(false);
@@ -186,6 +197,28 @@ export const InboxPostView: FC<{
             {t('inbox_post_no_text', 'Post without text')}
           </div>
         )}
+        {!!data.postTitle && !!translations?.post && (
+          <div lang={i18next.resolvedLanguage}>
+            <InboxClamp
+              text={translations.post}
+              lines="line-clamp-3"
+              more={t('inbox_show_all', 'Show all')}
+              className="text-[13px] text-textItemBlur"
+            />
+          </div>
+        )}
+        {failed && (
+          <div className="text-[13px] text-textItemBlur">
+            {t('inbox_translate_failed', 'Could not translate')}{' '}
+            <button
+              type="button"
+              onClick={retry}
+              className="text-textItemFocused hover:underline"
+            >
+              {t('inbox_translate_retry', 'Try again')}
+            </button>
+          </div>
+        )}
         {!!data.postUrl?.startsWith('https://') && (
           <a
             href={data.postUrl}
@@ -217,6 +250,7 @@ export const InboxPostView: FC<{
               now={now}
               targetId={target?.id}
               actions={actions}
+              translations={translations?.items}
             >
               {!!target && target.canReply && !target.isOwn && (
                 <ReplyBox

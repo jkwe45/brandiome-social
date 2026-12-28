@@ -203,6 +203,37 @@ describe('Inbox API', () => {
     );
   });
 
+  describe('asking for translations', () => {
+    const translate = () =>
+      vi
+        .spyOn(app.get(InboxService), 'translatePost')
+        .mockResolvedValue({ items: {}, more: false });
+    const key = { integrationId: 'c1', postId: 'p1' };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('takes the post and the language, never a text', async () => {
+      const spy = translate();
+      const body = { ...key, interfaceLanguage: 'ru' };
+
+      expect((await post('/inbox/posts/translate', body)).status).toBe(201);
+      expect(spy).toHaveBeenCalledWith('org1', 'c1', 'p1', undefined, 'ru');
+    });
+
+    it.each([
+      { postId: 'p1' },
+      { integrationId: 'c1' },
+      { ...key, interfaceLanguage: 'xx' },
+    ])('refuses %j', async (body) => {
+      const spy = translate();
+
+      expect((await post('/inbox/posts/translate', body)).status).toBe(400);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
   it('keeps drafts and settings behind their permissions', () => {
     const policies = (handler: keyof InboxController) =>
       Reflect.getMetadata(
@@ -211,6 +242,7 @@ describe('Inbox API', () => {
       );
 
     expect(policies('draft')).toEqual([['create', 'ai']]);
+    expect(policies('translate')).toEqual([['create', 'ai']]);
     expect(policies('saveSettings')).toEqual([['create', 'admin']]);
   });
 });

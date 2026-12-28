@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   InboxService,
@@ -6,6 +7,8 @@ import {
   INBOX_LIKE_SPACING,
   INBOX_PAGE_SIZE,
   INBOX_PURGE_BATCH,
+  INBOX_TRANSLATE_BATCH,
+  INBOX_TRANSLATIONS_PER_HOUR,
 } from './inbox.service';
 import { InboxError } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
@@ -50,6 +53,9 @@ const setup = () => {
     saveComments: vi.fn().mockResolvedValue(undefined),
     markSync: vi.fn().mockResolvedValue({}),
     purge: vi.fn(),
+    purgeTranslations: vi.fn().mockResolvedValue({}),
+    getTranslations: vi.fn().mockResolvedValue([]),
+    saveTranslations: vi.fn().mockResolvedValue({}),
     getChannels: vi.fn(),
     getWaitingCounts: vi.fn(),
     getPostGroups: vi.fn().mockResolvedValue([]),
@@ -82,6 +88,9 @@ const setup = () => {
     sendEmailsToOrg: vi.fn().mockResolvedValue(undefined),
   };
   const ai = {
+    translate: vi.fn(async (_actor: any, texts: any[], _language: string) =>
+      texts.map(({ id, text }) => ({ id, text: `ru:${text}` }))
+    ),
     inboxDraft: vi.fn().mockResolvedValue([
       { text: ' Sure ', translation: '' },
       { text: 'Thanks!', translation: '' },
@@ -483,6 +492,186 @@ describe('InboxService', () => {
     });
   });
 
+  describe('translations', () => {
+    const user = { id: 'u1' };
+    const hashOf = (text: string) =>
+      createHash('sha256').update(text).digest('hex');
+    const row = (id: string, text: string, extra: object = {}) => ({
+      id,
+      threadId: id,
+      text,
+      isOwn: false,
+      canReply: true,
+      publishedAt: new Date('2026-01-01T10:00:00Z'),
+      ...extra,
+    });
+    const post = (rows: object[], title: string | null = 'New mugs') => {
+      t.repository.getPostGroups.mockResolvedValue([
+        { integrationId: 'c1', postId: 'p1', total: rows.length },
+      ]);
+      t.repository.getPostHeaders.mockResolvedValue([
+        { postTitle: title, postUrl: null, integration: item.integration },
+      ]);
+      t.repository.getPostComments.mockResolvedValue(rows);
+    };
+    const translate = () =>
+      t.service.translatePost('org1', 'c1', 'p1', user, 'ru');
+    const sent = () => t.ai.translate.mock.calls[0][1].map((x: any) => x.text);
+    let incr: any;
+
+    beforeEach(() => {
+      vi.stubEnv('OPENROUTER_API_KEY', 'test-key');
+      vi.stubEnv('AI_MODE', 'on');
+      incr = vi.spyOn(ioRedis, 'incr').mockResolvedValue(1);
+      vi.spyOn(ioRedis, 'expire').mockResolvedValue(1);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    });
+
+    it('translates the post and every comment in one call', async () => {
+      post([
+        row('a', ' Great '),
+        row('b', 'Thanks', { isOwn: true }),
+        row('c', 'Красиво'),
+        row('d', '🔥'),
+      ]);
+
+      expect(await translate()).toEqual({
+        items: { a: 'ru:Great', b: 'ru:Thanks', c: '', d: '' },
+        post: 'ru:New mugs',
+        more: false,
+      });
+      expect(t.ai.translate).toHaveBeenCalledTimes(1);
+      expect(t.ai.translate.mock.calls[0][0]).toMatchObject({
+        organizationId: 'org1',
+        userId: 'u1',
+      });
+      expect(t.ai.translate.mock.calls[0][2]).toBe('ru');
+      expect(sent()).toEqual(['New mugs', 'Great', 'Thanks']);
+      const [organizationId, language, saved] =
+        t.repository.saveTranslations.mock.calls[0];
+      expect([organizationId, language]).toEqual(['org1', 'ru']);
+      expect(saved).toContainEqual({ hash: hashOf('Great'), text: 'ru:Great' });
+      expect(saved).toHaveLength(3);
+    });
+
+    it('costs nothing for what is stored', async () => {
+      post([row('a', 'Great'), row('b', 'Nice')], null);
+      t.repository.getTranslations.mockResolvedValue([
+        { hash: hashOf('Great'), text: 'Отлично' },
+        { hash: hashOf('Nice'), text: '' },
+      ]);
+
+      expect(await translate()).toEqual({
+        items: { a: 'Отлично', b: '' },
+        more: false,
+      });
+      expect(t.ai.translate).not.toHaveBeenCalled();
+      expect(incr).not.toHaveBeenCalled();
+    });
+
+    it('sends the same text once, cut to 1000 characters', async () => {
+      const long = 'x'.repeat(1500);
+      post([row('a', long), row('b', long)], null);
+
+      const { items } = await translate();
+
+      expect(sent()).toEqual(['x'.repeat(1000)]);
+      expect(items.a).toBe(`ru:${'x'.repeat(1000)}…`);
+      expect(items.b).toBe(items.a);
+    });
+
+    it('stores an answer that repeats the text as nothing to show', async () => {
+      post([row('a', 'OK')], null);
+      t.ai.translate.mockResolvedValue([{ id: 1, text: ' OK ' }]);
+
+      expect((await translate()).items).toEqual({ a: '' });
+    });
+
+    it('takes 40 new texts a call and says that more remain', async () => {
+      post(
+        Array.from({ length: INBOX_TRANSLATE_BATCH + 1 }, (_, i) =>
+          row(`k${i}`, `text ${i}`)
+        ),
+        null
+      );
+
+      const result = await translate();
+
+      expect(sent()).toHaveLength(40);
+      expect(Object.keys(result.items)).toHaveLength(40);
+      expect(result.more).toBe(true);
+    });
+
+    it('ignores unknown ids and does not store missing ones', async () => {
+      post([row('a', 'Great'), row('b', 'Nice')], null);
+      t.ai.translate.mockResolvedValue([
+        { id: 1, text: 'Отлично' },
+        { id: 9, text: 'чужое' },
+      ]);
+
+      expect(await translate()).toEqual({
+        items: { a: 'Отлично' },
+        more: false,
+        failed: true,
+      });
+      expect(t.repository.saveTranslations.mock.calls[0][2]).toEqual([
+        { hash: hashOf('Great'), text: 'Отлично' },
+      ]);
+    });
+
+    it.each([
+      new HttpException({ code: 'AI_UNAVAILABLE' }, 503),
+      new HttpException({ code: 'AI_BUSY' }, 429),
+      new Error('with comment text'),
+    ])('returns what is stored when the call fails: %s', async (error) => {
+      post([row('a', 'Great'), row('b', 'Nice')], null);
+      t.repository.getTranslations.mockResolvedValue([
+        { hash: hashOf('Great'), text: 'Отлично' },
+      ]);
+      t.ai.translate.mockRejectedValue(error);
+
+      expect(await translate()).toEqual({
+        items: { a: 'Отлично' },
+        more: false,
+        failed: true,
+      });
+      expect(t.repository.saveTranslations).not.toHaveBeenCalled();
+    });
+
+    it('keeps the refusal of AI that is off', async () => {
+      post([row('a', 'Great')], null);
+      t.ai.translate.mockRejectedValue(
+        new HttpException({ code: 'AI_OFF' }, 403)
+      );
+
+      await expect(translate()).rejects.toMatchObject({ status: 403 });
+
+      vi.stubEnv('AI_MODE', 'off');
+      await expect(translate()).rejects.toMatchObject({ status: 400 });
+    });
+
+    it('stops at the hourly limit of the organization', async () => {
+      post([row('a', 'Great')], null);
+      incr.mockResolvedValue(INBOX_TRANSLATIONS_PER_HOUR + 1);
+
+      expect(await translate()).toEqual({
+        items: {},
+        more: false,
+        failed: true,
+      });
+      expect(t.ai.translate).not.toHaveBeenCalled();
+      expect(incr.mock.calls[0][0]).toContain('inbox:translate:org1:');
+    });
+
+    it('answers 404 for a post of another organization', async () => {
+      await expect(translate()).rejects.toMatchObject({ status: 404 });
+      expect(t.ai.translate).not.toHaveBeenCalled();
+    });
+  });
+
   it('purges in batches until a short one', async () => {
     t.repository.purge
       .mockResolvedValueOnce(INBOX_PURGE_BATCH)
@@ -493,6 +682,7 @@ describe('InboxService', () => {
     expect(t.repository.purge).toHaveBeenCalledTimes(2);
     const [before] = t.repository.purge.mock.calls[0];
     expect((Date.now() - before.getTime()) / 86400_000).toBeCloseTo(29, 1);
+    expect(t.repository.purgeTranslations).toHaveBeenCalledWith(before);
   });
 
   it('lists the channels without their tokens, with what stops them', async () => {
