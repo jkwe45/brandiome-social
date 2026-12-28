@@ -1,32 +1,68 @@
 {
- "lang": "en", "host": "https://social.brandiome.com",
+ "lang": "en",
+ "host": "https://social.brandiome.com",
  "meta_star": false,
  "legal": "",
- "skip": "Skip to content", "menu_label": "Site sections",
- "login": "Log in", "login_url": "/start/en", "open_app": "Open dashboard",
- "cta": "Request access", "cta_url": "https://brandiome.com/contact/?utm_source=social&utm_medium=landing",
+ "skip": "Skip to content",
+ "menu_label": "Site sections",
+ "login": "Log in",
+ "login_url": "/start/en",
+ "open_app": "Open dashboard",
+ "cta": "Start for free",
+ "cta_url": "https://social.brandiome.com/auth",
  "email": "hello@brandiome.com",
  "menu": [["features", "Features"], ["pricing", "Pricing"], ["contacts", "Contacts"]],
- "foot": [["Brandiome", "https://brandiome.com/"], ["Public offer", "https://brandiome.com/social/terms/"], ["Privacy", "https://brandiome.com/social/privacy/"], ["hello@brandiome.com", "mailto:hello@brandiome.com"], ["Source code", "https://github.com/jkwe45/brandiome-social/tree/brandiome"]],
- "per_month": "per month", "or_year": "or {y} a year", "free": "free", "popular": "For business",
- "payment_note": "Payments are not open yet. Prices are shown so you can plan your costs.",
+ "foot": [
+  ["Brandiome", "https://brandiome.com/"],
+  ["Public offer", "https://brandiome.com/social/terms/"],
+  ["Privacy", "https://brandiome.com/social/privacy/"],
+  ["hello@brandiome.com", "mailto:hello@brandiome.com"],
+  ["Source code", "https://github.com/jkwe45/brandiome-social/tree/brandiome"]
+ ],
+ "per_month": "per month",
+ "or_year": "or {y} a year",
+ "free": "free",
+ "popular": "For business",
+ "payment_note": "Payment in US dollars is not available yet. The Free plan is open to everyone, no card needed.",
  "plans": [
   {"name": "Free", "m": "$0", "for": "To try it out", "l": ["1 channel", "30 posts a month", "Calendar and inbox"]},
-  {"name": "Start", "m": "$9", "y": "$90", "for": "For one brand", "l": ["5 channels", "Unlimited posts", "Approval by link", "PDF reports", "API and MCP"]},
-  {"name": "Pro", "m": "$19", "y": "$190", "for": "For a business with a team", "featured": true, "l": ["15 channels", "Unlimited posts", "Approval by link", "PDF reports", "Access for colleagues", "API and MCP"]},
-  {"name": "Agency", "m": "$39", "y": "$390", "for": "For agencies", "l": ["40 channels", "Unlimited posts", "Approval by link", "PDF reports", "Access for colleagues", "API and MCP"]}
+  {
+   "name": "Start",
+   "m": "$9",
+   "y": "$90",
+   "for": "For one brand",
+   "l": ["5 channels", "Unlimited posts", "200 AI texts and 10 pictures a month", "Approval by link", "PDF reports", "API and MCP"]
+  },
+  {
+   "name": "Pro",
+   "m": "$19",
+   "y": "$190",
+   "for": "For a business with a team",
+   "featured": true,
+   "l": ["15 channels", "Unlimited posts", "600 AI texts and 50 pictures a month", "Approval by link", "PDF reports", "Access for colleagues", "API and MCP"]
+  },
+  {
+   "name": "Agency",
+   "m": "$39",
+   "y": "$390",
+   "for": "For agencies",
+   "l": ["40 channels", "Unlimited posts", "2,000 AI texts and 150 pictures a month", "Approval by link", "PDF reports", "Access for colleagues", "API and MCP"]
+  }
  ],
  "final_h": "Try it with your own accounts",
- "final_p": "Tell us which accounts you run. We'll say what can be connected right away and open access for you.",
-
+ "final_p": "Create an account and connect your first channel on the Free plan. No card needed.",
  "home": {
   "title": "Brandiome Social: all your social media in one calendar",
   "description": "Plan posts for Instagram, Facebook, Threads, YouTube, TikTok and Pinterest in one calendar, answer comments and get enquiries by email.",
   "h1": "All your social media in one calendar",
   "lead": "Write a post once, adjust it for each network and pick a time. Comments and enquiries land in one place.",
-  "hero_note": "Early access: we open accounts on request.",
+  "hero_note": "Sign-up is open. There is a Free plan, no card needed.",
   "steps_h": "How it works",
-  "steps": [["Connect your accounts", "For the major networks you sign in on their own page, so we never see your password."], ["Plan your posts", "Write posts and place them on the days you want. You can change the time whenever you like."], ["Answer people", "Posts go out on schedule, and comments arrive in one shared inbox."]],
+  "steps": [
+   ["Connect your accounts", "For the major networks you sign in on their own page, so we never see your password."],
+   ["Plan your posts", "Write posts and place them on the days you want. You can change the time whenever you like."],
+   ["Answer people", "Posts go out on schedule, and comments arrive in one shared inbox."]
+  ],
   "features_h": "What Brandiome Social does",
   "features": [
    {"id": "calendar", "h": "Publishing calendar", "p": "See what goes out this week and where. Drag a post to move it."},
@@ -38,23 +74,31 @@
   ],
   "more": "All features",
   "networks_h": "Networks you can connect",
-  "networks_now_h": "Open in early access",
+  "networks_now_h": "Major networks",
   "networks_own_h": "With your own account or site",
   "networks_soon_h": "Coming soon",
-  "networks_note": "The networks review our app. Until a review is finished, limits can apply: for example, only the author can see posts sent to TikTok and Pinterest. We'll tell you what is available to you before you connect.",
+  "networks_note": "The networks review our app. Until a review is finished, we connect Facebook, Instagram, Threads and TikTok on request: write to us and we will open access for your account. Until then only the author can see posts sent to TikTok and Pinterest.",
   "teaser_h": "Pricing",
   "teaser_p": "The price depends on how many channels you connect, not how much you post. There is a free plan.",
   "teaser_more": "Compare plans",
   "faq_h": "Questions",
   "faq": [
-   ["Will you see my social media password?", "For Facebook, Instagram, Threads, YouTube, TikTok and Pinterest, no: you sign in on the network's own page. Bluesky, Lemmy and WordPress connect with a password or app password, and Nostr, Medium, Dev.to and Hashnode with a key, which you enter in the app. You can disconnect a channel at any time."],
-   ["What does early access mean?", "The app is running, but sign-up is closed. We open accounts on request and help you connect your first channels."],
-   ["Will the app write for me?", "No. Only posts you have written and scheduled are published. You send replies to comments yourself, too."],
+   [
+    "Will you see my social media password?",
+    "For Facebook, Instagram, Threads, YouTube, TikTok and Pinterest, no: you sign in on the network's own page. Bluesky, Lemmy and WordPress connect with a password or app password, and Nostr, Medium, Dev.to and Hashnode with a key, which you enter in the app. You can disconnect a channel at any time."
+   ],
+   ["How do I start?", "Sign up with your email or Google and connect your first channel. If you need help, write to us."],
+   [
+    "Will the app write for me?",
+    "It can help. On paid plans AI suggests the text of a post, a picture and replies to a comment. Only posts you have scheduled are published, and you send the replies yourself."
+   ],
    ["Where is my data stored?", "On a server in Finland. The privacy policy has the details."],
-   ["What is it built on?", "Brandiome Social is based on the open-source project Postiz and is distributed under the AGPL-3.0 licence. Brandiome is not affiliated with Postiz. The source code of our version is public."]
+   [
+    "What is it built on?",
+    "Brandiome Social is based on the open-source project Postiz and is distributed under the AGPL-3.0 licence. Brandiome is not affiliated with Postiz. The source code of our version is public."
+   ]
   ]
  },
-
  "features": {
   "slug": "features",
   "title": "Brandiome Social features: calendar, inbox, reports",
@@ -65,44 +109,160 @@
   "example_note": "The companies and figures in the screenshots are made up.",
   "mid_h": "Want to see it with your own accounts?",
   "groups": [
-   {"id": "plan", "h": "Planning and publishing", "blocks": [
-    {"id": "calendar", "h": "Calendar", "p": "A day, a week or a month on one screen. Drag a post to another time.", "l": ["Drafts and repeating posts", "Tags and signatures", "Channels grouped by client"], "shot": "calendar", "alt": "Week calendar with posts of a bakery, a flower shop and a bike repair shop by day and hour"},
-    {"id": "versions", "h": "One post, several versions", "p": "Write the shared text and pick the channels. You can change the text separately for any of them and preview the post before it goes out.", "shot": "composer", "alt": "New post window: Instagram and Threads channels are selected, the Instagram text is edited separately"}
-   ]},
-   {"id": "comments", "h": "Comments and enquiries", "blocks": [
-    {"id": "inbox", "h": "Shared inbox", "p": "Comments from YouTube, Instagram and Threads are grouped by post in one list. Reply right there.", "l": ["Comments waiting for an answer come first", "Mark a comment done when it needs no reply", "Nothing is sent for you: you send every reply"], "shot": "inbox", "alt": "Inbox: posts with new comments on the left, a customer's question and the reply field on the right"},
-    {"id": "leads", "h": "Enquiries by email", "p": "A comment asking about price, ordering, availability or how to get in touch is marked as a lead. You get an email about new ones. You can turn these emails off.", "shot": "leads", "alt": "A comment asking about the price, marked as a lead"}
-   ]},
-   {"id": "clients", "h": "Clients and team", "blocks": [
-    {"id": "approval", "h": "Approval by link", "p": "Send your client a link. With no account, they see the posts and approve them or say what to change.", "l": ["A post in a link is not published without approval", "If the text, files or time change, it has to be approved again", "You can revoke a link"], "plans": "Start, Pro and Agency plans", "shot": "approval", "alt": "Client page with two posts: one approved, the other with Approve and Request changes buttons"},
-    {"id": "access", "h": "Access per client", "p": "Invite a colleague and choose which clients they work with. They can neither see nor change the channels of the other clients.", "plans": "Pro and Agency plans", "shot": "team", "alt": "Team settings: a team member has access to one client only"},
-    {"id": "report", "h": "PDF report for a client", "p": "A report for 7, 30 or 90 days on one client, one channel or all of them. It carries your name and logo and does not mention our service.", "l": ["In English or Russian", "When a network gives no figure, the report says so"], "plans": "Start, Pro and Agency plans", "shot": "report", "alt": "First page of a PDF report: followers, views, reactions and a short summary"}
-   ]},
-   {"id": "analytics", "h": "Analytics", "blocks": [
-    {"id": "stats", "h": "All channels on one page", "p": "Posts, followers, views and reactions for 7, 30 or 90 days, compared with the period before. Figures are available for Facebook, Instagram, Threads, YouTube, TikTok and Pinterest and depend on what the network provides.", "shot": "analytics", "alt": "Analytics for all channels over 30 days: figure tiles and a follower chart"}
-   ]},
-   {"id": "reliability", "h": "Reliability", "blocks": [
-    {"id": "health", "h": "Channel health", "p": "See which channel works, which one needs reconnecting and when it last published. Failed posts are listed.", "shot": "channels", "mobile": "health-m", "alt": "Channel list: one needs reconnecting, the others work"},
-    {"id": "alerts", "h": "Alerts in Telegram", "p": "Link your Telegram and a bot tells you when something goes wrong.", "l": ["A post failed. If it was certainly not published, there is a Retry button", "A channel is disconnected, or access to it ends within 7 days", "A post is still queued an hour after its time"], "shot": "alerts", "alt": "Telegram alert settings with an account connected"}
-   ]},
-   {"id": "integrations", "h": "Integrations", "blocks": [
-    {"id": "api", "h": "API, MCP and webhooks", "p": "Connect the service to your own tools.", "l": ["API: upload files, schedule posts, read statistics", "MCP: the same from tools that support this protocol", "Webhooks: a request to your address after a post is published"], "plans": "Start, Pro and Agency plans", "shot": "api", "alt": "Developer settings: API key, links to the documentation and the N8N node"}
-   ]}
+   {
+    "id": "plan",
+    "h": "Planning and publishing",
+    "blocks": [
+     {
+      "id": "calendar",
+      "h": "Calendar",
+      "p": "A day, a week or a month on one screen. Drag a post to another time.",
+      "l": ["Drafts and repeating posts", "Tags and signatures", "Channels grouped by client"],
+      "shot": "calendar",
+      "alt": "Week calendar with posts of a bakery, a flower shop and a bike repair shop by day and hour"
+     },
+     {
+      "id": "versions",
+      "h": "One post, several versions",
+      "p": "Write the shared text and pick the channels. You can change the text separately for any of them and preview the post before it goes out. On paid plans AI can suggest the text and a picture.",
+      "shot": "composer",
+      "alt": "New post window: Instagram and Threads channels are selected, the Instagram text is edited separately"
+     }
+    ]
+   },
+   {
+    "id": "comments",
+    "h": "Comments and enquiries",
+    "blocks": [
+     {
+      "id": "inbox",
+      "h": "Shared inbox",
+      "p": "Comments from YouTube, Instagram and Threads are grouped by post in one list. Reply right there.",
+      "l": [
+       "Comments waiting for an answer come first",
+       "Mark a comment done when it needs no reply",
+       "Nothing is sent for you: you send every reply",
+       "Comments in another language are translated",
+       "AI suggests replies (paid plans)"
+      ],
+      "shot": "inbox",
+      "alt": "Inbox: posts with new comments on the left, a customer's question and the reply field on the right"
+     },
+     {
+      "id": "leads",
+      "h": "Enquiries by email",
+      "p": "A comment asking about price, ordering, availability or how to get in touch is marked as a lead. You get an email about new ones. You can turn these emails off.",
+      "shot": "leads",
+      "alt": "A comment asking about the price, marked as a lead"
+     }
+    ]
+   },
+   {
+    "id": "clients",
+    "h": "Clients and team",
+    "blocks": [
+     {
+      "id": "approval",
+      "h": "Approval by link",
+      "p": "Send your client a link. With no account, they see the posts and approve them or say what to change.",
+      "l": ["A post in a link is not published without approval", "If the text, files or time change, it has to be approved again", "You can revoke a link"],
+      "plans": "Start, Pro and Agency plans",
+      "shot": "approval",
+      "alt": "Client page with two posts: one approved, the other with Approve and Request changes buttons"
+     },
+     {
+      "id": "access",
+      "h": "Access per client",
+      "p": "Invite a colleague and choose which clients they work with. They can neither see nor change the channels of the other clients.",
+      "plans": "Pro and Agency plans",
+      "shot": "team",
+      "alt": "Team settings: a team member has access to one client only"
+     },
+     {
+      "id": "report",
+      "h": "PDF report for a client",
+      "p": "A report for 7, 30 or 90 days on one client, one channel or all of them. It carries your name and logo and does not mention our service.",
+      "l": ["In English or Russian", "When a network gives no figure, the report says so"],
+      "plans": "Start, Pro and Agency plans",
+      "shot": "report",
+      "alt": "First page of a PDF report: followers, views, reactions and a short summary"
+     }
+    ]
+   },
+   {
+    "id": "analytics",
+    "h": "Analytics",
+    "blocks": [
+     {
+      "id": "stats",
+      "h": "All channels on one page",
+      "p": "Posts, followers, views and reactions for 7, 30 or 90 days, compared with the period before. Figures are available for Facebook, Instagram, Threads, YouTube, TikTok and Pinterest and depend on what the network provides.",
+      "shot": "analytics",
+      "alt": "Analytics for all channels over 30 days: figure tiles and a follower chart"
+     }
+    ]
+   },
+   {
+    "id": "reliability",
+    "h": "Reliability",
+    "blocks": [
+     {
+      "id": "health",
+      "h": "Channel health",
+      "p": "See which channel works, which one needs reconnecting and when it last published. Failed posts are listed.",
+      "shot": "channels",
+      "mobile": "health-m",
+      "alt": "Channel list: one needs reconnecting, the others work"
+     },
+     {
+      "id": "alerts",
+      "h": "Alerts in Telegram",
+      "p": "Link your Telegram and a bot tells you when something goes wrong.",
+      "l": [
+       "A post failed. If it was certainly not published, there is a Retry button",
+       "A channel is disconnected, or access to it ends within 7 days",
+       "A post is still queued an hour after its time"
+      ],
+      "shot": "alerts",
+      "alt": "Telegram alert settings with an account connected"
+     }
+    ]
+   },
+   {
+    "id": "integrations",
+    "h": "Integrations",
+    "blocks": [
+     {
+      "id": "api",
+      "h": "API, MCP and webhooks",
+      "p": "Connect the service to your own tools.",
+      "l": ["API: upload files, schedule posts, read statistics", "MCP: the same from tools that support this protocol", "Webhooks: a request to your address after a post is published"],
+      "plans": "Start, Pro and Agency plans",
+      "shot": "api",
+      "alt": "Developer settings: API key, links to the documentation and the N8N node"
+     }
+    ]
+   }
   ]
  },
-
  "pricing": {
   "slug": "pricing",
   "title": "Brandiome Social pricing: from $0 a month",
   "description": "Brandiome Social plans: Free, Start, Pro and Agency. The price depends on channels, not posts. Comparison table and answers to common questions.",
   "h1": "Pricing",
   "lead": "The price depends on how many channels you connect, not how much you post. A channel is one connected profile or page.",
-  "table_h": "Compare plans", "table_first": "What's included", "yes": "Yes", "no": "No",
+  "table_h": "Compare plans",
+  "table_first": "What's included",
+  "yes": "Yes",
+  "no": "No",
   "rows": [
    ["Channels", ["1", "5", "15", "40"]],
    ["Posts a month", ["30", "no limit", "no limit", "no limit"]],
    ["Calendar and drafts", [true, true, true, true]],
    ["Inbox and enquiries", [true, true, true, true]],
+   ["AI texts a month", ["none", "200", "600", "2,000"]],
+   ["AI pictures a month", ["none", "10", "50", "150"]],
+   ["Comment translation", [true, true, true, true]],
    ["Analytics", [true, true, true, true]],
    ["Alerts in Telegram", [true, true, true, true]],
    ["Approval by link", [false, true, true, true]],
@@ -114,26 +274,42 @@
   "faq_h": "Questions about pricing",
   "faq": [
    ["What counts as a channel?", "One connected profile, page or site. Two pages on the same network are two channels."],
-   ["Can I pay now?", "No, payments are not open yet. Sign-up is closed: write to us and we'll open early access."],
+   ["Can I pay now?", "Not in US dollars yet. You can sign up and use the Free plan now. If you need a paid plan, write to us."],
    ["What does a year cost?", "Start is $90, Pro is $190 and Agency is $390."],
    ["What happens to channels when a plan ends?", "Channels above the limit are turned off, newest first. They are not deleted."],
-   ["Do the networks set any limits?", "Yes. While the networks review our app, some functions can be limited: for example, only the author can see posts sent to TikTok and Pinterest."]
+   [
+    "Do the networks set any limits?",
+    "Yes. While the networks review our app, we connect Facebook, Instagram, Threads and TikTok on request, and only the author can see posts sent to TikTok and Pinterest."
+   ],
+   [
+    "What counts as an AI text?",
+    "One request to AI: to write or improve a post, or to suggest replies to a comment. Two or three suggestions at once count as one text. Translating comments does not use the limit."
+   ]
   ]
  },
-
  "contacts": {
   "slug": "contacts",
   "title": "Brandiome Social contacts",
-  "description": "How to reach Brandiome Social and ask for early access: email, what to tell us and the seller's details.",
+  "description": "How to reach Brandiome Social: email, help with connecting your channels, the seller's details and documents.",
   "h1": "Contacts",
-  "lead": "Write to us to get early access or to ask a question.",
-  "email_h": "Email", "email_p": "For any question about the service or plans.",
-  "apply_h": "Request access", "apply_p": "Sign-up is closed, so we open accounts on request.",
-  "write_h": "What to tell us",
+  "lead": "Write to us if you have a question or need help connecting your channels.",
+  "email_h": "Email",
+  "email_p": "For any question about the service or plans.",
+  "apply_h": "Get started",
+  "apply_p": "Sign-up is open. You can start on the Free plan, no card needed.",
+  "write_h": "What to tell us if you need help",
   "write": ["Which networks you run", "How many channels and clients", "Whether you work alone or with a team", "What matters most: planning posts, comments, approvals or reports"],
   "seller_h": "Seller",
   "docs_h": "Documents"
  },
-
- "mock": {"month": "January", "days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "posts": ["New weekend menu", "How we bake bread", "A guest review", "Holiday opening hours", "Saturday workshop"], "inbox": "Inbox", "comment": "How much is a cake for 10 people?", "lead": "Enquiry", "reply": "Reply", "alt": "Example screen: publishing calendar and incoming comments"}
+ "mock": {
+  "month": "January",
+  "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+  "posts": ["New weekend menu", "How we bake bread", "A guest review", "Holiday opening hours", "Saturday workshop"],
+  "inbox": "Inbox",
+  "comment": "How much is a cake for 10 people?",
+  "lead": "Enquiry",
+  "reply": "Reply",
+  "alt": "Example screen: publishing calendar and incoming comments"
+ }
 }
