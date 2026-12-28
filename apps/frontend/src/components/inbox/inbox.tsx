@@ -17,7 +17,8 @@ import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { PostCard } from '@gitroom/frontend/components/inbox/inbox.post.card';
 import { InboxPostView } from '@gitroom/frontend/components/inbox/inbox.post';
 import { useInboxProblem } from '@gitroom/frontend/components/inbox/inbox.problem';
-import { Draft } from '@gitroom/frontend/components/inbox/inbox.reply';
+import { browserDrafts } from '@gitroom/frontend/components/inbox/inbox.drafts';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { InboxSettingsForm } from '@gitroom/frontend/components/inbox/inbox.settings';
 import { InboxToolbar } from '@gitroom/frontend/components/inbox/inbox.toolbar';
 import {
@@ -57,7 +58,10 @@ export const Inbox = () => {
     sort: 'waiting',
   });
   const [refreshing, setRefreshing] = useState(false);
-  const drafts = useRef(new Map<string, Draft>());
+  const user = useUser();
+  // read once: the boxes only show after the channels have loaded, so what the
+  // browser stored cannot differ from a server render
+  const [drafts] = useState(() => browserDrafts(user?.id, user?.orgId));
   // phones hide the list behind a post, which loses its scroll position
   const listRef = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
@@ -91,6 +95,15 @@ export const Inbox = () => {
       showPost(first, true);
     }
   }, [selected, first]);
+
+  // a quick reload must not lose what was typed last
+  useEffect(() => {
+    window.addEventListener('pagehide', drafts.flush);
+    return () => {
+      window.removeEventListener('pagehide', drafts.flush);
+      drafts.flush();
+    };
+  }, [drafts]);
 
   useEffect(() => {
     if (!refreshing) {

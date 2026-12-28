@@ -109,6 +109,19 @@ const canLike = (
     : process.env[needs.setting] === 'true';
 };
 
+// What the box offers: the reply, cut to fit, and its translation to read when
+// it says something else
+const replyOption = (
+  answer: Awaited<ReturnType<AiService['inboxDraft']>>[number],
+  maxLength: number
+) => {
+  const text = cutReply(answer.text, maxLength);
+  const translation = answer.translation.trim();
+  return translation && translation !== answer.text.trim()
+    ? { text, translation }
+    : { text };
+};
+
 // trimmed, and cut at a word boundary where there is one
 const cutReply = (answer: string, maxLength: number) => {
   const reply = answer.trim();
@@ -703,7 +716,8 @@ export class InboxService {
   async draft(
     organizationId: string,
     id: string,
-    user?: { id?: string; isSuperAdmin?: boolean }
+    user?: { id?: string; isSuperAdmin?: boolean },
+    interfaceLanguage?: string
   ) {
     if (!aiAllowed(user?.isSuperAdmin)) {
       throw new HttpException(
@@ -735,7 +749,7 @@ export class InboxService {
       this._inboxRepository.getSettings(organizationId),
     ]);
 
-    let answers: string[] = [];
+    let answers: Awaited<ReturnType<AiService['inboxDraft']>> = [];
     try {
       answers = await this._aiService.inboxDraft(
         {
@@ -745,6 +759,7 @@ export class InboxService {
         },
         {
           brandVoice: settings?.brandVoice || undefined,
+          interfaceLanguage,
           maxLength,
           platform,
           postTitle: (item.postTitle || '').slice(0, 200),
@@ -768,11 +783,13 @@ export class InboxService {
       this._logger.warn(`Inbox draft failed: ${err?.status || err?.name}`);
     }
 
-    const drafts = [
-      ...new Set(
-        answers.map((answer) => cutReply(answer, maxLength)).filter(Boolean)
-      ),
-    ].slice(0, DRAFT_OPTIONS);
+    const drafts = answers
+      .map((answer) => replyOption(answer, maxLength))
+      .filter(
+        ({ text }, index, all) =>
+          text && all.findIndex((other) => other.text === text) === index
+      )
+      .slice(0, DRAFT_OPTIONS);
     if (!drafts.length) {
       throw new HttpException(
         'Could not write a draft, try again',

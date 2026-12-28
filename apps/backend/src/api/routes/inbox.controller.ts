@@ -5,6 +5,7 @@ import { Organization, User } from '@prisma/client';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { InboxService } from '@gitroom/nestjs-libraries/database/prisma/inbox/inbox.service';
 import {
+  InboxDraftDto,
   InboxPostDto,
   InboxPostsDto,
   InboxReplyDto,
@@ -130,8 +131,9 @@ export class InboxController {
   async draft(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
-    @GetUserFromRequest() user: User
+    @GetUserFromRequest() user: User,
+    @Body() body?: InboxDraftDto
   ) {
-    return this._inboxService.draft(org.id, id, user);
+    return this._inboxService.draft(org.id, id, user, body?.interfaceLanguage);
   }
 }

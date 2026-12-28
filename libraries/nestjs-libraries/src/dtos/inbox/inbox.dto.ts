@@ -7,6 +7,7 @@ import {
   Length,
   MaxLength,
 } from 'class-validator';
+import { LANGUAGE_NAMES } from '@gitroom/nestjs-libraries/ai/ai.prompts';
 
 export class InboxPostsDto {
   @IsOptional()
@@ -52,6 +53,13 @@ export class InboxSettingsDto {
   @IsOptional()
   @IsBoolean()
   leadEmails?: boolean;
+}
+
+export class InboxDraftDto {
+  // the language to translate the options into; old open pages send nothing
+  @IsOptional()
+  @IsIn(Object.keys(LANGUAGE_NAMES))
+  interfaceLanguage?: string;
 }
 
 export class InboxReplyDto {

@@ -25,7 +25,11 @@ const MAX_TOKENS = 4000;
 
 const textAnswer = z.object({ text: z.string().min(1) });
 const threadAnswer = z.object({ posts: z.array(z.string()).min(1) });
-const repliesAnswer = z.object({ replies: z.array(z.string()).min(1) });
+const repliesAnswer = z.object({
+  replies: z
+    .array(z.object({ text: z.string(), translation: z.string() }))
+    .min(1),
+});
 
 const strictObject = (properties: Record<string, object>) => ({
   type: 'object',
@@ -117,7 +121,15 @@ export class AiService {
       actor,
       'inbox-draft',
       repliesAnswer,
-      strictObject({ replies: { type: 'array', items: { type: 'string' } } }),
+      strictObject({
+        replies: {
+          type: 'array',
+          items: strictObject({
+            text: { type: 'string' },
+            translation: { type: 'string' },
+          }),
+        },
+      }),
       inboxPrompt(input),
       30_000
     );

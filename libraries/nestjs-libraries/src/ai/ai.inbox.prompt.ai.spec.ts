@@ -18,6 +18,25 @@ describe('the inbox draft prompt', () => {
     expect(inboxPrompt(input).system).toContain('two or three');
   });
 
+  it('asks for translations into the interface language', () => {
+    const { system, user } = inboxPrompt({
+      ...input,
+      interfaceLanguage: 'ru',
+    });
+
+    expect(system).toContain('translation');
+    expect(system).toContain('into Russian');
+    expect(system).toContain('empty string');
+    expect(user).not.toContain('Russian');
+    expect(JSON.parse(user.split('\n')[1])).not.toHaveProperty(
+      'interfaceLanguage'
+    );
+  });
+
+  it('translates into English without an interface language', () => {
+    expect(inboxPrompt(input).system).toContain('into English');
+  });
+
   it('keeps the comments as delimited data', () => {
     const { system, user } = inboxPrompt(input);
 

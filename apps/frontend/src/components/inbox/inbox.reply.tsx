@@ -1,15 +1,9 @@
 'use client';
 
-import {
-  FC,
-  MutableRefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { aiErrorText } from '@gitroom/frontend/components/ai/ai.assistant.logic';
 import clsx from 'clsx';
+import i18next from 'i18next';
 import EmojiPicker, { EmojiStyle, Theme } from 'emoji-picker-react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { Button } from '@gitroom/react/form/button';
@@ -21,21 +15,12 @@ import {
   InboxComment,
   useInboxSettings,
 } from '@gitroom/frontend/components/inbox/use.inbox';
+import { chooseReply } from '@gitroom/frontend/components/inbox/inbox.utils';
 import {
-  chooseReply,
-  ReplyChoice,
-} from '@gitroom/frontend/components/inbox/inbox.utils';
-
-// What was written for a comment, kept while the inbox is open. The request id
-// stays the same until the server answers, so a repeat is not sent twice
-export interface Draft extends ReplyChoice {
-  requestId: string;
-  sending: boolean;
-  options: string[];
-  // the running request for options
-  drafting?: Promise<void>;
-}
-export type Drafts = MutableRefObject<Map<string, Draft>>;
+  Draft,
+  Drafts,
+  ReplyOption,
+} from '@gitroom/frontend/components/inbox/inbox.drafts';
 
 export const ReplyBox: FC<{
   target: InboxComment;
@@ -51,6 +36,7 @@ export const ReplyBox: FC<{
   const user = useUser();
   const { data: settings } = useInboxSettings();
   const canDraft = !!settings?.aiDrafts && !!user?.tier?.ai;
+  const save = () => drafts.save(target.id);
   const stored = () => {
     const draft = drafts.current.get(target.id) || {
       message: '',
@@ -76,6 +62,7 @@ export const ReplyBox: FC<{
       setText((current) => {
         const value = typeof next === 'function' ? next(current) : next;
         stored().message = value;
+        save();
         return value;
       }),
     []
@@ -151,6 +138,7 @@ export const ReplyBox: FC<{
       if (ok) {
         // the options and the kept texts go with the answered comment
         drafts.current.delete(target.id);
+        save();
         setText('');
         setOptions([]);
         setOwn([]);
@@ -178,6 +166,9 @@ export const ReplyBox: FC<{
     try {
       const response = await fetch(`/inbox/${target.id}/draft`, {
         method: 'POST',
+        body: JSON.stringify({
+          interfaceLanguage: i18next.resolvedLanguage || 'en',
+        }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
@@ -187,6 +178,7 @@ export const ReplyBox: FC<{
       // a reply sent meanwhile has closed this draft
       if (drafts.current.get(target.id) === draft) {
         draft.options = next;
+        save();
         setOptions(next);
       }
     } catch (err: any) {
@@ -219,6 +211,7 @@ export const ReplyBox: FC<{
   const choose = (next: string) => {
     const draft = stored();
     Object.assign(draft, chooseReply(draft, next));
+    save();
     setText(draft.message);
     setOwn(draft.own);
     input.current?.focus({ preventScroll: true });
@@ -226,10 +219,11 @@ export const ReplyBox: FC<{
 
   const closeOptions = () => {
     stored().options = [];
+    save();
     setOptions([]);
   };
 
-  const option = (text: string, label?: string) => (
+  const option = ({ text, translation }: ReplyOption, label?: string) => (
     <button
       key={`${label || ''}${text}`}
       type="button"
@@ -245,6 +239,14 @@ export const ReplyBox: FC<{
         <span className="block text-[12px] text-textItemBlur">{label}</span>
       )}
       {text}
+      {!!translation && (
+        <span
+          lang={i18next.resolvedLanguage}
+          className="block mt-[4px] text-[13px] text-textItemBlur"
+        >
+          {translation}
+        </span>
+      )}
     </button>
   );
 
@@ -325,8 +327,8 @@ export const ReplyBox: FC<{
               </button>
             </div>
           )}
-          {options.map((text) => option(text))}
-          {own.map((text) => option(text, t('inbox_my_text', 'My text')))}
+          {options.map((suggestion) => option(suggestion))}
+          {own.map((text) => option({ text }, t('inbox_my_text', 'My text')))}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-[8px]">

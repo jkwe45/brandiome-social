@@ -81,7 +81,12 @@ const setup = () => {
   const notifications = {
     sendEmailsToOrg: vi.fn().mockResolvedValue(undefined),
   };
-  const ai = { inboxDraft: vi.fn().mockResolvedValue([' Sure ', 'Thanks!']) };
+  const ai = {
+    inboxDraft: vi.fn().mockResolvedValue([
+      { text: ' Sure ', translation: '' },
+      { text: 'Thanks!', translation: '' },
+    ]),
+  };
   const integrations = {
     getIntegrationById: vi.fn(async (_org: string, id: string) => ({
       ...channel,
@@ -262,6 +267,9 @@ describe('InboxService', () => {
   });
 
   describe('drafts', () => {
+    const replies = (...pairs: string[][]) =>
+      pairs.map(([text, translation]) => ({ text, translation }));
+
     beforeEach(() => {
       vi.stubEnv('OPENROUTER_API_KEY', 'test-key');
       vi.stubEnv('AI_MODE', 'on');
@@ -277,7 +285,7 @@ describe('InboxService', () => {
       t.provider.inboxReplyMaxLength = 500;
 
       expect(await t.service.draft('org1', 'i1')).toEqual({
-        drafts: ['Sure', 'Thanks!'],
+        drafts: [{ text: 'Sure' }, { text: 'Thanks!' }],
       });
 
       const [, input] = t.ai.inboxDraft.mock.calls[0];
@@ -288,18 +296,52 @@ describe('InboxService', () => {
     });
 
     it('cuts a draft that is over the platform limit', async () => {
-      t.ai.inboxDraft.mockResolvedValue(['Hello you all', 'Hi']);
+      t.ai.inboxDraft.mockResolvedValue(
+        replies(['Hello you all', 'Всем привет'], ['Hi', ''])
+      );
 
       expect(await t.service.draft('org1', 'i1')).toEqual({
-        drafts: ['Hello you', 'Hi'],
+        drafts: [
+          { text: 'Hello you', translation: 'Всем привет' },
+          { text: 'Hi' },
+        ],
+      });
+    });
+
+    it('returns a translation to read, unless empty or the same', async () => {
+      t.ai.inboxDraft.mockResolvedValue(
+        replies(['Sure', ' Конечно '], ['Ok', ' Ok '], ['Yes', '  '])
+      );
+
+      expect(
+        await t.service.draft('org1', 'i1', undefined, 'ru')
+      ).toStrictEqual({
+        drafts: [
+          { text: 'Sure', translation: 'Конечно' },
+          { text: 'Ok' },
+          { text: 'Yes' },
+        ],
+      });
+      expect(t.ai.inboxDraft).toHaveBeenCalledTimes(1);
+      expect(t.ai.inboxDraft.mock.calls[0][1]).toMatchObject({
+        interfaceLanguage: 'ru',
       });
     });
 
     it('offers at most three different replies', async () => {
-      t.ai.inboxDraft.mockResolvedValue(['A', ' A ', '', 'B', 'C', 'D']);
+      t.ai.inboxDraft.mockResolvedValue(
+        replies(
+          ['A', 'а'],
+          [' A ', 'другое'],
+          ['', 'пусто'],
+          ['B', ''],
+          ['C', ''],
+          ['D', '']
+        )
+      );
 
       expect(await t.service.draft('org1', 'i1')).toEqual({
-        drafts: ['A', 'B', 'C'],
+        drafts: [{ text: 'A', translation: 'а' }, { text: 'B' }, { text: 'C' }],
       });
     });
 
@@ -333,7 +375,7 @@ describe('InboxService', () => {
       t.ai.inboxDraft
         .mockRejectedValueOnce(new Error('with comment text'))
         .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([' ']);
+        .mockResolvedValueOnce(replies([' ', 'перевод']));
 
       for (let i = 0; i < 3; i++) {
         await expect(t.service.draft('org1', 'i1')).rejects.toMatchObject({

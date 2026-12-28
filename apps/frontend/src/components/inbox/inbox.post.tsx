@@ -9,10 +9,7 @@ import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
 import { dayMonthYearFormat } from '@gitroom/frontend/components/layout/dayjs.locale';
 import { InboxClamp } from '@gitroom/frontend/components/inbox/inbox.parts';
-import {
-  Drafts,
-  ReplyBox,
-} from '@gitroom/frontend/components/inbox/inbox.reply';
+import { ReplyBox } from '@gitroom/frontend/components/inbox/inbox.reply';
 import {
   CommentActions,
   ThreadCard,
@@ -28,6 +25,7 @@ import {
   InboxThread,
   useInboxPost,
 } from '@gitroom/frontend/components/inbox/use.inbox';
+import { Drafts } from '@gitroom/frontend/components/inbox/inbox.drafts';
 
 export const InboxPostView: FC<{
   post: PostKey;

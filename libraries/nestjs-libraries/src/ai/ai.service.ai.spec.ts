@@ -71,7 +71,12 @@ describe('AiService', () => {
 
   it('asks for the replies to a comment in one call', async () => {
     t.client.text.mockResolvedValue({
-      content: '{"replies":["Thanks!","What do you think?"]}',
+      content: JSON.stringify({
+        replies: [
+          { text: 'Thanks!', translation: 'Спасибо!' },
+          { text: 'What do you think?', translation: '' },
+        ],
+      }),
       costUsd: 0.001,
       tokensIn: 1,
       tokensOut: 1,
@@ -84,9 +89,20 @@ describe('AiService', () => {
         postTitle: 'Post',
         thread: [],
         replyTo: { author: 'eve', text: 'Nice' },
+        interfaceLanguage: 'ru',
       })
-    ).toEqual(['Thanks!', 'What do you think?']);
+    ).toEqual([
+      { text: 'Thanks!', translation: 'Спасибо!' },
+      { text: 'What do you think?', translation: '' },
+    ]);
     expect(t.usage.run).toHaveBeenCalledTimes(1);
+    expect(t.client.text).toHaveBeenCalledTimes(1);
+    const { system, schema } = t.client.text.mock.calls[0][0];
+    expect(system).toContain('into Russian');
+    expect(schema.properties.replies.items).toMatchObject({
+      required: ['text', 'translation'],
+      additionalProperties: false,
+    });
     expect(t.usage.run.mock.calls[0][0]).toMatchObject({
       feature: 'inbox-draft',
     });
