@@ -7,6 +7,7 @@ import {
   canBuy,
   prodamusConfig,
 } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.config';
+import { hostedOrder } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.hosted.order';
 import { decideGrant } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.rules';
 import { PaymentOrderRepository } from './payment.order.repository';
 
@@ -65,7 +66,13 @@ export class PaymentOrderService {
       });
     });
 
-    return { id: order.id, ...buildCheckout(config, order, site) };
+    const checkout = buildCheckout(config, order, site);
+    // after the commit: the organization is not locked while Prodamus answers
+    return {
+      id: order.id,
+      ...checkout,
+      ...(config.widget ? { hosted: await hostedOrder(checkout) } : {}),
+    };
   }
 
   async list(organizationId: string, id?: string) {

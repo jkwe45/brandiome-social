@@ -2230,6 +2230,8 @@
   "billing_order_failed": "Оплата не прошла",
   "billing_order_review": "Мы проверяем оплату вручную",
   "billing_order_waiting": "Подтверждение ещё не пришло. Обновите страницу позже",
+  "billing_order_closed": "Если вы оплатили, тариф включится в течение минуты",
+  "billing_payment_window": "Оплата",
   "billing_status_review": "На проверке",
   "billing_history_date": "Дата",
   "billing_history_plan": "Тариф",

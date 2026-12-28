@@ -28,6 +28,8 @@ export const prodamusConfig = () => {
     webhookKey: process.env.PRODAMUS_WEBHOOK_SECRET_KEY || secretKey,
     sys: process.env.PRODAMUS_SYS || '',
     mode: (mode === 'admin' || mode === 'on' ? mode : 'off') as ProdamusMode,
+    // the payment opens in a window over the billing page
+    widget: process.env.PRODAMUS_WIDGET === 'on',
   };
 };
 

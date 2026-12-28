@@ -8,6 +8,7 @@ describe('Prodamus configuration', () => {
     process.env.PRODAMUS_SECRET_KEY = 'fixture';
     delete process.env.PRODAMUS_MODE;
     delete process.env.PRODAMUS_WEBHOOK_SECRET_KEY;
+    delete process.env.PRODAMUS_WIDGET;
     delete process.env.STRIPE_PUBLISHABLE_KEY;
     process.env.BILLING_ENABLED = 'true';
   });
@@ -53,6 +54,14 @@ describe('Prodamus configuration', () => {
     expect(prodamusConfig()!.webhookKey).toBe('fixture');
     process.env.PRODAMUS_WEBHOOK_SECRET_KEY = 'service';
     expect(prodamusConfig()!.webhookKey).toBe('service');
+  });
+
+  it('opens the payment window only when switched on', () => {
+    expect(prodamusConfig()!.widget).toBe(false);
+    process.env.PRODAMUS_WIDGET = 'true';
+    expect(prodamusConfig()!.widget).toBe(false);
+    process.env.PRODAMUS_WIDGET = 'on';
+    expect(prodamusConfig()!.widget).toBe(true);
   });
 
   it('sells to nobody, to the superadmin or to everybody', () => {

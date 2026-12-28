@@ -2222,6 +2222,8 @@
   "billing_order_failed": "The payment did not go through",
   "billing_order_review": "We are checking the payment by hand",
   "billing_order_waiting": "The payment is not confirmed yet. Refresh the page later",
+  "billing_order_closed": "If you have paid, the plan turns on within a minute",
+  "billing_payment_window": "Payment",
   "billing_status_review": "Being checked",
   "billing_history_date": "Date",
   "billing_history_plan": "Plan",

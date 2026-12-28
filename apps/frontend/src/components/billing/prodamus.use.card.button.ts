@@ -23,7 +23,7 @@ export const useCardButton = (
   { yearly, currency, language }: Choice
 ) => {
   const t = useT();
-  const { buy, pending } = useProdamusCheckout();
+  const { buy, pending, opened } = useProdamusCheckout();
   const reasonText = useReasonText();
   const buying = !!overview.prodamus?.available;
 
@@ -61,5 +61,5 @@ export const useCardButton = (
     };
   };
 
-  return { cardButton, pending };
+  return { cardButton, pending, opened };
 };

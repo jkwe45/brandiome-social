@@ -61,6 +61,7 @@ Configuration (all optional):
 | `PRODAMUS_WEBHOOK_SECRET_KEY` | only if notifications are signed with another key (a `sys` service key); falls back to the one above |
 | `PRODAMUS_SYS` | the integration id, if Prodamus gave one |
 | `PRODAMUS_MODE` | `off` (default), `admin` (only a superadmin sees the buttons), `on` |
+| `PRODAMUS_WIDGET` | `on` opens the payment in a window over the billing page; anything else (default) sends the buyer to the payment page |
 | `BILLING_ADMIN_EMAIL` | who is written about an order in review, a mailbox somebody reads; `EMAIL_FROM_ADDRESS` by default |
 
 It also needs `BILLING_ENABLED=true`, `FRONTEND_URL`, `NEXT_PUBLIC_BACKEND_URL` (the notification goes to `<it>/payment/prodamus`), `EMAIL_FROM_ADDRESS` and, for the reminder, `RUN_CRON`. Stripe keys switch Prodamus buying off. The schema gets a `PaymentOrder` table and `AccessGrant.remindedAt` (`prisma db push`).
@@ -75,6 +76,12 @@ What a payment gives (the same rules refuse an order that would end in review):
 - a higher plan, a plan without an end date, an active subscription, a deleted organization, or a sum or currency that differs from the order: status `REVIEW`, the plan is not given.
 
 The owner gets one email three days before a bought plan ends.
+
+### The payment window
+
+With `PRODAMUS_WIDGET=on` the server makes the Prodamus order itself: it posts the same signed form to `PRODAMUS_URL`, takes the order id from the redirect and returns it with the form. The billing page opens that order by its id in Prodamus' window (`widget.payform.ru`). Opening an order by `orderId` this way is not in Prodamus' public docs, so any failure falls back to the payment page: no order id from the server, or a window that does not load within 8 seconds. Safari (it blocks the third-party cookies the window needs), phones, tablets and narrow windows go to the page too. The window reports no success: the plan is given by the notification, as before.
+
+To switch it off, remove `PRODAMUS_WIDGET` (or set anything but `on`) and restart the backend.
 
 ### How to test
 

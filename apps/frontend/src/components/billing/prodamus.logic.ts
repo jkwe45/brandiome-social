@@ -21,6 +21,51 @@ export const defaultCurrency = (language?: string): PayCurrency =>
 export const termsUrl = (language?: string) =>
   language === 'ru' ? RUSSIAN_TERMS_URL : BRAND_TERMS_URL;
 
+const WIDGET_MIN_WIDTH = 768;
+const HANDHELD = /Android|iPhone|iPad|iPod|Mobi/i;
+// Safari names neither: it blocks the third-party cookies the window needs
+const WIDGET_BROWSERS = /(Chrome|Firefox)\//;
+
+// whether the payment can open over our page instead of on its own
+export const fitsWidget = ({
+  width,
+  userAgent,
+}: {
+  width: number;
+  userAgent: string;
+}) =>
+  width >= WIDGET_MIN_WIDTH &&
+  !HANDHELD.test(userAgent) &&
+  WIDGET_BROWSERS.test(userAgent);
+
+// what the status block of an order says. `widget` is set for an order paid in
+// the window, `late` once nobody waits for news any more
+export const statusView = (
+  status: 'PENDING' | 'PAID' | 'FAILED' | 'REVIEW' | undefined,
+  widget: 'open' | 'closed' | undefined,
+  late: boolean
+) => {
+  switch (status) {
+    case 'PAID':
+      return 'paid';
+    case 'FAILED':
+      return 'failed';
+    case 'REVIEW':
+      return 'review';
+  }
+  if (widget) {
+    return widget === 'closed' && !late ? 'closed' : 'hidden';
+  }
+  return late ? 'waiting' : 'checking';
+};
+
+// whether news of an order may still come. In the window a refused card can be
+// followed by another one that works
+export const awaitsPayment = (
+  status: string | undefined,
+  widget: 'open' | 'closed' | undefined
+) => status === 'PENDING' || (status === 'FAILED' && !!widget);
+
 // the number of a sum in minor units, the sign is written apart
 export const formatSum = (minor: number, locale: string) =>
   (minor / 100).toLocaleString(locale, {

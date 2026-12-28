@@ -8,7 +8,9 @@ import type {
   PayCurrency,
   PlanPeriod,
 } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
+import type { HostedOrder } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.hosted.order';
 import { useReasonText } from './prodamus.texts';
+import { useProdamusWidget } from './prodamus.use.widget';
 
 const submitForm = (action: string, fields: Record<string, string>) => {
   const form = document.createElement('form');
@@ -26,7 +28,8 @@ const submitForm = (action: string, fields: Record<string, string>) => {
   form.remove();
 };
 
-// Makes an order and sends the browser to the payment page with it
+// Makes an order and opens its payment: in a window over this page where that
+// works, otherwise on the payment page
 export const useProdamusCheckout = () => {
   const fetch = useFetch();
   const toaster = useToaster();
@@ -46,6 +49,8 @@ export const useProdamusCheckout = () => {
     window.addEventListener('pageshow', release);
     return () => window.removeEventListener('pageshow', release);
   }, [release]);
+
+  const { pay, opened } = useProdamusWidget(release);
 
   const buy = useCallback(
     async (
@@ -78,15 +83,25 @@ export const useProdamusCheckout = () => {
           release();
           return;
         }
-        const { action, fields } = await response.json();
-        submitForm(action, fields);
+        const { id, action, fields, hosted } = (await response.json()) as {
+          id: string;
+          action: string;
+          fields: Record<string, string>;
+          hosted?: HostedOrder | null;
+        };
+        // without it the browser posts the form itself, as before
+        if (hosted) {
+          pay(id, hosted);
+        } else {
+          submitForm(action, fields);
+        }
       } catch {
         toaster.show(reasonText(), 'warning');
         release();
       }
     },
-    [fetch, toaster, t, reasonText, release]
+    [fetch, toaster, t, reasonText, release, pay]
   );
 
-  return { buy, pending };
+  return { buy, pending, opened };
 };

@@ -16,7 +16,7 @@ import {
 import { CurrencySwitch } from './currency.switch';
 import { defaultCurrency, termsUrl } from './prodamus.logic';
 import { PaymentHistory, Sum } from './prodamus.history';
-import { PaymentStatus } from './prodamus.status';
+import { PaymentStatus, WidgetStatus } from './prodamus.status';
 import { useCardButton } from './prodamus.use.card.button';
 
 // undefined leaves the card its own dollar price
@@ -49,7 +49,7 @@ export const PlansWithoutPayments: FC<{ overview: BillingOverview }> = ({
   const buying = !!overview.prodamus?.available;
   // without buttons the currency follows the language
   const currency = (buying && picked) || defaultCurrency(language);
-  const { cardButton, pending } = useCardButton(overview, {
+  const { cardButton, pending, opened } = useCardButton(overview, {
     yearly,
     currency,
     language,
@@ -58,6 +58,7 @@ export const PlansWithoutPayments: FC<{ overview: BillingOverview }> = ({
   return (
     <div className="flex flex-col gap-[16px]">
       {buying && <PaymentStatus />}
+      {opened && <WidgetStatus {...opened} />}
       <div className="flex items-center gap-[16px] mobile:flex-col mobile:items-stretch">
         <div className="flex-1 text-[14px] text-textItemBlur">
           {!buying &&
