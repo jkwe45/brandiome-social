@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpException,
   Param,
   Post,
@@ -40,8 +41,10 @@ import {
   isBillingEnabled,
   isPaymentAvailable,
 } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
-import { canBuy } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.config';
-import { PAY_CURRENCIES } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
+import {
+  canBuy,
+  currenciesFor,
+} from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.config';
 import { assertSuperAdmin } from '@gitroom/backend/services/auth/assert.super.admin';
 
 @ApiTags('Billing')
@@ -74,7 +77,8 @@ export class BillingController {
   @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
   async overview(
     @GetOrgFromRequest() org: Organization,
-    @GetUserFromRequest() user: User
+    @GetUserFromRequest() user: User,
+    @Headers('host') host?: string
   ) {
     if (!isBillingEnabled()) {
       return { billing: false };
@@ -92,7 +96,7 @@ export class BillingController {
       billing: true,
       paymentsAvailable: isPaymentAvailable(),
       // one-time payments, for whom they are switched on
-      prodamus: { available: canBuy(user), currencies: PAY_CURRENCIES },
+      prodamus: { available: canBuy(user), currencies: currenciesFor(host) },
       limits,
       usage,
       period,

@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpException,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { siteOrigin } from '@gitroom/helpers/subdomain/site';
 import { ApiTags } from '@nestjs/swagger';
 import { Organization, User } from '@prisma/client';
@@ -9,6 +17,7 @@ import {
   AuthorizationActions,
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+import { currenciesFor } from '@gitroom/nestjs-libraries/services/payment/prodamus/prodamus.config';
 import { ProdamusOrderDto } from '@gitroom/nestjs-libraries/dtos/billing/prodamus.order.dto';
 import { PaymentOrderService } from '@gitroom/nestjs-libraries/database/prisma/payment-orders/payment.order.service';
 
@@ -26,6 +35,9 @@ export class ProdamusBillingController {
     @Body() body: ProdamusOrderDto,
     @Headers('host') host?: string
   ) {
+    if (!currenciesFor(host).includes(body.currency)) {
+      throw new HttpException('This currency is not accepted here', 400);
+    }
     return this._paymentOrderService.create(
       org.id,
       user,

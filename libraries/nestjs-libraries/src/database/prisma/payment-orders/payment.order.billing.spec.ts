@@ -118,7 +118,7 @@ describe.skipIf(!databaseUrl)('payment orders (Postgres)', () => {
     });
   });
 
-  it('sells in dollars with an English name, and sends sys when there is one', async () => {
+  it('sells in euros with an English name, and sends sys when there is one', async () => {
     process.env.PRODAMUS_SYS = 'shop';
     const org = await ctx.createOrg();
     const { fields } = await ctx.checkout.create(
@@ -127,14 +127,14 @@ describe.skipIf(!databaseUrl)('payment orders (Postgres)', () => {
       body({
         plan: 'STANDARD',
         period: 'YEARLY',
-        currency: 'usd',
+        currency: 'eur',
         language: 'en',
       })
     );
     expect(fields).toMatchObject({
       'products[0][name]': 'Brandiome Social, Start plan, 1 year',
       'products[0][price]': '90.00',
-      currency: 'usd',
+      currency: 'eur',
       sys: 'shop',
     });
   });
@@ -278,7 +278,7 @@ describe.skipIf(!databaseUrl)('payment orders (Postgres)', () => {
   it.each([
     [{ amount: 100 }, 'amount'],
     [{ amount: null }, 'amount'],
-    [{ currency: 'usd' }, 'currency'],
+    [{ currency: 'eur' }, 'currency'],
   ])(
     'holds a payment that does not match the order %o',
     async (extra, reason) => {

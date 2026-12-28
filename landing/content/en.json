@@ -23,28 +23,28 @@
  "or_year": "or {y} a year",
  "free": "free",
  "popular": "For business",
- "payment_note": "Payment in US dollars is not available yet. The Free plan is open to everyone, no card needed.",
+ "payment_note": "For now plans are paid for in Russian roubles, payment in euros is coming. The Free plan is open to everyone, no card needed.",
  "plans": [
-  {"name": "Free", "m": "$0", "for": "To try it out", "l": ["1 channel", "30 posts a month", "Calendar and inbox"]},
+  {"name": "Free", "m": "€0", "for": "To try it out", "l": ["1 channel", "30 posts a month", "Calendar and inbox"]},
   {
    "name": "Start",
-   "m": "$9",
-   "y": "$90",
+   "m": "€9",
+   "y": "€90",
    "for": "For one brand",
    "l": ["5 channels", "Unlimited posts", "200 AI texts and 10 pictures a month", "Approval by link", "PDF reports", "API and MCP"]
   },
   {
    "name": "Pro",
-   "m": "$19",
-   "y": "$190",
+   "m": "€19",
+   "y": "€190",
    "for": "For a business with a team",
    "featured": true,
    "l": ["15 channels", "Unlimited posts", "600 AI texts and 50 pictures a month", "Approval by link", "PDF reports", "Access for colleagues", "API and MCP"]
   },
   {
    "name": "Agency",
-   "m": "$39",
-   "y": "$390",
+   "m": "€39",
+   "y": "€390",
    "for": "For agencies",
    "l": ["40 channels", "Unlimited posts", "2,000 AI texts and 150 pictures a month", "Approval by link", "PDF reports", "Access for colleagues", "API and MCP"]
   }
@@ -247,7 +247,7 @@
  },
  "pricing": {
   "slug": "pricing",
-  "title": "Brandiome Social pricing: from $0 a month",
+  "title": "Brandiome Social pricing: from €0 a month",
   "description": "Brandiome Social plans: Free, Start, Pro and Agency. The price depends on channels, not posts. Comparison table and answers to common questions.",
   "h1": "Pricing",
   "lead": "The price depends on how many channels you connect, not how much you post. A channel is one connected profile or page.",
@@ -274,8 +274,8 @@
   "faq_h": "Questions about pricing",
   "faq": [
    ["What counts as a channel?", "One connected profile, page or site. Two pages on the same network are two channels."],
-   ["Can I pay now?", "Not in US dollars yet. You can sign up and use the Free plan now. If you need a paid plan, write to us."],
-   ["What does a year cost?", "Start is $90, Pro is $190 and Agency is $390."],
+   ["Can I pay now?", "Yes, in Russian roubles: Start is 690 ₽, Pro is 1,290 ₽ and Agency is 2,990 ₽ a month. Payment in euros is coming."],
+   ["What does a year cost?", "Start is €90, Pro is €190 and Agency is €390."],
    ["What happens to channels when a plan ends?", "Channels above the limit are turned off, newest first. They are not deleted."],
    [
     "Do the networks set any limits?",

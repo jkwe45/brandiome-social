@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import landing from '../../../../../landing/content/ru.json';
+import landingEn from '../../../../../landing/content/en.json';
 import { planFeatures } from './plan.features';
 import { isOpenEnded } from './open.ended';
-import { rublePrice } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
+import {
+  planPrice,
+  SOLD_PLANS,
+} from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 
 const everything = { ai: true, x: true, pictureEditor: true };
 const keys = (tier: string, flags = everything) =>
@@ -40,18 +44,20 @@ describe('planFeatures', () => {
   });
 });
 
-describe('rublePrice', () => {
-  it('matches the prices of the landing page', () => {
-    const digits = (value?: string) => Number((value || '0').replace(/\D/g, ''));
-    const tiers = ['FREE', 'STANDARD', 'PRO', 'ULTIMATE'];
-    landing.plans.forEach((plan: { m: string; y?: string }, index: number) => {
-      expect(rublePrice(tiers[index], false)).toBe(digits(plan.m));
-      expect(rublePrice(tiers[index], true)).toBe(digits(plan.y));
+describe('planPrice', () => {
+  it.each([
+    ['rub', landing],
+    ['eur', landingEn],
+  ] as const)('matches the %s prices of the landing page', (currency, page) => {
+    const digits = (value?: string) =>
+      Number((value || '0').replace(/\D/g, ''));
+    const tiers = ['FREE', ...SOLD_PLANS] as const;
+    page.plans.forEach((plan: { m: string; y?: string }, index: number) => {
+      const price = (period: 'MONTHLY' | 'YEARLY') =>
+        planPrice(tiers[index], period, currency) / 100;
+      expect(price('MONTHLY')).toBe(digits(plan.m));
+      expect(price('YEARLY')).toBe(digits(plan.y));
     });
-  });
-
-  it('has no price for a plan that is not sold', () => {
-    expect(rublePrice('TEAM', false)).toBeUndefined();
   });
 });
 

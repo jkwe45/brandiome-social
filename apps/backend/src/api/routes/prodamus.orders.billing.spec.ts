@@ -31,6 +31,35 @@ describe('Prodamus order endpoints', () => {
     expect(orders.list).toHaveBeenCalledWith('org', undefined);
   });
 
+  it.each([
+    ['app.example.ru', 'on', 'eur', false],
+    ['app.example.ru', 'on', 'rub', true],
+    ['app.example.com', 'on', 'eur', true],
+    ['app.example.com', 'on', 'rub', true],
+    ['app.example.com', '', 'eur', false],
+    ['app.example.com', '', 'rub', true],
+  ])('on %s with euros "%s" sells in %s: %s', (host, euros, currency, sold) => {
+    vi.stubEnv('FRONTEND_URL', 'https://app.example.com');
+    vi.stubEnv('RU_FRONTEND_URL', 'https://app.example.ru');
+    vi.stubEnv('PRODAMUS_EUR', euros);
+    const orders = { create: vi.fn() };
+    const controller = new ProdamusBillingController(orders as any);
+    const make = () =>
+      controller.createOrder(
+        { id: 'org' } as any,
+        {} as any,
+        { currency } as any,
+        host
+      );
+    if (sold) {
+      make();
+    } else {
+      expect(make).toThrow('This currency is not accepted here');
+    }
+    expect(orders.create).toHaveBeenCalledTimes(sold ? 1 : 0);
+    vi.unstubAllEnvs();
+  });
+
   const errors = (body: Record<string, unknown>) =>
     validateSync(plainToInstance(ProdamusOrderDto, body)).map(
       (error) => error.property
@@ -40,12 +69,12 @@ describe('Prodamus order endpoints', () => {
     const good = {
       plan: 'PRO',
       period: 'YEARLY',
-      currency: 'usd',
+      currency: 'eur',
       language: 'en',
     };
     expect(errors(good)).toEqual([]);
     expect(
-      errors({ plan: 'TEAM', period: 'DAILY', currency: 'eur', language: 'de' })
+      errors({ plan: 'TEAM', period: 'DAILY', currency: 'usd', language: 'de' })
     ).toEqual(['plan', 'period', 'currency', 'language']);
   });
 
@@ -87,7 +116,7 @@ describe('Prodamus order endpoints', () => {
       );
       expect(overview.prodamus).toEqual({
         available,
-        currencies: ['rub', 'usd'],
+        currencies: ['rub'],
       });
       expect(overview.paymentsAvailable).toBe(false);
     }

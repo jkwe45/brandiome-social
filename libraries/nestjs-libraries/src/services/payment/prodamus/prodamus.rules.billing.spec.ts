@@ -13,7 +13,7 @@ const state = (extra: Partial<GrantState> = {}): GrantState => ({
 const order = (
   plan: 'STANDARD' | 'PRO' | 'ULTIMATE' = 'PRO',
   period: 'MONTHLY' | 'YEARLY' = 'MONTHLY',
-  currency: 'rub' | 'usd' = 'rub'
+  currency: 'rub' | 'eur' = 'rub'
 ) => ({ plan, period, currency });
 const until = (...args: Parameters<typeof decideGrant>) =>
   (decideGrant(...args) as { expiresAt: Date }).expiresAt?.toISOString();
@@ -23,8 +23,8 @@ describe('what a payment gives', () => {
     expect([
       planPrice('STANDARD', 'MONTHLY', 'rub'),
       planPrice('PRO', 'YEARLY', 'rub'),
-      planPrice('ULTIMATE', 'MONTHLY', 'usd'),
-      planPrice('STANDARD', 'YEARLY', 'usd'),
+      planPrice('ULTIMATE', 'MONTHLY', 'eur'),
+      planPrice('STANDARD', 'YEARLY', 'eur'),
     ]).toEqual([69000, 1290000, 3900, 9000]);
   });
 
@@ -59,8 +59,8 @@ describe('what a payment gives', () => {
         at('2027-04-01T00:00:00Z').getTime() + Math.floor(30 * DAY * ratio)
       ).toISOString();
     expect(until(order(), state({ active }), now)).toBe(expected(690 / 1290));
-    // dollars have their own ratio
-    expect(until(order('PRO', 'MONTHLY', 'usd'), state({ active }), now)).toBe(
+    // euros have their own ratio
+    expect(until(order('PRO', 'MONTHLY', 'eur'), state({ active }), now)).toBe(
       expected(9 / 19)
     );
   });

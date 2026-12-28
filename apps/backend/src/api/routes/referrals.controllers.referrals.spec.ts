@@ -83,7 +83,7 @@ describe('referral routes', () => {
     { plan: 'PRO', months: 1.5, currency: 'rub' },
     { plan: 'PRO', months: 13, currency: 'rub' },
     { plan: 'FREE', months: 1, currency: 'rub' },
-    { plan: 'PRO', months: 1, currency: 'eur' },
+    { plan: 'PRO', months: 1, currency: 'usd' },
   ])('refuses to exchange %o', async (body) => {
     expect(
       await validate(plainToInstance(RedeemReferralDto, body))

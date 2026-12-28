@@ -155,7 +155,7 @@ describe.skipIf(!databaseUrl)('referral programme (Postgres)', () => {
     const p = await partner();
     const buyer = await invite(p.code);
     const one = await order(buyer);
-    const two = await order(buyer, { amount: 999, currency: 'usd' });
+    const two = await order(buyer, { amount: 999, currency: 'eur' });
     await Promise.all([
       ctx.rewards.rewardOrder(one.id),
       ctx.rewards.rewardOrder(one.id),
@@ -169,7 +169,7 @@ describe.skipIf(!databaseUrl)('referral programme (Postgres)', () => {
       pending: 25800,
       available: 0,
     });
-    expect(await balance(p.org, 'usd')).toMatchObject({ pending: 199 });
+    expect(await balance(p.org, 'eur')).toMatchObject({ pending: 199 });
     await mature(p.id);
     expect(await balance(p.org)).toMatchObject({
       pending: 0,

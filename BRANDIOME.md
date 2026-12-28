@@ -50,7 +50,7 @@ The public site is at `/` of both addresses (`landing/`), signed in or not. The 
 
 ## Prodamus: one-time payments
 
-A plan is bought for a month or a year. Nothing renews and nothing is charged unless the buyer pays again. Prices are on the server (`subscriptions/plan.prices.ts`), in roubles as on the landing page, in dollars as in `pricing.ts`.
+A plan is bought for a month or a year. Nothing renews and nothing is charged unless the buyer pays again. Prices are on the server (`subscriptions/plan.prices.ts`), in roubles as on the landing page, with their own in euros.
 
 Configuration (all optional):
 
@@ -62,6 +62,7 @@ Configuration (all optional):
 | `PRODAMUS_SYS` | the integration id, if Prodamus gave one |
 | `PRODAMUS_MODE` | `off` (default), `admin` (only a superadmin sees the buttons), `on` |
 | `PRODAMUS_WIDGET` | `on` opens the payment in a window over the billing page; anything else (default) sends the buyer to the payment page |
+| `PRODAMUS_EUR` | `on` also sells in euros on the main site. `RU_FRONTEND_URL` always sells in roubles only. Off by default: turn it on after Prodamus accepts `currency=eur` for the shop |
 | `BILLING_ADMIN_EMAIL` | who is written about an order in review, a mailbox somebody reads; `EMAIL_FROM_ADDRESS` by default |
 
 It also needs `BILLING_ENABLED=true`, `FRONTEND_URL`, `NEXT_PUBLIC_BACKEND_URL` (the notification goes to `<it>/payment/prodamus`), `EMAIL_FROM_ADDRESS` and, for the reminder, `RUN_CRON`. Stripe keys switch Prodamus buying off. The schema gets a `PaymentOrder` table and `AccessGrant.remindedAt` (`prisma db push`).

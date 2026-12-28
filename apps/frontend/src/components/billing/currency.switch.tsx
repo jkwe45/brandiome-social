@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import type { PayCurrency } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 
-const SIGNS: Record<PayCurrency, string> = { rub: '₽', usd: '$' };
+const SIGNS: Record<PayCurrency, string> = { rub: '₽', eur: '€' };
 
 export const CurrencySwitch: FC<{
   currencies: PayCurrency[];

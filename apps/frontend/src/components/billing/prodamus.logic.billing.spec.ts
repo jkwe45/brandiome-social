@@ -10,12 +10,13 @@ import {
 } from './prodamus.logic';
 
 describe('buying on the billing page', () => {
-  it('starts with roubles for Russian readers, dollars for the rest', () => {
+  it('starts with roubles, euros only where the site takes them', () => {
     expect([
-      defaultCurrency('ru'),
-      defaultCurrency('en'),
-      defaultCurrency(),
-    ]).toEqual(['rub', 'usd', 'usd']);
+      defaultCurrency(['rub', 'eur'], 'ru'),
+      defaultCurrency(['rub', 'eur'], 'en'),
+      defaultCurrency(['rub', 'eur']),
+      defaultCurrency(['rub'], 'en'),
+    ]).toEqual(['rub', 'eur', 'eur', 'rub']);
   });
 
   it('writes sums of minor units', () => {

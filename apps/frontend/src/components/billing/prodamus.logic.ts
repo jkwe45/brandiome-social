@@ -15,8 +15,11 @@ export type BuyState =
   | 'no_end_date'
   | 'unsupported_plan';
 
-export const defaultCurrency = (language?: string): PayCurrency =>
-  language === 'ru' ? 'rub' : 'usd';
+export const defaultCurrency = (
+  currencies: PayCurrency[],
+  language?: string
+): PayCurrency =>
+  language !== 'ru' && currencies.includes('eur') ? 'eur' : 'rub';
 
 export const termsUrl = (language?: string) =>
   language === 'ru' ? RUSSIAN_TERMS_URL : BRAND_TERMS_URL;

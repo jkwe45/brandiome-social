@@ -23,7 +23,7 @@ export const Sum: FC<{ minor: number; currency: string }> = ({
       <span className="font-[system-ui]">₽</span>
     </>
   ) : (
-    <>${number}</>
+    <>€{number}</>
   );
 };
 

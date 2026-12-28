@@ -2,6 +2,8 @@ import {
   isBillingEnabled,
   isPaymentAvailable,
 } from '@gitroom/nestjs-libraries/services/billing/billing.enabled';
+import { isRussianHost } from '@gitroom/helpers/subdomain/site';
+import type { PayCurrency } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/plan.prices';
 
 export const PRODAMUS_PROVIDER = 'prodamus';
 
@@ -32,6 +34,13 @@ export const prodamusConfig = () => {
     widget: process.env.PRODAMUS_WIDGET === 'on',
   };
 };
+
+// What the site takes: roubles only on the Russian one. Euros elsewhere, once
+// Prodamus accepts them (PRODAMUS_EUR)
+export const currenciesFor = (host?: string | null): PayCurrency[] =>
+  !isRussianHost(host) && process.env.PRODAMUS_EUR === 'on'
+    ? ['rub', 'eur']
+    : ['rub'];
 
 // Whether this user may start a payment. Not isPaymentAvailable(): that one
 // means Stripe, and where Stripe sells this does not

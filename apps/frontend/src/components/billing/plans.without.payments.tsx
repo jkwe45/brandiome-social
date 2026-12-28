@@ -8,7 +8,6 @@ import { PeriodSwitch } from '@gitroom/frontend/components/billing/period.switch
 import type { BillingOverview } from '@gitroom/frontend/components/billing/access.overview';
 import {
   planPrice,
-  rublePrice,
   SOLD_PLANS,
   SoldPlan,
   PayCurrency,
@@ -19,21 +18,16 @@ import { PaymentHistory, Sum } from './prodamus.history';
 import { PaymentStatus, WidgetStatus } from './prodamus.status';
 import { useCardButton } from './prodamus.use.card.button';
 
-// undefined leaves the card its own dollar price
-const priceLabel = (tier: string, yearly: boolean, currency: PayCurrency) => {
-  if (SOLD_PLANS.includes(tier as SoldPlan)) {
-    const period = yearly ? 'YEARLY' : 'MONTHLY';
-    return (
-      <Sum
-        minor={planPrice(tier as SoldPlan, period, currency)}
-        currency={currency}
-      />
-    );
-  }
-  return currency === 'rub' && rublePrice(tier, yearly) !== undefined ? (
-    <Sum minor={rublePrice(tier, yearly)! * 100} currency="rub" />
+const isPriced = (tier: string): tier is SoldPlan | 'FREE' =>
+  tier === 'FREE' || SOLD_PLANS.includes(tier as SoldPlan);
+
+const priceLabel = (tier: string, yearly: boolean, currency: PayCurrency) =>
+  isPriced(tier) ? (
+    <Sum
+      minor={planPrice(tier, yearly ? 'YEARLY' : 'MONTHLY', currency)}
+      currency={currency}
+    />
   ) : undefined;
-};
 
 // Plans where Stripe is not there. Buttons only for whom one-time payments are
 // switched on, everyone else sees the prices and that nothing can be paid yet
@@ -47,8 +41,9 @@ export const PlansWithoutPayments: FC<{ overview: BillingOverview }> = ({
   const [picked, setPicked] = useState<PayCurrency>();
 
   const buying = !!overview.prodamus?.available;
-  // without buttons the currency follows the language
-  const currency = (buying && picked) || defaultCurrency(language);
+  // what this site takes, the server refuses anything else
+  const currencies = overview.prodamus?.currencies || ['rub'];
+  const currency = picked || defaultCurrency(currencies, language);
   const { cardButton, pending, opened } = useCardButton(overview, {
     yearly,
     currency,
@@ -64,9 +59,9 @@ export const PlansWithoutPayments: FC<{ overview: BillingOverview }> = ({
           {!buying &&
             t('payments_not_available', 'Payments are not available yet')}
         </div>
-        {buying && (
+        {buying && currencies.length > 1 && (
           <CurrencySwitch
-            currencies={overview.prodamus!.currencies}
+            currencies={currencies}
             currency={currency}
             onChange={setPicked}
           />
