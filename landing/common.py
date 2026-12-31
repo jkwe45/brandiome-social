@@ -169,10 +169,17 @@ def header(c, logo, current=None):
 </div></header>"""
 
 
+def seller_lines(c):
+    """Requisites for the footer and contacts: the legal status goes before the name."""
+    lines = [line.strip() for line in requisites(c["lang"]) if line.strip()]
+    status = c.get("seller_status")
+    return [f"{status} {lines[0]}", *lines[1:]] if status and lines else lines
+
+
 def footer(c, logo):
     links = "".join(f'<li><a href="{esc(href)}">{esc(label)}</a></li>' for label, href in c["foot"])
     legal = f'<p class="legal">{esc(c["legal"])}</p>' if c["legal"] else ""
-    seller = "<br>".join(esc(line) for line in requisites(c["lang"]) if line.strip())
+    seller = "<br>".join(esc(line) for line in seller_lines(c))
     seller = f'<p class="copy requisites">{seller}</p>' if seller else ""
     return f"""<footer class="foot"><div class="wrap">
 <div class="foot-top"><a class="brand" href="/">{logo}<span class="brand-word">Social</span></a><ul class="foot-links">{links}</ul></div>

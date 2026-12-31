@@ -1,7 +1,7 @@
 """The contacts page."""
 
 from blocks import page_head
-from common import cta_link, esc, requisites
+from common import cta_link, esc, seller_lines
 
 
 def card(title, body):
@@ -12,7 +12,7 @@ def contacts_body(c):
     p = c["contacts"]
     mail = esc(c["email"])
     write = "".join(f"<li>{esc(item)}</li>" for item in p["write"])
-    seller = "<br>".join(esc(line) for line in requisites(c["lang"]) if line.strip())
+    seller = "<br>".join(esc(line) for line in seller_lines(c))
     # the offer and the privacy policy are the first links after the company site in the footer
     docs = "".join(f'<li><a href="{esc(href)}">{esc(label)}</a></li>' for label, href in c["foot"][1:3])
     cards = [
