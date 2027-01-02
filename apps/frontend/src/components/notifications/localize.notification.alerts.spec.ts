@@ -65,14 +65,14 @@ describe('localizeNotification', () => {
         'An error occurred while posting on tiktok: App not approved for public posting, contact support'
       )
     ).toBe(
-      'Не удалось опубликовать пост в TikTok: Приложение не одобрено для публичных постов. Напишите в поддержку'
+      'Ошибка при публикации в TikTok: Приложение не одобрено для публичных постов. Напишите в поддержку'
     );
     expect(toRu('An error occurred while posting comments on threads')).toBe(
       'Не удалось опубликовать комментарии в Threads'
     );
     expect(
       toRu('An error occurred while posting comments on vk: Unknown Error')
-    ).toBe('Не удалось опубликовать комментарии в VK: Неизвестная ошибка');
+    ).toBe('Ошибка при публикации комментариев в VK: Неизвестная ошибка');
   });
 
   it('translates the YouTube thumbnail message', () => {
@@ -88,7 +88,7 @@ describe('localizeNotification', () => {
   it('keeps an unknown message tail as it came', () => {
     const tail = '{"error": "quota: 5"}\nsecond line';
     expect(toRu(`An error occurred while posting on x: ${tail}`)).toBe(
-      `Не удалось опубликовать пост в X: ${tail}`
+      `Ошибка при публикации в X: ${tail}`
     );
   });
 
