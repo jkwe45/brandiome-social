@@ -13,6 +13,7 @@ export default defineConfig({
       'apps/backend/src/**/*.alerts.spec.ts',
       'apps/orchestrator/src/**/*.alerts.spec.ts',
       'apps/frontend/src/components/channel-health/*.spec.ts',
+      'apps/frontend/src/components/notifications/*.spec.ts',
     ],
     fileParallelism: false,
     coverage: {
@@ -22,6 +23,7 @@ export default defineConfig({
         'libraries/nestjs-libraries/src/dtos/channel-health/**',
         'apps/backend/src/api/routes/*channel-health.controller.ts',
         'apps/backend/src/api/routes/public.telegram.alerts.controller.ts',
+        'libraries/react-shared-libraries/src/translation/localize.notification*.ts',
       ],
       exclude: ['**/*.spec.ts', '**/test.alerts.db.ts'],
     },
